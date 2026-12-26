@@ -147,24 +147,21 @@
     @media (min-width: 1024px) { .rec-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
     .rec-grid > .muted { grid-column: 1 / -1; margin: 4px 0; }
 
-    /* 電腦版 場別管理 與 打卡地點管理 橫向並列 */
-    @media (min-width: 900px) {
-      #admPaneSites:not(.hidden) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-        gap: 14px;
-        align-items: start;
-      }
-      #admPaneSites > .card { margin-bottom: 0; }
-    }
-    @media (min-width: 1100px) {
-      #adminLocsList {
+    /* 電腦版 場別管理（上）與 打卡地點管理（下）內部卡片橫向並列 */
+    @media (min-width: 700px) {
+      #adminSitesList, #adminLocsList {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
-      #adminLocsList > .muted { grid-column: 1 / -1; margin: 4px 0; }
-      #adminLocsList .list-item { margin-bottom: 0; }
+      #adminSitesList > .muted, #adminLocsList > .muted { grid-column: 1 / -1; margin: 4px 0; }
+      #adminSitesList .list-item, #adminLocsList .list-item { margin-bottom: 0; }
+    }
+    @media (min-width: 1024px) {
+      #adminSitesList, #adminLocsList {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
     }
     .site-select-item { transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
     .site-select-item:hover { border-color: #93c5fd; background: #f8fafc; }
@@ -1148,7 +1145,7 @@ function renderAdminSites() {
   box.innerHTML = STATE.adminMeta.sites.map(function(s) {
     var isSel = activeSiteId && activeSiteId === s.siteId;
     var cnt = locCounts[s.siteId] || 0;
-    return '<div class="list-item clickable site-select-item' + (isSel ? ' selected' : '') + '" onclick="selectAdminSiteFilter(\'' + esc(s.siteId) + '\')" title="點擊篩選右側打卡地點"><div class="list-main">' +
+    return '<div class="list-item clickable site-select-item' + (isSel ? ' selected' : '') + '" onclick="selectAdminSiteFilter(\'' + esc(s.siteId) + '\')" title="點擊篩選下方打卡地點"><div class="list-main">' +
       '<div class="list-title">' + esc(s.siteName) + (s.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
       '<div class="list-sub">排序：' + s.sort + ' ｜ 地點：' + cnt + ' 個</div></div>' +
       (sup ? '<div class="row-actions">' +
