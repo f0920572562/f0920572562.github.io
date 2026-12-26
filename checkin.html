@@ -173,17 +173,33 @@
     #editModal.modal-wide .modal-box { max-width: 720px; }
     .batch-loc-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
     @media (min-width: 700px) { .batch-loc-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 8px 14px; } }
-    .emp-site-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .emp-item { flex-direction: column; align-items: stretch; gap: 8px; }
+    .emp-item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .emp-site-pills { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
     .emp-site-pill {
       display: inline-flex; align-items: center; gap: 3px;
-      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
       border: 1px solid transparent; line-height: 1.35; font-family: inherit;
+    }
+    @media (min-width: 700px) {
+      .emp-site-pill { padding: 4px 10px; font-size: 12px; }
     }
     .emp-site-pill.done { background: #dcfce7; color: #15803d; border-color: #86efac; cursor: pointer; }
     .emp-site-pill.done:hover { background: #bbf7d0; }
     .emp-site-pill.partial { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; cursor: pointer; }
     .emp-site-pill.partial:hover { background: #bfdbfe; }
     .emp-site-pill.none { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
+    .emp-date-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: #f8fafc;
+      border: 1px solid var(--border); margin-bottom: 10px;
+    }
+    .emp-date-nav { display: flex; align-items: center; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+    .emp-date-label {
+      font-size: 13.5px; font-weight: 700; color: var(--text);
+      padding: 4px 10px; border-radius: 8px; background: #fff; border: 1px solid var(--border);
+      min-width: 128px; text-align: center; font-variant-numeric: tabular-nums;
+    }
     .rec-card {
       background: #fff; border: 1px solid var(--border); border-radius: 12px;
       padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -439,8 +455,16 @@
       <div id="admPaneEmps" class="hidden">
         <div class="card">
           <div class="view-head" style="margin-bottom:8px;">
-            <h3 style="margin:0;">員工帳號管理（明碼）</h3>
+            <h3 style="margin:0;">員工帳號管理</h3>
             <button class="btn btn-sm btn-primary" onclick="openEmpEditor()">+ 新增員工</button>
+          </div>
+          <div class="emp-date-bar" id="empDateBar">
+            <div class="emp-date-nav">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="shiftAdminEmpDate(-1)">◀ 前一天</button>
+              <span class="emp-date-label" id="empCheckDateLabel">今日</span>
+              <button type="button" id="btnEmpNextDay" class="btn btn-sm btn-ghost" onclick="shiftAdminEmpDate(1)" disabled>後一天 ▶</button>
+              <button type="button" id="btnEmpToday" class="btn btn-sm btn-outline hidden" onclick="resetAdminEmpDateToday()">今天</button>
+            </div>
           </div>
           <div id="adminEmpsList"></div>
         </div>
@@ -999,13 +1023,61 @@ function switchAdminTab(tab) {
   if (tab === 'emps') loadAdminTodayCheckins();
 }
 
+function getAdminTodayStr() {
+  return (STATE.adminMeta && STATE.adminMeta.today) || formatNowTaiwan().substring(0, 10);
+}
+function shiftDateStr(dateStr, deltaDays) {
+  var p = String(dateStr || '').split('-');
+  if (p.length !== 3) return getAdminTodayStr();
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + deltaDays);
+  var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function formatEmpDateLabel(dateStr, todayStr) {
+  var p = String(dateStr || '').split('-');
+  if (p.length !== 3) return dateStr;
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  var wds = ['日', '一', '二', '三', '四', '五', '六'];
+  var wd = wds[d.getDay()] || '';
+  var base = p[1] + '/' + p[2] + ' (' + wd + ')';
+  return dateStr === todayStr ? (base + ' 今日') : base;
+}
+function updateEmpDateBarUI(isLoading) {
+  var today = getAdminTodayStr();
+  var cur = STATE.adminEmpCheckDate || today;
+  var lbl = document.getElementById('empCheckDateLabel');
+  var nextBtn = document.getElementById('btnEmpNextDay');
+  var todayBtn = document.getElementById('btnEmpToday');
+  if (lbl) lbl.textContent = formatEmpDateLabel(cur, today) + (isLoading ? ' …' : '');
+  if (nextBtn) nextBtn.disabled = (cur >= today);
+  if (todayBtn) todayBtn.classList.toggle('hidden', cur === today);
+}
+function shiftAdminEmpDate(delta) {
+  var today = getAdminTodayStr();
+  var cur = STATE.adminEmpCheckDate || today;
+  var next = shiftDateStr(cur, delta);
+  if (next > today) next = today;
+  STATE.adminEmpCheckDate = next;
+  loadAdminTodayCheckins();
+}
+function resetAdminEmpDateToday() {
+  STATE.adminEmpCheckDate = getAdminTodayStr();
+  loadAdminTodayCheckins();
+}
+
+var _empCheckSeq = 0;
 function loadAdminTodayCheckins() {
   if (!STATE.adminToken) return Promise.resolve();
-  var today = (STATE.adminMeta && STATE.adminMeta.today) || formatNowTaiwan().substring(0, 10);
+  var today = getAdminTodayStr();
+  if (!STATE.adminEmpCheckDate || STATE.adminEmpCheckDate > today) STATE.adminEmpCheckDate = today;
+  var targetDate = STATE.adminEmpCheckDate;
+  var mySeq = ++_empCheckSeq;
+  updateEmpDateBarUI(true);
   return callApi('ciAdminGetRecords', {
     adminToken: STATE.adminToken,
-    siteId: '', empId: '', dateFrom: today, dateTo: today
+    siteId: '', empId: '', dateFrom: targetDate, dateTo: targetDate
   }).then(function(res) {
+    if (mySeq !== _empCheckSeq) return;
     var map = {};
     (res && res.records || []).forEach(function(r) {
       if (!r.empId || !r.siteId) return;
@@ -1015,18 +1087,21 @@ function loadAdminTodayCheckins() {
     });
     STATE.adminTodayCheckins = map;
     STATE.adminTodayLoaded = true;
+    updateEmpDateBarUI(false);
     renderAdminEmployees();
-  }).catch(function() {});
+  }).catch(function() {
+    if (mySeq === _empCheckSeq) updateEmpDateBarUI(false);
+  });
 }
 
 function jumpToEmpSiteTodayRecords(empId, siteId) {
-  var today = (STATE.adminMeta && STATE.adminMeta.today) || formatNowTaiwan().substring(0, 10);
+  var targetDate = STATE.adminEmpCheckDate || getAdminTodayStr();
   var fltFrom = document.getElementById('fltFrom');
   var fltTo = document.getElementById('fltTo');
   var fltSite = document.getElementById('fltSite');
   var fltEmp = document.getElementById('fltEmp');
-  if (fltFrom) fltFrom.value = today;
-  if (fltTo) fltTo.value = today;
+  if (fltFrom) fltFrom.value = targetDate;
+  if (fltTo) fltTo.value = targetDate;
   if (fltSite) fltSite.value = siteId || '';
   if (fltEmp) fltEmp.value = empId || '';
   switchAdminTab('records');
@@ -1416,14 +1491,13 @@ function renderAdminEmployees() {
       pillsHtml = '<div class="list-sub">所屬場別：未指定（暫顯示全部）</div>';
     }
 
-    return '<div class="list-item"><div class="list-main">' +
+    return '<div class="list-item emp-item"><div class="emp-item-top"><div class="list-main">' +
       '<div class="list-title">' + esc(e.empCode + ' ' + e.name) + (e.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
-      '<div class="list-sub">密碼：' + esc(e.password) + '</div>' +
-      pillsHtml + '</div>' +
+      '<div class="list-sub">密碼：' + esc(e.password) + '</div></div>' +
       '<div class="row-actions">' +
         (e.canEdit ? '<button class="btn btn-sm btn-ghost" onclick="openEmpEditor(\'' + esc(e.empId) + '\')">編輯</button>' : '<span class="badge badge-none">跨場</span>') +
         (e.canDelete ? '<button class="btn btn-sm btn-danger" onclick="deleteEmp(\'' + esc(e.empId) + '\')">刪除</button>' : '') +
-      '</div></div>';
+      '</div></div>' + pillsHtml + '</div>';
   }).join('');
 }
 function openEmpEditor(empId) {
