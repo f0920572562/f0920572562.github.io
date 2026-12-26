@@ -172,7 +172,7 @@
     .site-select-item.selected { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(29,78,216,0.12); }
     #editModal.modal-wide .modal-box { max-width: 720px; }
     .batch-loc-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-    @media (min-width: 700px) { .batch-loc-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; } }
+    @media (min-width: 700px) { .batch-loc-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 8px 14px; } }
     .rec-card {
       background: #fff; border: 1px solid var(--border); border-radius: 12px;
       padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
