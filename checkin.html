@@ -1204,21 +1204,98 @@ function renderAdminLocations() {
       '</div></div>';
   }).join('');
 }
+function getNextLocSortForSite(siteId) {
+  var maxSort = 0;
+  (STATE.adminMeta.locations || []).forEach(function(l) {
+    if (l.siteId === siteId) {
+      var n = Number(l.sort) || 0;
+      if (n > maxSort) maxSort = n;
+    }
+  });
+  return maxSort + 1;
+}
+function refreshBatchLocSorts() {
+  var sel = document.getElementById('edLocSite');
+  if (!sel) return;
+  var base = getNextLocSortForSite(sel.value);
+  for (var i = 0; i < 5; i++) {
+    var inp = document.getElementById('edLocSort_' + i);
+    if (inp) inp.value = base + i;
+  }
+}
 function openLocEditor(locId) {
   var l = locId ? STATE.adminMeta.locations.filter(function(x) { return x.locId === locId; })[0] : null;
   if (!STATE.adminMeta.sites.length) { alert('目前沒有可管理的場別。'); return; }
+  var defaultSiteId = l ? l.siteId : (document.getElementById('admLocSiteFilter').value || STATE.adminMeta.sites[0].siteId);
   var opts = STATE.adminMeta.sites.map(function(s) {
-    var sel = l ? (l.siteId === s.siteId) : (document.getElementById('admLocSiteFilter').value === s.siteId);
+    var sel = (s.siteId === defaultSiteId);
     return '<option value="' + esc(s.siteId) + '"' + (sel ? ' selected' : '') + '>' + esc(s.siteName) + '</option>';
   }).join('');
-  document.getElementById('editModalTitle').textContent = l ? '編輯打卡地點' : '新增打卡地點';
-  document.getElementById('editModalBody').innerHTML =
-    '<div class="field"><label>所屬場別</label><select id="edLocSite" class="input">' + opts + '</select></div>' +
-    '<div class="field"><label>打卡地點名稱</label><input id="edLocName" class="input" value="' + esc(l ? l.locName : '') + '" /></div>' +
-    '<div class="field"><label>排序數字</label><input id="edLocSort" type="number" class="input" value="' + (l ? l.sort : STATE.adminMeta.locations.length + 1) + '" /></div>' +
-    '<div class="field"><label><input id="edLocActive" type="checkbox" ' + (!l || l.active ? 'checked' : '') + ' /> 啟用</label></div>' +
-    '<button class="btn btn-primary btn-block" onclick="saveLoc(\'' + esc(locId || '') + '\')">儲存</button>';
+  if (l) {
+    document.getElementById('editModalTitle').textContent = '編輯打卡地點';
+    document.getElementById('editModalBody').innerHTML =
+      '<div class="field"><label>所屬場別</label><select id="edLocSite" class="input">' + opts + '</select></div>' +
+      '<div class="field"><label>打卡地點名稱</label><input id="edLocName" class="input" value="' + esc(l.locName) + '" /></div>' +
+      '<div class="field"><label>排序數字</label><input id="edLocSort" type="number" class="input" value="' + l.sort + '" /></div>' +
+      '<div class="field"><label><input id="edLocActive" type="checkbox" ' + (l.active ? 'checked' : '') + ' /> 啟用</label></div>' +
+      '<button class="btn btn-primary btn-block" onclick="saveLoc(\'' + esc(locId) + '\')">儲存</button>';
+  } else {
+    var baseSort = getNextLocSortForSite(defaultSiteId);
+    var rowsHtml = '';
+    for (var i = 0; i < 5; i++) {
+      rowsHtml +=
+        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">' +
+          '<input id="edLocName_' + i + '" class="input" style="flex:1;" placeholder="地點 ' + (i + 1) + ' 名稱' + (i === 0 ? '（必填）' : '（選填，留空略過）') + '" />' +
+          '<input id="edLocSort_' + i + '" type="number" class="input" style="width:78px;text-align:center;" title="排序數字" value="' + (baseSort + i) + '" />' +
+        '</div>';
+    }
+    document.getElementById('editModalTitle').textContent = '新增打卡地點（最多一次 5 個）';
+    document.getElementById('editModalBody').innerHTML =
+      '<div class="field"><label>所屬場別</label><select id="edLocSite" class="input" onchange="refreshBatchLocSorts()">' + opts + '</select></div>' +
+      '<div class="field">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
+          '<label style="margin:0;">打卡地點名稱（留空自動略過）</label>' +
+          '<span class="muted" style="font-size:12px;">排序數字</span>' +
+        '</div>' +
+        rowsHtml +
+      '</div>' +
+      '<div class="field"><label><input id="edLocActive" type="checkbox" checked /> 啟用</label></div>' +
+      '<button class="btn btn-primary btn-block" onclick="saveLocBatch()">批次儲存</button>';
+  }
   document.getElementById('editModal').classList.add('show');
+}
+function saveLocBatch() {
+  var siteId = document.getElementById('edLocSite').value;
+  var active = document.getElementById('edLocActive').checked;
+  var items = [];
+  for (var i = 0; i < 5; i++) {
+    var nameEl = document.getElementById('edLocName_' + i);
+    var sortEl = document.getElementById('edLocSort_' + i);
+    var name = nameEl ? nameEl.value.trim() : '';
+    if (name) {
+      items.push({ locName: name, sort: Number(sortEl ? sortEl.value : 0) || (i + 1) });
+    }
+  }
+  if (!items.length) { alert('請至少輸入一個打卡地點名稱。'); return; }
+  setLoading(true, '正在儲存 1 / ' + items.length + '…');
+  var idx = 0;
+  function next() {
+    if (idx >= items.length) {
+      closeEditModal();
+      showToast('已新增 ' + items.length + ' 個打卡地點');
+      return loadAdminMeta();
+    }
+    var cur = items[idx];
+    setLoading(true, '正在儲存 ' + (idx + 1) + ' / ' + items.length + '：' + cur.locName);
+    idx++;
+    return callApi('ciAdminSaveLocation', {
+      adminToken: STATE.adminToken, locId: '',
+      siteId: siteId, locName: cur.locName, sort: cur.sort, active: active
+    }).then(next);
+  }
+  next()
+    .catch(function(err) { alert(err.message || '儲存失敗'); })
+    .finally(function() { setLoading(false); });
 }
 function saveLoc(locId) {
   setLoading(true, '儲存打卡地點…');
