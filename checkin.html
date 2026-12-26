@@ -327,7 +327,7 @@
 
         <form id="formAdmLogin" class="hidden" onsubmit="handleAdminLogin(event)">
           <div class="field">
-            <label for="inAdmUser">帳號（超級主管可留空）</label>
+            <label for="inAdmUser">帳號</label>
             <input id="inAdmUser" class="input" type="text" placeholder="管理員帳號" autocomplete="username" />
           </div>
           <div class="field">
@@ -1048,7 +1048,7 @@ function updateEmpDateBarUI(isLoading) {
   var lbl = document.getElementById('empCheckDateLabel');
   var nextBtn = document.getElementById('btnEmpNextDay');
   var todayBtn = document.getElementById('btnEmpToday');
-  if (lbl) lbl.textContent = formatEmpDateLabel(cur, today) + (isLoading ? ' …' : '');
+  if (lbl) lbl.textContent = formatEmpDateLabel(cur, today) + (isLoading ? ' 載入中' : '');
   if (nextBtn) nextBtn.disabled = (cur >= today);
   if (todayBtn) todayBtn.classList.toggle('hidden', cur === today);
 }
