@@ -158,7 +158,11 @@
       #adminSitesList .list-item, #adminLocsList .list-item { margin-bottom: 0; }
     }
     @media (min-width: 1024px) {
-      #adminSitesList, #adminLocsList {
+      #adminSitesList {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #adminLocsList {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
       }
