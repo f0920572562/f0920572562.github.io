@@ -173,6 +173,17 @@
     #editModal.modal-wide .modal-box { max-width: 720px; }
     .batch-loc-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
     @media (min-width: 700px) { .batch-loc-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 8px 14px; } }
+    .emp-site-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .emp-site-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid transparent; line-height: 1.35; font-family: inherit;
+    }
+    .emp-site-pill.done { background: #dcfce7; color: #15803d; border-color: #86efac; cursor: pointer; }
+    .emp-site-pill.done:hover { background: #bbf7d0; }
+    .emp-site-pill.partial { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; cursor: pointer; }
+    .emp-site-pill.partial:hover { background: #bfdbfe; }
+    .emp-site-pill.none { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
     .rec-card {
       background: #fff; border: 1px solid var(--border); border-radius: 12px;
       padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -985,6 +996,41 @@ function switchAdminTab(tab) {
     document.getElementById(map[k][0]).classList.toggle('active', k === tab);
     document.getElementById(map[k][1]).classList.toggle('hidden', k !== tab);
   });
+  if (tab === 'emps') loadAdminTodayCheckins();
+}
+
+function loadAdminTodayCheckins() {
+  if (!STATE.adminToken) return Promise.resolve();
+  var today = (STATE.adminMeta && STATE.adminMeta.today) || formatNowTaiwan().substring(0, 10);
+  return callApi('ciAdminGetRecords', {
+    adminToken: STATE.adminToken,
+    siteId: '', empId: '', dateFrom: today, dateTo: today
+  }).then(function(res) {
+    var map = {};
+    (res && res.records || []).forEach(function(r) {
+      if (!r.empId || !r.siteId) return;
+      if (!map[r.empId]) map[r.empId] = {};
+      if (!map[r.empId][r.siteId]) map[r.empId][r.siteId] = {};
+      map[r.empId][r.siteId][r.locId || r.recordId] = true;
+    });
+    STATE.adminTodayCheckins = map;
+    STATE.adminTodayLoaded = true;
+    renderAdminEmployees();
+  }).catch(function() {});
+}
+
+function jumpToEmpSiteTodayRecords(empId, siteId) {
+  var today = (STATE.adminMeta && STATE.adminMeta.today) || formatNowTaiwan().substring(0, 10);
+  var fltFrom = document.getElementById('fltFrom');
+  var fltTo = document.getElementById('fltTo');
+  var fltSite = document.getElementById('fltSite');
+  var fltEmp = document.getElementById('fltEmp');
+  if (fltFrom) fltFrom.value = today;
+  if (fltTo) fltTo.value = today;
+  if (fltSite) fltSite.value = siteId || '';
+  if (fltEmp) fltEmp.value = empId || '';
+  switchAdminTab('records');
+  loadAdminRecords();
 }
 
 function loadAdminMeta() {
@@ -997,6 +1043,7 @@ function loadAdminMeta() {
     renderAdminLocations();
     renderAdminEmployees();
     if (isSupervisor()) renderAdminAccounts();
+    loadAdminTodayCheckins();
   });
 }
 
@@ -1336,13 +1383,43 @@ function renderAdminEmployees() {
   var box = document.getElementById('adminEmpsList');
   if (!STATE.adminMeta.employees.length) { box.innerHTML = '<p class="muted">尚無可管理的員工帳號</p>'; return; }
   var siteMap = {}; STATE.adminMeta.sites.forEach(function(s) { siteMap[s.siteId] = s.siteName; });
+  var totalLocsBySite = {};
+  (STATE.adminMeta.locations || []).forEach(function(l) {
+    if (l.active) totalLocsBySite[l.siteId] = (totalLocsBySite[l.siteId] || 0) + 1;
+  });
+  var todayMap = STATE.adminTodayCheckins || {};
+
   box.innerHTML = STATE.adminMeta.employees.map(function(e) {
-    var sNames = (e.siteIds || []).length
-      ? e.siteIds.map(function(id) { return siteMap[id] || id; }).join('、')
-      : '未指定（暫顯示全部）';
+    var empToday = todayMap[e.empId] || {};
+    var empSiteIds = (e.siteIds || []).slice();
+    // 若未指定所屬場別，但今日有在某場別打卡，仍顯示今日已打卡場別
+    var extraCheckedSiteIds = Object.keys(empToday).filter(function(sid) { return empSiteIds.indexOf(sid) === -1; });
+    var displaySiteIds = empSiteIds.concat(extraCheckedSiteIds);
+
+    var pillsHtml = '';
+    if (displaySiteIds.length) {
+      pillsHtml = '<div class="emp-site-pills">' + displaySiteIds.map(function(sid) {
+        var sName = siteMap[sid] || sid;
+        var done = empToday[sid] ? Object.keys(empToday[sid]).length : 0;
+        var total = totalLocsBySite[sid] || 0;
+        if (done > 0) {
+          var isDone = total > 0 && done >= total;
+          var cls = isDone ? 'done' : 'partial';
+          var icon = isDone ? '✓' : '●';
+          var prog = total > 0 ? (' (' + done + '/' + total + ')') : (' (' + done + ')');
+          return '<button type="button" class="emp-site-pill ' + cls + '" onclick="jumpToEmpSiteTodayRecords(\'' + esc(e.empId) + '\', \'' + esc(sid) + '\')" title="點擊查看今日打卡紀錄與照片">' +
+            icon + ' ' + esc(sName) + prog + '</button>';
+        }
+        return '<span class="emp-site-pill none">' + esc(sName) + (total > 0 ? ' (0/' + total + ')' : '') + '</span>';
+      }).join('') + '</div>';
+    } else {
+      pillsHtml = '<div class="list-sub">所屬場別：未指定（暫顯示全部）</div>';
+    }
+
     return '<div class="list-item"><div class="list-main">' +
       '<div class="list-title">' + esc(e.empCode + ' ' + e.name) + (e.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
-      '<div class="list-sub">密碼：' + esc(e.password) + ' ｜ 所屬場別：' + esc(sNames) + '</div></div>' +
+      '<div class="list-sub">密碼：' + esc(e.password) + '</div>' +
+      pillsHtml + '</div>' +
       '<div class="row-actions">' +
         (e.canEdit ? '<button class="btn btn-sm btn-ghost" onclick="openEmpEditor(\'' + esc(e.empId) + '\')">編輯</button>' : '<span class="badge badge-none">跨場</span>') +
         (e.canDelete ? '<button class="btn btn-sm btn-danger" onclick="deleteEmp(\'' + esc(e.empId) + '\')">刪除</button>' : '') +
