@@ -170,6 +170,9 @@
     .site-select-item { transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
     .site-select-item:hover { border-color: #93c5fd; background: #f8fafc; }
     .site-select-item.selected { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(29,78,216,0.12); }
+    #editModal.modal-wide .modal-box { max-width: 720px; }
+    .batch-loc-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 700px) { .batch-loc-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; } }
     .rec-card {
       background: #fff; border: 1px solid var(--border); border-radius: 12px;
       padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -1214,11 +1217,12 @@ function getNextLocSortForSite(siteId) {
   });
   return maxSort + 1;
 }
+var _batchLocCount = 5;
 function refreshBatchLocSorts() {
   var sel = document.getElementById('edLocSite');
   if (!sel) return;
   var base = getNextLocSortForSite(sel.value);
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < _batchLocCount; i++) {
     var inp = document.getElementById('edLocSort_' + i);
     if (inp) inp.value = base + i;
   }
@@ -1231,6 +1235,8 @@ function openLocEditor(locId) {
     var sel = (s.siteId === defaultSiteId);
     return '<option value="' + esc(s.siteId) + '"' + (sel ? ' selected' : '') + '>' + esc(s.siteName) + '</option>';
   }).join('');
+  var modalEl = document.getElementById('editModal');
+  modalEl.classList.remove('modal-wide');
   if (l) {
     document.getElementById('editModalTitle').textContent = '編輯打卡地點';
     document.getElementById('editModalBody').innerHTML =
@@ -1240,35 +1246,37 @@ function openLocEditor(locId) {
       '<div class="field"><label><input id="edLocActive" type="checkbox" ' + (l.active ? 'checked' : '') + ' /> 啟用</label></div>' +
       '<button class="btn btn-primary btn-block" onclick="saveLoc(\'' + esc(locId) + '\')">儲存</button>';
   } else {
+    _batchLocCount = (!isMobileDevice() && window.innerWidth >= 700) ? 10 : 5;
+    if (_batchLocCount === 10) modalEl.classList.add('modal-wide');
     var baseSort = getNextLocSortForSite(defaultSiteId);
     var rowsHtml = '';
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < _batchLocCount; i++) {
       rowsHtml +=
-        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">' +
-          '<input id="edLocName_' + i + '" class="input" style="flex:1;" placeholder="地點 ' + (i + 1) + ' 名稱' + (i === 0 ? '（必填）' : '（選填，留空略過）') + '" />' +
-          '<input id="edLocSort_' + i + '" type="number" class="input" style="width:78px;text-align:center;" title="排序數字" value="' + (baseSort + i) + '" />' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<input id="edLocName_' + i + '" class="input" style="flex:1;min-width:0;" placeholder="地點 ' + (i + 1) + ' 名稱' + (i === 0 ? '（必填）' : '（選填）') + '" />' +
+          '<input id="edLocSort_' + i + '" type="number" class="input" style="width:72px;text-align:center;" title="排序數字" value="' + (baseSort + i) + '" />' +
         '</div>';
     }
-    document.getElementById('editModalTitle').textContent = '新增打卡地點（最多一次 5 個）';
+    document.getElementById('editModalTitle').textContent = '新增打卡地點（最多一次 ' + _batchLocCount + ' 個）';
     document.getElementById('editModalBody').innerHTML =
       '<div class="field"><label>所屬場別</label><select id="edLocSite" class="input" onchange="refreshBatchLocSorts()">' + opts + '</select></div>' +
       '<div class="field">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
           '<label style="margin:0;">打卡地點名稱（留空自動略過）</label>' +
-          '<span class="muted" style="font-size:12px;">排序數字</span>' +
+          '<span class="muted" style="font-size:12px;">右側為排序數字</span>' +
         '</div>' +
-        rowsHtml +
+        '<div class="batch-loc-grid' + (_batchLocCount === 10 ? ' two-col' : '') + '">' + rowsHtml + '</div>' +
       '</div>' +
       '<div class="field"><label><input id="edLocActive" type="checkbox" checked /> 啟用</label></div>' +
       '<button class="btn btn-primary btn-block" onclick="saveLocBatch()">批次儲存</button>';
   }
-  document.getElementById('editModal').classList.add('show');
+  modalEl.classList.add('show');
 }
 function saveLocBatch() {
   var siteId = document.getElementById('edLocSite').value;
   var active = document.getElementById('edLocActive').checked;
   var items = [];
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < _batchLocCount; i++) {
     var nameEl = document.getElementById('edLocName_' + i);
     var sortEl = document.getElementById('edLocSort_' + i);
     var name = nameEl ? nameEl.value.trim() : '';
@@ -1456,7 +1464,11 @@ function runCleanupOrphans() {
     .then(function(res) { alert('清理完成：已移除 ' + res.trashed + ' 張孤兒照片，保留 ' + res.kept + ' 張有效照片。'); })
     .catch(function(err) { alert(err.message || '清理失敗'); }).finally(function() { setLoading(false); });
 }
-function closeEditModal() { document.getElementById('editModal').classList.remove('show'); }
+function closeEditModal() {
+  var m = document.getElementById('editModal');
+  m.classList.remove('show');
+  m.classList.remove('modal-wide');
+}
 
 (function init() {
   if (IS_EMBEDDED) document.getElementById('btnPortalBack').classList.remove('hidden');
