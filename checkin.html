@@ -1126,12 +1126,15 @@ function populateAdminSelects() {
   var sup = isSupervisor();
   var fltSite = document.getElementById('fltSite');
   var locFlt = document.getElementById('admLocSiteFilter');
-  var siteOpts = (sup ? '<option value="">全部場別</option>' : '<option value="">我負責的全部場別</option>') +
-    STATE.adminMeta.sites.map(function(s) {
-      return '<option value="' + esc(s.siteId) + '">' + esc(s.siteName) + (s.active ? '' : ' (停用)') + '</option>';
-    }).join('');
-  fltSite.innerHTML = siteOpts;
-  locFlt.innerHTML = siteOpts;
+  var siteListOpts = STATE.adminMeta.sites.map(function(s) {
+    return '<option value="' + esc(s.siteId) + '">' + esc(s.siteName) + (s.active ? '' : ' (停用)') + '</option>';
+  }).join('');
+  var prevLocFlt = locFlt.value;
+  fltSite.innerHTML = (sup ? '<option value="">全部場別</option>' : '<option value="">我負責的全部場別</option>') + siteListOpts;
+  locFlt.innerHTML = '<option value="">請選擇場別（或點選上方場別卡片）</option>' + siteListOpts;
+  if (prevLocFlt && STATE.adminMeta.sites.some(function(s) { return s.siteId === prevLocFlt; })) {
+    locFlt.value = prevLocFlt;
+  }
 
   document.getElementById('fltEmp').innerHTML = '<option value="">全部員工</option>' +
     STATE.adminMeta.employees.map(function(e) {
@@ -1315,9 +1318,13 @@ function deleteSite(siteId) {
 /* 地點 CRUD */
 function renderAdminLocations() {
   var filter = document.getElementById('admLocSiteFilter').value;
-  var list = STATE.adminMeta.locations.filter(function(l) { return !filter || l.siteId === filter; });
   var box = document.getElementById('adminLocsList');
-  if (!list.length) { box.innerHTML = '<p class="muted">尚無打卡地點</p>'; return; }
+  if (!filter) {
+    box.innerHTML = '<p class="muted">請點選上方場別卡片，或於下拉選單選擇場別以檢視打卡地點。</p>';
+    return;
+  }
+  var list = STATE.adminMeta.locations.filter(function(l) { return l.siteId === filter; });
+  if (!list.length) { box.innerHTML = '<p class="muted">此場別尚無打卡地點</p>'; return; }
   var siteMap = {}; STATE.adminMeta.sites.forEach(function(s) { siteMap[s.siteId] = s.siteName; });
   box.innerHTML = list.map(function(l) {
     return '<div class="list-item"><div class="list-main">' +
