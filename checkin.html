@@ -166,6 +166,9 @@
       #adminLocsList > .muted { grid-column: 1 / -1; margin: 4px 0; }
       #adminLocsList .list-item { margin-bottom: 0; }
     }
+    .site-select-item { transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+    .site-select-item:hover { border-color: #93c5fd; background: #f8fafc; }
+    .site-select-item.selected { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(29,78,216,0.12); }
     .rec-card {
       background: #fff; border: 1px solid var(--border); border-radius: 12px;
       padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -412,7 +415,7 @@
             <h3 style="margin:0;">打卡地點管理</h3>
             <button class="btn btn-sm btn-primary" onclick="openLocEditor()">+ 新增地點</button>
           </div>
-          <div class="field"><select id="admLocSiteFilter" class="input" onchange="renderAdminLocations()"></select></div>
+          <div class="field"><select id="admLocSiteFilter" class="input" onchange="onAdmLocSiteFilterChange()"></select></div>
           <div id="adminLocsList"></div>
         </div>
       </div>
@@ -1121,17 +1124,36 @@ function batchDeleteByDate() {
 }
 
 /* 場別 CRUD */
+function selectAdminSiteFilter(siteId) {
+  var sel = document.getElementById('admLocSiteFilter');
+  if (!sel) return;
+  sel.value = (sel.value === siteId) ? '' : siteId;
+  renderAdminSites();
+  renderAdminLocations();
+}
+function onAdmLocSiteFilterChange() {
+  renderAdminSites();
+  renderAdminLocations();
+}
 function renderAdminSites() {
   var box = document.getElementById('adminSitesList');
   var sup = isSupervisor();
   if (!STATE.adminMeta.sites.length) { box.innerHTML = '<p class="muted">尚無負責的場別</p>'; return; }
+  var sel = document.getElementById('admLocSiteFilter');
+  var activeSiteId = sel ? sel.value : '';
+  var locCounts = {};
+  (STATE.adminMeta.locations || []).forEach(function(l) {
+    locCounts[l.siteId] = (locCounts[l.siteId] || 0) + 1;
+  });
   box.innerHTML = STATE.adminMeta.sites.map(function(s) {
-    return '<div class="list-item"><div class="list-main">' +
+    var isSel = activeSiteId && activeSiteId === s.siteId;
+    var cnt = locCounts[s.siteId] || 0;
+    return '<div class="list-item clickable site-select-item' + (isSel ? ' selected' : '') + '" onclick="selectAdminSiteFilter(\'' + esc(s.siteId) + '\')" title="點擊篩選右側打卡地點"><div class="list-main">' +
       '<div class="list-title">' + esc(s.siteName) + (s.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
-      '<div class="list-sub">排序：' + s.sort + '</div></div>' +
+      '<div class="list-sub">排序：' + s.sort + ' ｜ 地點：' + cnt + ' 個</div></div>' +
       (sup ? '<div class="row-actions">' +
-        '<button class="btn btn-sm btn-ghost" onclick="openSiteEditor(\'' + esc(s.siteId) + '\')">編輯</button>' +
-        '<button class="btn btn-sm btn-danger" onclick="deleteSite(\'' + esc(s.siteId) + '\')">刪除</button></div>'
+        '<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openSiteEditor(\'' + esc(s.siteId) + '\')">編輯</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteSite(\'' + esc(s.siteId) + '\')">刪除</button></div>'
         : '<span class="badge badge-adm">已指派</span>') +
     '</div>';
   }).join('');
