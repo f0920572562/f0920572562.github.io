@@ -92,10 +92,9 @@
     .qt-site-row {
       font-size: 15px;
       font-weight: 700;
-      margin-bottom: 8px;
-      padding: 6px 8px;
-      border: 1.5px solid #000;
-      background-color: #fafafa;
+      margin-bottom: 6px;
+      padding: 2px 0;
+      text-align: left;
     }
     .qt-table {
       width: 100%;
@@ -131,11 +130,26 @@
     .qt-note-box {
       border: 1.5px solid #000;
       border-top: none;
-      padding: 10px 12px;
+      padding: 8px 10px;
       min-height: 150px;
       font-size: 14px;
       line-height: 1.6;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    .qt-note-title {
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      text-align: left;
+    }
+    #p-note {
+      width: 100%;
+      text-align: left;
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
     /* 列印專用樣式 */
@@ -428,10 +442,7 @@
           </tfoot>
         </table>
 
-        <div class="qt-note-box">
-          <div style="font-weight:700; margin-bottom:4px;">備註：</div>
-          <div id="p-note"></div>
-        </div>
+        <div class="qt-note-box"><div class="qt-note-title">備註：</div><div id="p-note"></div></div>
       </div>
     </div>
   </div>
