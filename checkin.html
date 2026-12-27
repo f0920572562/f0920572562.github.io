@@ -1096,11 +1096,11 @@ function shiftDateStr(dateStr, deltaDays) {
 }
 function formatEmpDateLabel(dateStr, todayStr) {
   var p = String(dateStr || '').split('-');
-  if (p.length !== 3) return dateStr;
+  if (p.length !== 3) return '目前日期 ' + dateStr;
   var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
   var wds = ['日', '一', '二', '三', '四', '五', '六'];
   var wd = wds[d.getDay()] || '';
-  return p[1] + '/' + p[2] + ' (' + wd + ')';
+  return '目前日期 ' + p[1] + '/' + p[2] + ' (' + wd + ')';
 }
 function updateEmpDateBarUI(isLoading) {
   var today = getAdminTodayStr();
