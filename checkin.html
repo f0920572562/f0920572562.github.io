@@ -406,7 +406,7 @@
         <button class="tab-btn" id="admTabSites" onclick="switchAdminTab('sites')">場別/地點</button>
         <button class="tab-btn" id="admTabEmps" onclick="switchAdminTab('emps')">員工帳號</button>
         <button class="tab-btn hidden" id="admTabAdmins" onclick="switchAdminTab('admins')">管理員帳號</button>
-        <button class="tab-btn" id="admTabSet" onclick="switchAdminTab('settings')">設定</button>
+        <button class="tab-btn hidden" id="admTabSet" onclick="switchAdminTab('settings')">設定</button>
       </div>
 
       <!-- 紀錄與照片 -->
@@ -616,6 +616,9 @@ function isMobileDevice() {
 
 function isSupervisor() {
   return !!(STATE.adminProfile && STATE.adminProfile.role === 'supervisor');
+}
+function isSuperAdmin() {
+  return !!(STATE.adminProfile && (STATE.adminProfile.source === 'super' || STATE.adminProfile.adminId === 'SUPER'));
 }
 
 function isAllowedBrowser() {
@@ -991,10 +994,13 @@ function handleAdminLogin(e) {
 
 function applyRoleUI() {
   var sup = isSupervisor();
+  var isSuper = isSuperAdmin();
   var p = STATE.adminProfile || {};
   document.getElementById('admRoleBadge').textContent =
     (p.name || '管理員') + '｜' + (sup ? '主管（全場權限）' : '場別管理員');
   document.getElementById('admTabAdmins').classList.toggle('hidden', !sup);
+  document.getElementById('admTabSet').classList.toggle('hidden', !isSuper);
+  if (!isSuper) document.getElementById('admPaneSettings').classList.add('hidden');
   document.getElementById('btnAddSite').classList.toggle('hidden', !sup);
   document.getElementById('cleanupCard').classList.toggle('hidden', !sup);
 }
@@ -1009,6 +1015,7 @@ function handleAdminLogout(goLogin) {
 
 function switchAdminTab(tab) {
   if (!isSupervisor() && tab === 'admins') tab = 'records';
+  if (!isSuperAdmin() && tab === 'settings') tab = 'records';
   var map = {
     records: ['admTabRecords', 'admPaneRecords'],
     sites:   ['admTabSites', 'admPaneSites'],
