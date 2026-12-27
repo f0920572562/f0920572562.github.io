@@ -885,7 +885,86 @@
       if (!document.getElementById('preview-stage').classList.contains('hidden')) scalePreview();
     });
 
-    // 5. 匯出 PDF & PNG（還原 1:1 比例擷取，確保不跑版）
+    // 5. 匯出 PDF & PNG（優先開啟手機原生分享面板直接分享至 LINE，不支援時自動下載）
+    let pendingShareFile = null;
+    let pendingShareTitle = '';
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = url;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    function canNativeShareFile(file) {
+      try {
+        return typeof navigator !== 'undefined' &&
+          typeof navigator.share === 'function' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({ files: [file] });
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openShareFallbackModal(file, title) {
+      pendingShareFile = file;
+      pendingShareTitle = title;
+      let modal = document.getElementById('modal-share-ready');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-share-ready';
+        modal.className = 'fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print';
+        modal.innerHTML = `
+          <div class="bg-white rounded-2xl w-full max-w-xs p-5 space-y-3 shadow-xl text-center">
+            <h3 class="text-base font-bold text-slate-800">檔案已產生完成</h3>
+            <p class="text-xs text-slate-500">請點擊下方按鈕開啟手機分享選單，選擇 LINE 傳送</p>
+            <button type="button" id="btn-trigger-share" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow">開啟分享（LINE 等 App）</button>
+            <button type="button" id="btn-trigger-download" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-xs">改為直接下載檔案</button>
+            <button type="button" id="btn-close-share-modal" class="w-full text-slate-400 text-xs py-1">關閉</button>
+          </div>`;
+        document.body.appendChild(modal);
+        document.getElementById('btn-trigger-share').onclick = async () => {
+          if (!pendingShareFile) return;
+          try {
+            await navigator.share({ files: [pendingShareFile], title: pendingShareTitle });
+            modal.classList.add('hidden');
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            triggerBlobDownload(pendingShareFile, pendingShareFile.name);
+            modal.classList.add('hidden');
+          }
+        };
+        document.getElementById('btn-trigger-download').onclick = () => {
+          if (pendingShareFile) triggerBlobDownload(pendingShareFile, pendingShareFile.name);
+          modal.classList.add('hidden');
+        };
+        document.getElementById('btn-close-share-modal').onclick = () => modal.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    async function shareOrDownloadFile(file, title) {
+      if (canNativeShareFile(file)) {
+        try {
+          await navigator.share({ files: [file], title });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          // 若手機瀏覽器因非同步產生檔案導致手勢逾時，顯示一鍵分享按鈕立即喚起 LINE 分享面板
+          if (err && err.name === 'NotAllowedError') {
+            openShareFallbackModal(file, title);
+            return;
+          }
+        }
+      }
+      triggerBlobDownload(file, file.name);
+    }
+
     async function exportPDF() {
       const q = appState.currentPreviewQuote;
       const filename = `${q?.dateNo || '報價單'}_${q?.site || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '_');
@@ -895,18 +974,23 @@
       wrap.style.transform = 'none';
 
       showLoading(true, '產生 PDF 中...');
+      let pdfBlob = null;
       try {
-        await html2pdf().set({
+        pdfBlob = await html2pdf().set({
           margin: 0,
           filename,
           image: { type: 'png', quality: 1 },
           html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
           jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait' }
-        }).from(paper).save();
+        }).from(paper).outputPdf('blob');
       } finally {
         wrap.style.transform = oldTransform;
         scalePreview();
         showLoading(false);
+      }
+      if (pdfBlob) {
+        const file = new File([pdfBlob], filename, { type: 'application/pdf' });
+        await shareOrDownloadFile(file, filename.replace(/\.pdf$/i, ''));
       }
     }
 
@@ -919,16 +1003,18 @@
       wrap.style.transform = 'none';
 
       showLoading(true, '產生圖片中...');
+      let pngBlob = null;
       try {
         const canvas = await html2canvas(paper, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-        const link = document.createElement('a');
-        link.download = filename;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       } finally {
         wrap.style.transform = oldTransform;
         scalePreview();
         showLoading(false);
+      }
+      if (pngBlob) {
+        const file = new File([pngBlob], filename, { type: 'image/png' });
+        await shareOrDownloadFile(file, filename.replace(/\.png$/i, ''));
       }
     }
 
