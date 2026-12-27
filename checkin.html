@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>巡邏打卡系統</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #f3f6fb;
@@ -335,30 +336,37 @@
           <button class="tab-btn" id="tabAdmLogin" onclick="switchLoginTab('admin')">管理 / 主管登入</button>
         </div>
 
-        <form id="formEmpLogin" onsubmit="handleEmpLogin(event)">
+        <form id="form2faStep1" onsubmit="handle2faStep1(event)">
           <div class="field">
-            <label for="inEmpCode">員工編號</label>
-            <input id="inEmpCode" class="input" type="text" placeholder="請輸入員工編號" required autocomplete="username" />
+            <label for="in2faEmpId">員工編號</label>
+            <input id="in2faEmpId" class="input" type="text" placeholder="請輸入員工編號（共用薪資／日誌 2FA）" required autocomplete="username" />
           </div>
-          <div class="field">
-            <label for="inEmpPw">密碼</label>
-            <input id="inEmpPw" class="input" type="password" placeholder="請輸入密碼" required autocomplete="current-password" />
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">登入打卡系統</button>
+          <div id="ci2faErr1" class="muted" style="color:var(--danger);font-size:13px;margin-bottom:10px;display:none;"></div>
+          <button type="submit" id="btn2faNext" class="btn btn-primary btn-block">下一步：驗證 Google Authenticator</button>
         </form>
 
         <div id="desktopEmpBlockNote" class="desktop-only-note hidden">員工打卡功能僅限手機版使用，電腦版僅開放管理員／主管登入。</div>
 
-        <form id="formAdmLogin" class="hidden" onsubmit="handleAdminLogin(event)">
-          <div class="field">
-            <label for="inAdmUser">帳號</label>
-            <input id="inAdmUser" class="input" type="text" placeholder="管理者帳號" autocomplete="username" />
+        <form id="form2faStep2" class="hidden" onsubmit="handle2faStep2(event)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:10px 12px;background:var(--primary-soft);border-radius:10px;">
+            <div>
+              <div style="font-size:12px;color:var(--muted);">目前驗證身分</div>
+              <div id="ci2faUserInfo" style="font-weight:700;color:var(--primary-dark);font-size:15px;"></div>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="reset2faToStep1()">更換編號</button>
+          </div>
+          <div id="ci2faQrBox" class="hidden" style="text-align:center;padding:12px;margin-bottom:12px;border:1px dashed var(--border);border-radius:10px;background:#fafcff;">
+            <div style="font-size:13px;font-weight:700;color:var(--primary-dark);margin-bottom:6px;">首次綁定 Google Authenticator</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">請開啟 Google Authenticator 掃描下方 QR Code，或手動輸入金鑰：</div>
+            <div id="ci2faQrCode" style="display:inline-block;padding:8px;background:#fff;border-radius:8px;border:1px solid var(--border);"></div>
+            <div style="margin-top:8px;font-size:12px;color:var(--muted);">金鑰：<code id="ci2faSecretText" style="font-weight:700;color:var(--text);user-select:all;"></code></div>
           </div>
           <div class="field">
-            <label for="inAdmPw">密碼</label>
-            <input id="inAdmPw" class="input" type="password" placeholder="請輸入密碼" required autocomplete="current-password" />
+            <label for="in2faCode">Google Authenticator 6 位數驗證碼</label>
+            <input id="in2faCode" class="input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="請輸入 6 位數驗證碼" required autocomplete="one-time-code" style="letter-spacing:4px;font-size:18px;font-weight:700;text-align:center;" />
           </div>
-          <button type="submit" class="btn btn-primary btn-block">進入後端管理</button>
+          <div id="ci2faErr2" class="muted" style="color:var(--danger);font-size:13px;margin-bottom:10px;display:none;"></div>
+          <button type="submit" id="btn2faVerify" class="btn btn-primary btn-block">驗證並登入打卡</button>
         </form>
       </div>
 
@@ -517,14 +525,6 @@
 
       <!-- 設定 -->
       <div id="admPaneSettings" class="hidden">
-        <div class="card">
-          <h3>修改目前登入密碼</h3>
-          <div class="field">
-            <label>新密碼（至少 4 碼）</label>
-            <input id="inNewAdmPw" type="password" class="input" placeholder="請輸入新密碼" />
-          </div>
-          <button class="btn btn-primary btn-block" onclick="changeAdminPassword()">儲存新密碼</button>
-        </div>
         <div class="card hidden" id="cleanupCard">
           <h3>清理孤兒照片（主管限定）</h3>
           <p class="muted" style="margin:0 0 10px;">若您曾在 Google 試算表內手動刪除打卡紀錄列，執行此功能可自動把雲端硬碟中已無對應紀錄的照片移至垃圾桶。</p>
@@ -651,7 +651,11 @@ function isSupervisor() {
   return !!(STATE.adminProfile && STATE.adminProfile.role === 'supervisor');
 }
 function isSuperAdmin() {
-  return !!(STATE.adminProfile && (STATE.adminProfile.source === 'super' || STATE.adminProfile.adminId === 'SUPER'));
+  return !!(STATE.adminProfile && (
+    STATE.adminProfile.source === 'super' ||
+    STATE.adminProfile.source === '2fa_supervisor' ||
+    STATE.adminProfile.adminId === 'SUPER'
+  ));
 }
 
 function isAllowedBrowser() {
@@ -759,7 +763,8 @@ function syncQueue(manual) {
       seq = seq.then(function() {
         bannerText.textContent = '正在補傳離線打卡紀錄 (' + (idx + 1) + '/' + items.length + ')…';
         return callApi('ciSubmitCheckin', {
-          empCode: item.empCode, password: item.password,
+          sessionToken: STATE.sessionToken || item.sessionToken || '',
+          empCode: item.empCode,
           siteId: item.siteId, locId: item.locId,
           imageDataUrl: item.imageDataUrl, capturedAt: item.capturedAt,
           source: 'offline_sync'
@@ -845,49 +850,136 @@ function esc(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/* 員工登入與打卡 */
+/* 共用 Google Authenticator 2FA 登入（員工打卡 ＋ 管理／主管） */
+STATE.loginMode = 'emp';
+STATE.sessionToken = '';
+STATE.pending2faEmpId = '';
+STATE.pending2faSecret = '';
+
 function switchLoginTab(mode) {
   if (!isMobileDevice() && mode === 'emp') mode = 'admin';
+  STATE.loginMode = mode;
   document.getElementById('tabEmpLogin').classList.toggle('active', mode === 'emp');
   document.getElementById('tabAdmLogin').classList.toggle('active', mode === 'admin');
-  document.getElementById('formEmpLogin').classList.toggle('hidden', mode !== 'emp');
-  document.getElementById('formAdmLogin').classList.toggle('hidden', mode !== 'admin');
+  var verifyBtn = document.getElementById('btn2faVerify');
+  if (verifyBtn) {
+    verifyBtn.textContent = mode === 'admin' ? '驗證並進入後端管理' : '驗證並登入打卡';
+  }
+  hide2faErrs();
 }
-function handleEmpLogin(e) {
+function hide2faErrs() {
+  var e1 = document.getElementById('ci2faErr1');
+  var e2 = document.getElementById('ci2faErr2');
+  if (e1) { e1.style.display = 'none'; e1.textContent = ''; }
+  if (e2) { e2.style.display = 'none'; e2.textContent = ''; }
+}
+function show2faErr(step, msg) {
+  var el = document.getElementById(step === 2 ? 'ci2faErr2' : 'ci2faErr1');
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+  else alert(msg);
+}
+function reset2faToStep1() {
+  STATE.pending2faEmpId = '';
+  STATE.pending2faSecret = '';
+  document.getElementById('form2faStep2').classList.add('hidden');
+  document.getElementById('form2faStep1').classList.remove('hidden');
+  document.getElementById('ci2faQrBox').classList.add('hidden');
+  document.getElementById('in2faCode').value = '';
+  hide2faErrs();
+  var inp = document.getElementById('in2faEmpId');
+  if (inp) inp.focus();
+}
+function handle2faStep1(e) {
   e.preventDefault();
-  if (!isMobileDevice()) { alert('員工打卡功能僅限手機版使用。'); return; }
-  var empCode = document.getElementById('inEmpCode').value.trim();
-  var password = document.getElementById('inEmpPw').value.trim();
-  if (!empCode || !password) return;
-  setLoading(true, '登入中…');
-  callApi('ciEmployeeLogin', { empCode: empCode, password: password })
+  hide2faErrs();
+  if (STATE.loginMode === 'emp' && !isMobileDevice()) {
+    show2faErr(1, '員工打卡功能僅限手機版使用。');
+    return;
+  }
+  var empId = document.getElementById('in2faEmpId').value.trim();
+  if (!empId) { show2faErr(1, '請輸入員工編號。'); return; }
+  setLoading(true, '查詢 2FA 驗證狀態…');
+  callApi('ciCheck2FA', { empId: empId })
     .then(function(res) {
+      STATE.pending2faEmpId = res.empId || empId;
+      STATE.pending2faSecret = res.has2FA ? '' : (res.secret || '');
+      try { sessionStorage.setItem('ci_last_emp_id', STATE.pending2faEmpId); } catch (_) {}
+      document.getElementById('ci2faUserInfo').textContent = (res.empName || STATE.pending2faEmpId) + ' (' + STATE.pending2faEmpId + ')';
+      var qrBox = document.getElementById('ci2faQrBox');
+      if (!res.has2FA && res.otpauthUrl) {
+        qrBox.classList.remove('hidden');
+        document.getElementById('ci2faSecretText').textContent = res.secret || '';
+        var qrEl = document.getElementById('ci2faQrCode');
+        qrEl.innerHTML = '';
+        if (window.QRCode) {
+          new QRCode(qrEl, { text: res.otpauthUrl, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
+        }
+      } else {
+        qrBox.classList.add('hidden');
+      }
+      document.getElementById('btn2faVerify').textContent =
+        STATE.loginMode === 'admin' ? '驗證並進入後端管理' : '驗證並登入打卡';
+      document.getElementById('form2faStep1').classList.add('hidden');
+      document.getElementById('form2faStep2').classList.remove('hidden');
+      var codeInp = document.getElementById('in2faCode');
+      codeInp.value = '';
+      setTimeout(function() { codeInp.focus(); }, 60);
+    })
+    .catch(function(err) { show2faErr(1, err.message || '查無此員工編號'); })
+    .finally(function() { setLoading(false); });
+}
+function handle2faStep2(e) {
+  e.preventDefault();
+  hide2faErrs();
+  var code = document.getElementById('in2faCode').value.trim().replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(code)) {
+    show2faErr(2, '請輸入 6 位數 Google Authenticator 驗證碼。');
+    return;
+  }
+  setLoading(true, STATE.loginMode === 'admin' ? '驗證 2FA 與管理權限中…' : '驗證 2FA 登入打卡中…');
+  callApi('ciVerify2FAAndLogin', {
+    empId: STATE.pending2faEmpId,
+    totpCode: code,
+    pendingSecret: STATE.pending2faSecret || '',
+    mode: STATE.loginMode
+  })
+    .then(function(res) {
+      STATE.sessionToken = res.sessionToken || '';
+      document.getElementById('in2faCode').value = '';
+      if (STATE.loginMode === 'admin') {
+        STATE.adminToken = res.adminToken;
+        STATE.adminProfile = res.profile || null;
+        return loadAdminMeta().then(function() {
+          applyRoleUI();
+          switchAdminTab('records');
+          showView('viewAdmin');
+          loadAdminRecords();
+        });
+      }
       STATE.emp = res.employee;
-      STATE.empCreds = { empCode: empCode, password: password };
+      STATE.empCreds = { empCode: STATE.emp.empCode, sessionToken: STATE.sessionToken };
       STATE.today = res.today;
       STATE.sites = res.sites || [];
       STATE.locations = res.locations || [];
       STATE.todayStatus = res.todayStatus || {};
-      sessionStorage.setItem('ci_emp_session', JSON.stringify({ emp: STATE.emp, empCreds: STATE.empCreds }));
       document.getElementById('empBadge').textContent = STATE.emp.empCode + ' ' + STATE.emp.name;
       renderSitesList();
       showView('viewSites');
       syncQueue(false);
     })
-    .catch(function(err) { alert(err.message || '登入失敗'); })
+    .catch(function(err) { show2faErr(2, err.message || '驗證失敗，請重試'); })
     .finally(function() { setLoading(false); });
 }
 function handleEmpLogout() {
-  STATE.emp = null; STATE.empCreds = null; STATE.todayStatus = {};
-  sessionStorage.removeItem('ci_emp_session');
-  document.getElementById('inEmpPw').value = '';
+  STATE.emp = null; STATE.empCreds = null; STATE.sessionToken = ''; STATE.todayStatus = {};
+  reset2faToStep1();
   showView('viewLogin');
   refreshQueueBadge();
 }
 function refreshEmpData() {
-  if (!STATE.empCreds) return;
+  if (!STATE.sessionToken) return;
   setLoading(true, '更新場別與打卡狀態…');
-  callApi('ciEmployeeLogin', STATE.empCreds)
+  callApi('ciEmployeeLogin', { sessionToken: STATE.sessionToken })
     .then(function(res) {
       STATE.today = res.today; STATE.sites = res.sites || [];
       STATE.locations = res.locations || []; STATE.todayStatus = res.todayStatus || {};
@@ -1004,7 +1096,7 @@ function saveToOfflineQueue() {
   var todayStr = STATE.capturedAt.substring(0, 10);
   var localKey = STATE.empCreds.empCode + '::' + STATE.currentSite.siteId + '::' + STATE.currentLoc.locId + '::' + todayStr;
   return dbPutQueueItem({
-    localKey: localKey, empCode: STATE.empCreds.empCode, password: STATE.empCreds.password,
+    localKey: localKey, empCode: STATE.empCreds.empCode, sessionToken: STATE.sessionToken || '',
     siteId: STATE.currentSite.siteId, siteName: STATE.currentSite.siteName,
     locId: STATE.currentLoc.locId, locName: STATE.currentLoc.locName,
     capturedAt: STATE.capturedAt, imageDataUrl: STATE.capturedDataUrl
@@ -1018,7 +1110,8 @@ function confirmUploadPhoto() {
   if (!navigator.onLine) { saveToOfflineQueue(); return; }
   setLoading(true, '上傳打卡照片中…');
   callApi('ciSubmitCheckin', {
-    empCode: STATE.empCreds.empCode, password: STATE.empCreds.password,
+    sessionToken: STATE.sessionToken || '',
+    empCode: STATE.empCreds.empCode,
     siteId: STATE.currentSite.siteId, locId: STATE.currentLoc.locId,
     imageDataUrl: STATE.capturedDataUrl, capturedAt: STATE.capturedAt, source: 'live'
   }).then(function(res) {
@@ -1037,29 +1130,6 @@ function confirmUploadPhoto() {
 }
 
 /* 管理員 / 主管後台 */
-function handleAdminLogin(e) {
-  e.preventDefault();
-  var username = document.getElementById('inAdmUser').value.trim();
-  var pw = document.getElementById('inAdmPw').value.trim();
-  if (!pw) return;
-  setLoading(true, '驗證權限中…');
-  callApi('ciAdminVerifyPassword', { username: username, password: pw })
-    .then(function(res) {
-      STATE.adminToken = res.adminToken;
-      STATE.adminProfile = res.profile || null;
-      document.getElementById('inAdmPw').value = '';
-      return loadAdminMeta();
-    })
-    .then(function() {
-      applyRoleUI();
-      switchAdminTab('records');
-      showView('viewAdmin');
-      loadAdminRecords();
-    })
-    .catch(function(err) { alert(err.message || '帳號或密碼錯誤'); })
-    .finally(function() { setLoading(false); });
-}
-
 function applyRoleUI() {
   var sup = isSupervisor();
   var isSuper = isSuperAdmin();
@@ -1076,8 +1146,9 @@ function applyRoleUI() {
 function handleAdminLogout(goLogin) {
   STATE.recordLoadSeq++;
   var oldTok = STATE.adminToken;
-  STATE.adminToken = ''; STATE.adminProfile = null;
+  STATE.adminToken = ''; STATE.adminProfile = null; STATE.sessionToken = '';
   if (oldTok) callApi('ciAdminLogout', { adminToken: oldTok }).catch(function() {});
+  reset2faToStep1();
   if (goLogin) showView('viewLogin');
 }
 
@@ -1596,8 +1667,7 @@ function renderAdminEmployees() {
     }
 
     return '<div class="list-item emp-item"><div class="emp-item-top"><div class="list-main">' +
-      '<div class="list-title">' + esc(e.empCode + ' ' + e.name) + (e.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
-      '<div class="list-sub">密碼：' + esc(e.password) + '</div></div>' +
+      '<div class="list-title">' + esc(e.empCode + ' ' + e.name) + (e.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div></div>' +
       '<div class="row-actions">' +
         (e.canEdit ? '<button class="btn btn-sm btn-ghost" onclick="openEmpEditor(\'' + esc(e.empId) + '\')">編輯</button>' : '<span class="badge badge-none">跨場</span>') +
         (e.canDelete ? '<button class="btn btn-sm btn-danger" onclick="deleteEmp(\'' + esc(e.empId) + '\')">刪除</button>' : '') +
@@ -1608,9 +1678,8 @@ function openEmpEditor(empId) {
   var e = empId ? STATE.adminMeta.employees.filter(function(x) { return x.empId === empId; })[0] : null;
   document.getElementById('editModalTitle').textContent = e ? '編輯員工帳號' : '新增員工帳號';
   document.getElementById('editModalBody').innerHTML =
-    '<div class="field"><label>員工編號</label><input id="edEmpCode" class="input" value="' + esc(e ? e.empCode : '') + '" /></div>' +
+    '<div class="field"><label>員工編號（與 2FA 相同）</label><input id="edEmpCode" class="input" value="' + esc(e ? e.empCode : '') + '" /></div>' +
     '<div class="field"><label>姓名</label><input id="edEmpName" class="input" value="' + esc(e ? e.name : '') + '" /></div>' +
-    '<div class="field"><label>密碼</label><input id="edEmpPw" class="input" value="' + esc(e ? e.password : '') + '" /></div>' +
     '<div class="field"><label>所屬場別' + (isSupervisor() ? '（未勾選則暫顯示全部）' : '（必選至少 1 個負責場別）') + '</label>' +
       buildSiteCheckboxes('ed-emp-site', e ? e.siteIds : []) + '</div>' +
     '<div class="field"><label><input id="edEmpActive" type="checkbox" ' + (!e || e.active ? 'checked' : '') + ' /> 啟用</label></div>' +
@@ -1624,7 +1693,6 @@ function saveEmp(empId) {
     adminToken: STATE.adminToken, empId: empId,
     empCode: document.getElementById('edEmpCode').value.trim(),
     name: document.getElementById('edEmpName').value.trim(),
-    password: document.getElementById('edEmpPw').value.trim(),
     siteIds: siteIds,
     active: document.getElementById('edEmpActive').checked
   }).then(function() { closeEditModal(); showToast('已儲存員工帳號'); return loadAdminMeta(); })
@@ -1653,7 +1721,7 @@ function renderAdminAccounts() {
       : ((a.siteIds || []).map(function(id) { return siteMap[id] || id; }).join('、') || '未指派');
     return '<div class="list-item"><div class="list-main">' +
       '<div class="list-title">' + esc(a.username + '（' + a.name + '）') + ' ' + roleBadge + (a.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
-      '<div class="list-sub">密碼：' + esc(a.password) + ' ｜ 權限範圍：' + esc(scopeText) + '</div></div>' +
+      '<div class="list-sub">權限範圍：' + esc(scopeText) + '</div></div>' +
       '<div class="row-actions">' +
         '<button class="btn btn-sm btn-ghost" onclick="openAdminEditor(\'' + esc(a.adminId) + '\')">編輯</button>' +
         '<button class="btn btn-sm btn-danger" onclick="deleteAdminAccount(\'' + esc(a.adminId) + '\')">刪除</button>' +
@@ -1669,9 +1737,8 @@ function openAdminEditor(adminId) {
   var role = a ? a.role : 'site_admin';
   document.getElementById('editModalTitle').textContent = a ? '編輯管理者帳號' : '新增管理者帳號';
   document.getElementById('editModalBody').innerHTML =
-    '<div class="field"><label>登入帳號</label><input id="edAdmUser" class="input" value="' + esc(a ? a.username : '') + '" /></div>' +
+    '<div class="field"><label>員工編號（對應 2FA 登入）</label><input id="edAdmUser" class="input" value="' + esc(a ? a.username : '') + '" /></div>' +
     '<div class="field"><label>顯示姓名</label><input id="edAdmName" class="input" value="' + esc(a ? a.name : '') + '" /></div>' +
-    '<div class="field"><label>密碼</label><input id="edAdmPw" class="input" value="' + esc(a ? a.password : '') + '" /></div>' +
     '<div class="field"><label>角色權限</label><select id="edAdmRole" class="input" onchange="toggleAdminSitesField()">' +
       '<option value="site_admin"' + (role === 'site_admin' ? ' selected' : '') + '>場別管理者（僅管理指派場別）</option>' +
       '<option value="supervisor"' + (role === 'supervisor' ? ' selected' : '') + '>主管（全部場別與帳號權限）</option>' +
@@ -1689,7 +1756,6 @@ function saveAdminAccount(adminId) {
     adminToken: STATE.adminToken, adminId: adminId,
     username: document.getElementById('edAdmUser').value.trim(),
     name: document.getElementById('edAdmName').value.trim(),
-    password: document.getElementById('edAdmPw').value.trim(),
     role: document.getElementById('edAdmRole').value,
     siteIds: siteIds,
     active: document.getElementById('edAdmActive').checked
@@ -1739,10 +1805,9 @@ function closeEditModal() {
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && navigator.onLine) syncQueue(false); });
   refreshQueueBadge().then(function() { if (navigator.onLine) syncQueue(false); });
   try {
-    var saved = JSON.parse(sessionStorage.getItem('ci_emp_session') || 'null');
-    if (saved && saved.empCreds) {
-      document.getElementById('inEmpCode').value = saved.empCreds.empCode || '';
-      document.getElementById('inEmpPw').value = saved.empCreds.password || '';
+    var lastEmpId = sessionStorage.getItem('ci_last_emp_id') || '';
+    if (lastEmpId) {
+      document.getElementById('in2faEmpId').value = lastEmpId;
     }
   } catch (e) {}
   showView('viewLogin');
