@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>國雲工程報價系統</title>
+  <title>工程報價系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -175,7 +175,7 @@
   <!-- 頂部導覽列 -->
   <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow no-print">
     <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
-      <span class="font-bold text-base tracking-wide">國雲工程報價系統</span>
+      <span class="font-bold text-base tracking-wide">工程報價系統</span>
     </div>
     <div class="flex items-center gap-2">
       <button id="btn-back-home" onclick="goHome()" class="hidden text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg">返回首頁</button>
@@ -274,11 +274,11 @@
       </div>
 
       <!-- 施工地點與明細 -->
-      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 space-y-3">
+      <div id="card-quote-items" class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 space-y-3">
         <h2 class="text-sm font-bold text-slate-800 border-b pb-2">報價內容</h2>
         <div>
-          <label class="block text-xs text-slate-500 mb-1">施工地點／案名 *</label>
-          <input id="f-site" type="text" placeholder="例：明光街平面停車場ㄇ型防撞桿電焊加固" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <label class="block text-xs text-slate-500 mb-1">施工地點／案名 <span class="text-red-500 font-bold">*</span></label>
+          <input id="f-site" type="text" required placeholder="例：明光街平面停車場ㄇ型防撞桿電焊加固（必填）" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         </div>
 
         <div class="space-y-2" id="items-container"></div>
@@ -302,7 +302,14 @@
         </div>
       </div>
 
-      <div class="flex gap-3">
+      <div id="new-vendor-actions" class="hidden flex gap-3">
+        <button type="button" id="btn-register-vendor" onclick="registerNewVendor()"
+          class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
+          確認送出（儲存廠商資料）
+        </button>
+      </div>
+
+      <div id="quote-form-actions" class="flex gap-3">
         <button type="button" id="btn-preview-draft" onclick="previewDraftQuote()"
           class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
           預覽報價單
@@ -555,6 +562,42 @@
       switchView('view-entry');
     }
 
+    function setNewVendorMode(isNew) {
+      appState.isNewVendorMode = Boolean(isNew);
+      document.getElementById('card-quote-items').classList.toggle('hidden', appState.isNewVendorMode);
+      document.getElementById('quote-form-actions').classList.toggle('hidden', appState.isNewVendorMode);
+      document.getElementById('new-vendor-actions').classList.toggle('hidden', !appState.isNewVendorMode);
+      if (appState.isNewVendorMode) {
+        document.getElementById('preview-stage').classList.add('hidden');
+      }
+    }
+
+    async function registerNewVendor() {
+      const vendor = {
+        taxId: document.getElementById('f-vendor-taxid').value.trim(),
+        name: document.getElementById('f-vendor-name').value.trim(),
+        tel: document.getElementById('f-vendor-tel').value.trim(),
+        fax: document.getElementById('f-vendor-fax').value.trim(),
+        addr: document.getElementById('f-vendor-addr').value.trim(),
+        salesName: document.getElementById('f-sales-name').value.trim(),
+        salesTel: document.getElementById('f-sales-tel').value.trim()
+      };
+      if (!vendor.name) {
+        alert('請填寫廠商名稱');
+        document.getElementById('f-vendor-name').focus();
+        return;
+      }
+      const res = await callApi({ action: 'registerVendor', vendor }, '儲存新廠商資料中...');
+      if (!res.ok) {
+        alert(res.error || '儲存廠商資料失敗，請確認 GAS 後端已更新 registerVendor 動作');
+        return;
+      }
+      setNewVendorMode(false);
+      document.getElementById('form-mode-badge').textContent = '新增報價單';
+      document.getElementById('form-vendor-status').textContent = '廠商已建檔完成，請繼續填寫報價內容';
+      alert('廠商資料已儲存完成！現在可以繼續填寫報價內容。');
+    }
+
     // 1. 統編查詢進入
     async function handleTaxIdSubmit() {
       const taxId = document.getElementById('entry-taxid').value.trim();
@@ -570,7 +613,6 @@
       if (res.defaults) appState.defaults = res.defaults;
 
       appState.editingQuoteId = null;
-      document.getElementById('form-mode-badge').textContent = '新增報價單';
       document.getElementById('btn-submit-quote').textContent = '確認送出並存檔';
       document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
 
@@ -578,6 +620,8 @@
       document.getElementById('f-date-no').value = getTodayDateNo();
 
       if (res.vendor) {
+        setNewVendorMode(false);
+        document.getElementById('form-mode-badge').textContent = '新增報價單';
         document.getElementById('form-vendor-status').textContent = '已自動帶入建檔廠商';
         document.getElementById('f-vendor-name').value = res.vendor.name;
         document.getElementById('f-vendor-tel').value = res.vendor.tel;
@@ -586,7 +630,9 @@
         document.getElementById('f-sales-name').value = res.vendor.salesName;
         document.getElementById('f-sales-tel').value = res.vendor.salesTel;
       } else {
-        document.getElementById('form-vendor-status').textContent = '新廠商（送出時自動建檔）';
+        setNewVendorMode(true);
+        document.getElementById('form-mode-badge').textContent = '新廠商建檔';
+        document.getElementById('form-vendor-status').textContent = '查無此統編，請先確認送出儲存廠商資料';
         document.getElementById('f-vendor-name').value = '';
         document.getElementById('f-vendor-tel').value = '';
         document.getElementById('f-vendor-fax').value = '';
@@ -632,7 +678,18 @@
 
     function refreshItemIndexes() {
       document.querySelectorAll('#items-container .item-row').forEach((row, idx) => {
-        row.querySelector('.item-idx').textContent = `項目 ${idx + 1}`;
+        const idxEl = row.querySelector('.item-idx');
+        const delBtn = row.querySelector('button');
+        const nameInput = row.querySelector('.i-name');
+        if (idx === 0) {
+          idxEl.innerHTML = '項目 1 <span class="text-red-500">*</span>';
+          if (delBtn) delBtn.classList.add('hidden');
+          if (nameInput) { nameInput.required = true; nameInput.placeholder = '品名（必填） *'; }
+        } else {
+          idxEl.textContent = `項目 ${idx + 1}`;
+          if (delBtn) delBtn.classList.remove('hidden');
+          if (nameInput) { nameInput.required = false; nameInput.placeholder = '品名'; }
+        }
       });
     }
 
@@ -689,9 +746,35 @@
       };
     }
 
+    function validateQuoteRequiredFields(data) {
+      if (!data.vendorName) {
+        alert('請填寫廠商名稱');
+        document.getElementById('f-vendor-name').focus();
+        return false;
+      }
+      if (!data.site) {
+        alert('請填寫施工地點／案名（必填）');
+        document.getElementById('f-site').focus();
+        return false;
+      }
+      const firstRow = document.querySelector('#items-container .item-row');
+      const firstNameEl = firstRow ? firstRow.querySelector('.i-name') : null;
+      if (!firstNameEl || !firstNameEl.value.trim()) {
+        alert('請填寫項目 1 品名（必填）');
+        if (firstNameEl) firstNameEl.focus();
+        return false;
+      }
+      if (data.items.length === 0) {
+        alert('請至少填寫一項報價明細');
+        return false;
+      }
+      return true;
+    }
+
     // 預覽報價單（顯示於表單下方）
     function previewDraftQuote() {
       const data = buildFormQuoteData();
+      if (!validateQuoteRequiredFields(data)) return;
       renderPreviewPaper(data);
       const stage = document.getElementById('preview-stage');
       stage.classList.remove('hidden');
@@ -702,9 +785,7 @@
     // 3. 送出報價單（或管理員更新）
     async function submitQuote() {
       const data = buildFormQuoteData();
-      if (!data.vendorName) return alert('請填寫廠商名稱');
-      if (!data.site) return alert('請填寫施工地點／案名');
-      if (data.items.length === 0) return alert('請至少填寫一項報價明細');
+      if (!validateQuoteRequiredFields(data)) return;
 
       if (appState.editingQuoteId && appState.isAdmin) {
         const res = await callApi({ action: 'updateQuote', password: appState.adminPassword, data }, '更新報價單中...');
@@ -928,6 +1009,7 @@
     function editAdminQuote(id) {
       const q = appState.quotes.find(x => x.id === id);
       if (!q) return;
+      setNewVendorMode(false);
       appState.editingQuoteId = q.id;
       document.getElementById('form-mode-badge').textContent = '管理員修改報價單';
       document.getElementById('form-vendor-status').textContent = q.dateNo;
