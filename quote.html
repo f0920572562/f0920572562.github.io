@@ -310,7 +310,7 @@
       </div>
 
       <div id="quote-form-actions" class="flex gap-3">
-        <button type="button" id="btn-preview-draft" onclick="previewDraftQuote()"
+        <button type="button" id="btn-preview-draft" onclick="handleFormLeftBtn()"
           class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
           預覽報價單
         </button>
@@ -376,9 +376,6 @@
     <section id="view-preview-actions" class="hidden space-y-3 mb-2">
       <div id="locked-banner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
         報價單已存檔鎖定，可直接下載 PDF 或圖片保存
-      </div>
-      <div>
-        <button type="button" onclick="handlePrintQuote()" style="background:#1e3a5f;" class="w-full hover:opacity-95 text-white font-bold py-3 rounded-xl text-sm shadow transition">列印A4報價單</button>
       </div>
       <div class="flex gap-2">
         <button onclick="goHome()" class="flex-1 bg-white border border-slate-300 text-slate-700 font-semibold py-2 rounded-xl text-xs">返回入口</button>
@@ -634,6 +631,7 @@
       if (!taxId) return;
 
       appState.editingQuoteId = null;
+      updateFormLeftBtn(false);
       document.getElementById('btn-submit-quote').textContent = '確認送出並存檔';
       document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
       document.getElementById('f-vendor-taxid').value = taxId;
@@ -712,6 +710,7 @@
       }
 
       appState.editingQuoteId = null;
+      updateFormLeftBtn(false);
       document.getElementById('btn-submit-quote').textContent = '確認送出並存檔';
       document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
 
@@ -856,6 +855,28 @@
         return false;
       }
       return true;
+    }
+
+    function updateFormLeftBtn(isAdminEdit) {
+      const btn = document.getElementById('btn-preview-draft');
+      if (!btn) return;
+      if (isAdminEdit) {
+        btn.textContent = '取消修改返回';
+        btn.className = 'flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3.5 rounded-xl shadow text-base';
+      } else {
+        btn.textContent = '預覽報價單';
+        btn.className = 'flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow text-base';
+      }
+    }
+
+    function handleFormLeftBtn() {
+      if (appState.editingQuoteId) {
+        appState.editingQuoteId = null;
+        updateFormLeftBtn(false);
+        backToAdmin();
+      } else {
+        previewDraftQuote();
+      }
     }
 
     // 預覽報價單（顯示於表單下方）
@@ -1210,6 +1231,7 @@
       if (!q) return;
       setNewVendorMode(false);
       appState.editingQuoteId = q.id;
+      updateFormLeftBtn(true);
       document.getElementById('form-mode-badge').textContent = '管理員修改報價單';
       document.getElementById('form-vendor-status').textContent = q.dateNo;
       document.getElementById('btn-submit-quote').textContent = '儲存修改並預覽';
