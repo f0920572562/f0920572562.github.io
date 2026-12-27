@@ -913,10 +913,11 @@
     body.print-target-single #tab-single { display: block !important; }
     body.print-target-merge #tab-merge { display: block !important; }
     .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
-    .sheet-scroll { overflow: visible !important; padding: 0 !important; }
+    .sheet-scroll { overflow: visible !important; padding: 0 !important; height: auto !important; }
     .a4-paper {
       width: 100% !important; min-width: 0 !important; max-width: none !important;
       border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important;
+      transform: none !important;
     }
     table.official-form { page-break-inside: avoid; break-inside: avoid; }
     .sci-flag { background: none !important; color: #000 !important; padding: 0 !important; }
@@ -2794,6 +2795,7 @@ function renderMergeSheet() {
   if (!sources.length) {
     alertBox.innerHTML = `<div class="alert alert-warn">在「${esc(unit)} / ${esc(date)}」找不到紀錄，請切換單位、日期或先前往填寫。</div>`;
     container.innerHTML = buildOfficialFormHTML(Object.assign(emptyData(), { '留駐單位': unit, '起始日期': date, '結束日期': date, '星期': calcWeekday(date) }), { footnoteRight: '尚無可合併紀錄' });
+    requestAnimationFrame(() => fitMergeSheetScale());
     return;
   }
 
@@ -2942,6 +2944,30 @@ function renderMergeSheet() {
     footnoteLeft: '合併套印（緊湊模式：依序串接 1–15）｜ B2:O30（A4 直式）',
     footnoteRight: `已合併 ${sources.length} 筆：${srcSummary}`
   });
+  requestAnimationFrame(() => fitMergeSheetScale());
+}
+
+function fitMergeSheetScale() {
+  const container = document.getElementById('mergeSheetContainer');
+  if (!container) return;
+  const paper = container.querySelector('.a4-paper');
+  if (!paper) return;
+  paper.style.transform = '';
+  paper.style.transformOrigin = '';
+  paper.style.margin = '';
+  container.style.height = '';
+  container.style.overflow = '';
+  const availW = container.clientWidth;
+  const paperW = paper.offsetWidth;
+  if (availW > 0 && paperW > availW + 2) {
+    const scale = Math.max(0.25, Math.min(1, availW / paperW));
+    paper.style.transformOrigin = 'top left';
+    paper.style.transform = `scale(${scale.toFixed(4)})`;
+    paper.style.margin = '0';
+    const scaledH = Math.ceil(paper.offsetHeight * scale) + 12;
+    container.style.height = `${scaledH}px`;
+    container.style.overflow = 'hidden';
+  }
 }
 
 // ============ TAB 3: MOBILE FORM ============
@@ -4992,7 +5018,7 @@ function syncFromCloud(showLockWhileSync = false) {
     if (mq.addEventListener) mq.addEventListener('change', onMqChange);
     else if (mq.addListener) mq.addListener(onMqChange);
   }
-  window.addEventListener('resize', () => ensureValidTabForViewport(true));
+  window.addEventListener('resize', () => { ensureValidTabForViewport(true); fitMergeSheetScale(); });
 
   window.addEventListener('offline', () => {
     state.cloudReady = false;
