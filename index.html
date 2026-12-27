@@ -244,16 +244,52 @@ let IS_GITHUB_PAGES_MODE = false;
   .salary-scope .sal-hint { font-size: 12px; color: #888; }
   .salary-scope .sal-input, .salary-scope .sal-select { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #d0d7de; border-radius: 10px; }
   .salary-scope .sal-btn { padding: 0 18px; font-size: 15px; font-weight: 600; color: #fff; background: #1a73e8; border: none; border-radius: 10px; cursor: pointer; }
-  .salary-scope .sal-auth-wrap { display: flex; justify-content: center; padding: 6px 0 16px; }
-  .salary-scope .sal-auth-box { width: 100%; max-width: 390px; background: #fff; border-radius: 16px; padding: 24px 20px; box-shadow: var(--shadow); text-align: center; }
-  .salary-scope .sal-auth-title { font-size: 19px; font-weight: 700; color: #1a73e8; margin: 0 0 8px; }
-  .salary-scope .sal-auth-desc { font-size: 13px; color: #666; margin: 0 0 16px; }
+  .salary-scope .sal-auth-wrap {
+    position: fixed; inset: 0; z-index: 9998;
+    background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; overflow-y: auto;
+  }
+  .salary-scope .sal-auth-wrap[hidden] { display: none !important; }
+  .salary-scope .sal-auth-box {
+    width: 100%; max-width: 390px; background: #fff; color: #0f172a;
+    border-radius: 16px; padding: 24px 20px; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .salary-scope .sal-auth-back-top {
+    display: flex; justify-content: flex-start; margin-bottom: 12px;
+  }
+  .salary-scope .sal-auth-back-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 11px; border-radius: 7px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e3a5f; font-size: 12.5px; font-weight: 600;
+    text-decoration: none; cursor: pointer; transition: all 0.15s;
+  }
+  .salary-scope .sal-auth-back-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .salary-scope .sal-auth-title { font-size: 20px; font-weight: 800; color: #1e3a5f; margin: 0 0 8px; }
+  .salary-scope .sal-auth-desc { font-size: 13px; color: #64748b; margin: 0 0 16px; line-height: 1.5; }
   .salary-scope .sal-auth-field { text-align: left; margin-bottom: 12px; }
-  .salary-scope .sal-auth-btn { width: 100%; padding: 13px; font-size: 16px; margin-top: 6px; }
-  .salary-scope .sal-auth-btn-sec { width: 100%; padding: 10px; font-size: 14px; margin-top: 8px; background: #f1f3f4; color: #444; }
-  .salary-scope .sal-auth-error { font-size: 13px; color: #c5221f; background: #fce8e6; padding: 8px 10px; border-radius: 8px; margin-top: 10px; }
-  .salary-scope .sal-qr-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-  .salary-scope .sal-secret-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .salary-scope .sal-auth-field .sal-label { font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+  .salary-scope .sal-auth-field .sal-input {
+    padding: 10px 12px; font-size: 15px; border: 1px solid #cbd5e1;
+    border-radius: 8px; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .salary-scope .sal-auth-field .sal-input:focus {
+    outline: none; border-color: #1e3a5f; box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.14);
+  }
+  .salary-scope .sal-auth-btn {
+    width: 100%; padding: 12px; font-size: 15px; font-weight: 700; margin-top: 4px;
+    background: #1e3a5f; color: #fff; border-radius: 8px; transition: background 0.15s;
+  }
+  .salary-scope .sal-auth-btn:hover { background: #152b47; }
+  .salary-scope .sal-auth-btn-sec {
+    width: 100%; padding: 10px; font-size: 13.5px; font-weight: 600; margin-top: 8px;
+    background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px;
+  }
+  .salary-scope .sal-auth-btn-sec:hover { background: #f8fafc; }
+  .salary-scope .sal-auth-error { font-size: 13px; color: #b91c1c; background: #fee2e2; padding: 8px 10px; border-radius: 8px; margin-top: 10px; }
+  .salary-scope .sal-qr-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .salary-scope .sal-secret-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; margin-top: 6px; }
   .salary-scope .sal-copy-btn { padding: 6px 10px; font-size: 12px; background: #0f766e; border-radius: 6px; }
   .salary-scope .sal-totp-input { text-align: center; font-size: 20px; letter-spacing: 6px; font-weight: 700; }
   .salary-scope .sal-emp-info-wrap { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -905,12 +941,15 @@ function renderSalaryView(animate) {
   container.innerHTML = `
     <div id="salAuthWrap" class="sal-auth-wrap"${salState.loggedIn ? " hidden" : ""}>
       <div class="sal-auth-box">
-        <h3 class="sal-auth-title">🔐 員工身分驗證</h3>
+        <div class="sal-auth-back-top">
+          <a class="sal-auth-back-btn" href="${APP_BASE_URL}?page=sites" data-spa-view="sites">← 返回站點首頁</a>
+        </div>
+        <h3 class="sal-auth-title">🔐 薪資查詢 2FA 驗證</h3>
         <div id="salStepBasic">
-          <p class="sal-auth-desc">請輸入員工編號以驗證身分，通過後即可進行 Google Authenticator 驗證。</p>
+          <p class="sal-auth-desc">與工作日誌共用 Google Authenticator 驗證。請輸入您的員工編號以進入薪資試算：</p>
           <div class="sal-auth-field">
             <label class="sal-label" for="salAuthEmpId">員工編號</label>
-            <input class="sal-input" type="text" id="salAuthEmpId" inputmode="numeric" onkeydown="if(event.key==='Enter')salCheckBasicAuth()">
+            <input class="sal-input" type="text" id="salAuthEmpId" inputmode="numeric" placeholder="輸入員工編號" onkeydown="if(event.key==='Enter')salCheckBasicAuth()">
           </div>
           <button type="button" id="salAuthBtn" class="sal-btn sal-auth-btn" onclick="salCheckBasicAuth()">下一步</button>
         </div>
@@ -918,7 +957,7 @@ function renderSalaryView(animate) {
           <p class="sal-auth-desc" id="salTotpDesc"></p>
           <div id="salSetupBox" class="sal-qr-box" hidden>
             <div id="salQrCode"></div>
-            <div style="font-size:12px;color:#475569;margin-bottom:4px;">若使用同一支手機操作，請複製下方金鑰並在 Google Authenticator 選擇「輸入設定金鑰」：</div>
+            <div style="font-size:12px;color:#475569;margin-bottom:4px;">若使用同一支手機，請複製下方金鑰於 Google Authenticator 選擇「輸入設定金鑰」：</div>
             <div class="sal-secret-row">
               <span id="salSecretText" style="font-family:monospace;font-weight:700;word-break:break-all;"></span>
               <button type="button" class="sal-btn sal-copy-btn" onclick="salCopySecret()">複製金鑰</button>
@@ -926,7 +965,7 @@ function renderSalaryView(animate) {
           </div>
           <div class="sal-auth-field">
             <label class="sal-label" for="salAuthTotp">Google Authenticator 6 位數驗證碼</label>
-            <input class="sal-input sal-totp-input" type="text" id="salAuthTotp" inputmode="numeric" maxlength="6" onkeydown="if(event.key==='Enter')salVerifyTotpLogin()">
+            <input class="sal-input sal-totp-input" type="text" id="salAuthTotp" inputmode="numeric" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')salVerifyTotpLogin()">
           </div>
           <button type="button" id="salTotpBtn" class="sal-btn sal-auth-btn" onclick="salVerifyTotpLogin()">驗證並進入</button>
           <button type="button" class="sal-btn sal-auth-btn-sec" onclick="salBackToBasic()">返回上一步</button>
