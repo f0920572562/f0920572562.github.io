@@ -436,7 +436,10 @@
       <!-- 紀錄與照片 -->
       <div id="admPaneRecords">
         <div class="card">
-          <h3>篩選查詢</h3>
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 style="margin:0;">篩選查詢</h3>
+            <span class="emp-date-updated" id="recUpdatedAt"></span>
+          </div>
           <div class="grid-2">
             <div class="field"><label>場別</label><select id="fltSite" class="input"></select></div>
             <div class="field"><label>員工</label><select id="fltEmp" class="input"></select></div>
@@ -460,7 +463,10 @@
       <div id="admPaneSites" class="hidden">
         <div class="card">
           <div class="view-head" style="margin-bottom:8px;">
-            <h3 style="margin:0;">場別管理</h3>
+            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;">
+              <h3 style="margin:0;">場別管理</h3>
+              <span class="emp-date-updated" id="sitesUpdatedAt"></span>
+            </div>
             <button class="btn btn-sm btn-primary hidden" id="btnAddSite" onclick="openSiteEditor()">+ 新增場別</button>
           </div>
           <div id="adminSitesList"></div>
@@ -1090,6 +1096,7 @@ function switchAdminTab(tab) {
     document.getElementById(map[k][1]).classList.toggle('hidden', k !== tab);
   });
   if (tab === 'emps') loadAdminTodayCheckins();
+  if (tab === 'sites') loadAdminMeta().catch(function() {});
 }
 
 function getAdminTodayStr() {
@@ -1184,9 +1191,13 @@ function jumpToEmpSiteTodayRecords(empId, siteId) {
 }
 
 function loadAdminMeta() {
+  var sitesUpd = document.getElementById('sitesUpdatedAt');
+  if (sitesUpd) sitesUpd.textContent = '同步中…';
   return callApi('ciAdminGetMeta', { adminToken: STATE.adminToken }).then(function(res) {
     STATE.adminMeta = res;
     if (res.profile) STATE.adminProfile = res.profile;
+    var nowHm = formatNowTaiwan().substring(11, 16);
+    if (sitesUpd) sitesUpd.textContent = '✓ 已更新至 ' + nowHm;
     applyRoleUI();
     populateAdminSelects();
     renderAdminSites();
@@ -1237,10 +1248,13 @@ function loadAdminRecords() {
     dateFrom: document.getElementById('fltFrom').value,
     dateTo: document.getElementById('fltTo').value
   };
+  var recUpd = document.getElementById('recUpdatedAt');
+  if (recUpd) recUpd.textContent = '同步中…';
   setLoading(true, '載入打卡紀錄…');
   callApi('ciAdminGetRecords', payload)
     .then(function(res) {
       if (mySeq !== STATE.recordLoadSeq) return;
+      if (recUpd) recUpd.textContent = '✓ 已更新至 ' + formatNowTaiwan().substring(11, 16);
       document.getElementById('recTotal').textContent = String(res.total || 0);
       var box = document.getElementById('adminRecordsList');
       if (!res.records || !res.records.length) { box.innerHTML = '<p class="muted">查無符合條件的打卡紀錄。</p>'; return; }
