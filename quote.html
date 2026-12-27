@@ -29,7 +29,7 @@
       display: none !important;
     }
     #quotation-paper-wrap {
-      transform-origin: top center;
+      transform-origin: top left;
     }
     #quotation-paper {
       width: 794px;
@@ -289,9 +289,13 @@
       </div>
 
       <div class="flex gap-3">
-        <button id="btn-submit-quote" onclick="submitQuote()"
+        <button type="button" id="btn-preview-draft" onclick="previewDraftQuote()"
+          class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
+          預覽報價單
+        </button>
+        <button type="button" id="btn-submit-quote" onclick="submitQuote()"
           class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
-          確認送出並產生報價單
+          確認送出並存檔
         </button>
       </div>
     </section>
@@ -556,7 +560,7 @@
 
       appState.editingQuoteId = null;
       document.getElementById('form-mode-badge').textContent = '新增報價單';
-      document.getElementById('btn-submit-quote').textContent = '確認送出並產生報價單';
+      document.getElementById('btn-submit-quote').textContent = '確認送出並存檔';
       document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
 
       document.getElementById('f-vendor-taxid').value = taxId;
@@ -646,25 +650,16 @@
       return { items, subtotal, tax, total };
     }
 
-    // 3. 送出報價單（或管理員更新）
-    async function submitQuote() {
-      const vendorName = document.getElementById('f-vendor-name').value.trim();
-      const site = document.getElementById('f-site').value.trim();
-      if (!vendorName) return alert('請填寫廠商名稱');
-      if (!site) return alert('請填寫施工地點／案名');
-
+    function buildFormQuoteData() {
       const { items, subtotal, tax, total } = recalcTotals();
-      if (items.length === 0) return alert('請至少填寫一項報價明細');
-
       const handlerVal = appState.editingQuoteId
         ? document.getElementById('f-handler-admin').value.trim()
         : appState.defaults.defaultHandler;
-
-      const data = {
+      return {
         id: appState.editingQuoteId,
         dateNo: document.getElementById('f-date-no').value.trim(),
         vendorTaxId: document.getElementById('f-vendor-taxid').value.trim(),
-        vendorName,
+        vendorName: document.getElementById('f-vendor-name').value.trim(),
         vendorTel: document.getElementById('f-vendor-tel').value.trim(),
         vendorFax: document.getElementById('f-vendor-fax').value.trim(),
         vendorAddr: document.getElementById('f-vendor-addr').value.trim(),
@@ -674,13 +669,31 @@
         handler: handlerVal,
         companyTel: appState.defaults.companyTel,
         companyAddr: appState.defaults.companyAddr,
-        site,
+        site: document.getElementById('f-site').value.trim(),
         items,
         subtotal,
         tax,
         total,
         note: document.getElementById('f-note').value
       };
+    }
+
+    // 預覽報價單（顯示於表單下方）
+    function previewDraftQuote() {
+      const data = buildFormQuoteData();
+      renderPreviewPaper(data);
+      const stage = document.getElementById('preview-stage');
+      stage.classList.remove('hidden');
+      scalePreview();
+      stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // 3. 送出報價單（或管理員更新）
+    async function submitQuote() {
+      const data = buildFormQuoteData();
+      if (!data.vendorName) return alert('請填寫廠商名稱');
+      if (!data.site) return alert('請填寫施工地點／案名');
+      if (data.items.length === 0) return alert('請至少填寫一項報價明細');
 
       if (appState.editingQuoteId && appState.isAdmin) {
         const res = await callApi({ action: 'updateQuote', password: appState.adminPassword, data }, '更新報價單中...');
