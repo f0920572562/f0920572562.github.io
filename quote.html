@@ -377,10 +377,8 @@
       <div id="locked-banner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
         報價單已存檔鎖定，可直接下載 PDF 或圖片保存
       </div>
-      <div class="grid grid-cols-3 gap-2">
-        <button onclick="exportPDF()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">下載 PDF</button>
-        <button onclick="exportPNG()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">下載圖片</button>
-        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm shadow">列印</button>
+      <div>
+        <button type="button" onclick="handlePrintQuote()" style="background:#1e3a5f;" class="w-full hover:opacity-95 text-white font-bold py-3 rounded-xl text-sm shadow transition">列印A4報價單</button>
       </div>
       <div class="flex gap-2">
         <button onclick="goHome()" class="flex-1 bg-white border border-slate-300 text-slate-700 font-semibold py-2 rounded-xl text-xs">返回入口</button>
@@ -457,11 +455,29 @@
     </div>
   </div>
 
-  <!-- 預覽下方快速匯出按鈕 -->
+  <!-- 預覽下方快速列印／分享按鈕 -->
   <div id="preview-bottom-actions" class="hidden max-w-2xl mx-auto px-4 pb-10 no-print">
-    <div class="grid grid-cols-2 gap-3 mt-2">
-      <button type="button" onclick="exportPNG()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow text-sm">匯出圖片</button>
-      <button type="button" onclick="exportPDF()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow text-sm">匯出PDF</button>
+    <div class="mt-2">
+      <button type="button" onclick="handlePrintQuote()" style="background:#1e3a5f;" class="w-full hover:opacity-95 text-white font-bold py-3.5 rounded-xl shadow text-base transition">列印A4報價單</button>
+    </div>
+  </div>
+
+  <!-- 手機版匯出與分享 Modal（對齊工作日誌風格） -->
+  <div id="modal-mobile-export" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeMobileExportModal()">
+    <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+        <h3 class="text-base font-bold" style="color:#1e3a5f;">匯出與分享報價單</h3>
+        <button type="button" onclick="closeMobileExportModal()" class="px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100">關閉</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-slate-600 leading-relaxed m-0">請選擇要生成的格式，完成後將直接呼叫手機分享（不需先下載）：</p>
+        <button type="button" onclick="exportFromModal('png')" style="background:#1e3a5f;" class="w-full hover:opacity-95 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow text-sm flex items-center justify-center gap-2 transition">
+          <span>🖼️</span><span>生成圖片（PNG）並分享</span>
+        </button>
+        <button type="button" onclick="exportFromModal('pdf')" style="background:#0f766e;" class="w-full hover:opacity-95 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow text-sm flex items-center justify-center gap-2 transition">
+          <span>📄</span><span>生成 PDF（A4 直式）並分享</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -885,9 +901,34 @@
       if (!document.getElementById('preview-stage').classList.contains('hidden')) scalePreview();
     });
 
-    // 5. 匯出 PDF & PNG（優先開啟手機原生分享面板直接分享至 LINE，不支援時自動下載）
+    // 5. 匯出 PDF & PNG（電腦版呼叫列印視窗；手機版彈出工作日誌同款分享選單）
     let pendingShareFile = null;
     let pendingShareTitle = '';
+
+    function isMobileQuoteView() {
+      return window.innerWidth <= 767 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    }
+
+    function handlePrintQuote() {
+      if (isMobileQuoteView()) {
+        document.getElementById('modal-mobile-export').classList.remove('hidden');
+      } else {
+        window.print();
+      }
+    }
+
+    function closeMobileExportModal() {
+      document.getElementById('modal-mobile-export').classList.add('hidden');
+    }
+
+    async function exportFromModal(fmt) {
+      closeMobileExportModal();
+      if (fmt === 'pdf') {
+        await exportPDF();
+      } else {
+        await exportPNG();
+      }
+    }
 
     function triggerBlobDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
