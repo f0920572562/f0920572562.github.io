@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>留駐服務日誌系統</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root {
     --navy: #1e3a5f;
@@ -44,9 +45,9 @@
 
   /* Header */
   .app-header {
-    background: linear-gradient(135deg, #1e3a8a 0%, #1a56db 100%);
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 65%, #274c77 100%);
     color: #fff;
-    padding: 16px 16px 0;
+    padding: 14px 18px 0;
     box-shadow: 0 2px 10px rgba(0,0,0,0.12);
     position: sticky; top: 0; z-index: 40;
   }
@@ -55,21 +56,21 @@
     display: flex; flex-direction: column; gap: 10px;
   }
   .brand-row {
-    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   }
   .brand-title {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto;
+    display: flex; align-items: center; gap: 8px; min-width: 0;
   }
   .btn-portal-back {
     display: none;
     align-items: center; gap: 4px;
-    background: #e8f0fe; color: #1a56db; border: 1px solid #bfdbfe;
-    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    background: rgba(255,255,255,0.14); color: #fff; border: 0;
+    padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
     transition: background 0.15s;
   }
   .btn-portal-back:hover {
-    background: #dbeafe;
+    background: rgba(255,255,255,0.22);
   }
   .btn-portal-back.show { display: inline-flex; }
   .brand-badge {
@@ -78,7 +79,7 @@
     display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: 16px; letter-spacing: 1px; flex-shrink: 0;
   }
-  .brand-title h1 { order: -1; margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 0.5px; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-title h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; }
   .brand-title p { margin: 1px 0 0; font-size: 12px; color: rgba(255,255,255,0.78); }
   .header-status {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
@@ -94,7 +95,8 @@
   .mode-pill.cloud .dot { background: #34d399; }
   .mode-pill.err { background: rgba(239, 68, 68, 0.28); border-color: rgba(254, 202, 202, 0.65); }
   .mode-pill.err .dot { background: #f87171; }
-  /* Header spacing and title size match the parking portal; tabs retain their original bottom alignment. */
+  .app-header { padding: 12px 18px 0; }
+  .brand-title h1 { font-size: 18px; letter-spacing: 0.6px; }
 
   /* Tabs */
   .nav-tabs {
@@ -210,32 +212,6 @@
     margin: 0 auto; background: #fff;
     padding: 12px; border: 1px solid #cbd5e1;
     box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
-  }
-  /* Screen-only rendering of the merge form. The A4 source stays unchanged for print and export. */
-  .merge-preview-tools { display: none; }
-  @media screen and (max-width: 767px) {
-    .merge-preview-card { padding: 8px; }
-    .merge-preview-tools {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 8px; margin: 0 0 8px; color: var(--muted); font-size: 13px;
-    }
-    .merge-preview-tools .btn { min-height: 38px; }
-    #mergeSheetContainer { padding: 0; max-width: 100%; overflow-x: auto; }
-    #mergeSheetContainer.merge-preview-ready .merge-sheet-fit {
-      position: relative; width: var(--sheet-width, 100%); height: var(--sheet-height, auto);
-      margin: 0 auto; overflow: hidden; box-sizing: border-box;
-    }
-    #mergeSheetContainer.merge-preview-ready .merge-sheet-fit > .a4-paper {
-      position: absolute; top: 0; left: 0; width: 720px; min-width: 720px; max-width: 720px;
-      margin: 0; transform: scale(var(--sheet-scale, 1)); transform-origin: top left;
-      box-shadow: none; cursor: zoom-in;
-    }
-    #mergeSheetContainer.merge-preview-ready:not(.merge-preview-zoomed) { overflow: hidden; }
-    #mergeSheetContainer.merge-preview-ready.merge-preview-zoomed {
-      overflow: auto; max-height: 72vh; overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-    #mergeSheetContainer.merge-preview-ready.merge-preview-zoomed .merge-sheet-fit > .a4-paper { cursor: zoom-out; }
   }
   table.official-form {
     width: 100%; border-collapse: collapse; table-layout: fixed;
@@ -559,8 +535,8 @@
 
   /* Responsive & Mobile Navigation */
   @media screen and (max-width: 767px) {
-    .app-header { padding: 16px 16px 0; }
-    .brand-title h1 { font-size: 19px; }
+    .app-header { padding: 10px 12px 0; }
+    .brand-title h1 { font-size: 16px; }
     .nav-tabs { width: 100%; }
     .nav-tab[data-tab="single"],
     .desktop-only,
@@ -879,6 +855,48 @@
   .cloud-lock-actions .btn { flex: 1 1 140px; min-height: 42px; }
   .cloud-lock-sub { margin-top: 12px; font-size: 11.5px; color: var(--muted); }
 
+  /* 2FA Login Gate Overlay (shared Google Authenticator with Salary) */
+  .duty-auth-overlay {
+    position: fixed; inset: 0; z-index: 9998;
+    background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; overflow-y: auto;
+  }
+  .duty-auth-overlay.hidden { display: none !important; }
+  .duty-auth-card {
+    width: 100%; max-width: 390px; background: #fff; color: #0f172a;
+    border-radius: 16px; padding: 24px 20px; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .duty-auth-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--navy); }
+  .duty-auth-desc { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
+  .duty-auth-field { text-align: left; margin-bottom: 12px; }
+  .duty-auth-totp { text-align: center; font-size: 20px; letter-spacing: 6px; font-weight: 700; }
+  .duty-auth-err {
+    font-size: 13px; color: #b91c1c; background: #fee2e2;
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; display: none;
+  }
+  .duty-auth-qr-box {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; margin-bottom: 12px; text-align: center;
+  }
+  #dutyAuthQr { display: inline-block; padding: 6px; background: #fff; border-radius: 8px; margin-bottom: 8px; }
+  .duty-auth-secret-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 6px 10px;
+    font-size: 12.5px; margin-top: 6px;
+  }
+  .duty-auth-back-top {
+    display: none; margin-bottom: 12px; justify-content: flex-start;
+  }
+  .duty-auth-back-top.show { display: flex; }
+  .duty-user-pill {
+    display: none; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); color: #fff;
+  }
+  .duty-user-pill.show { display: inline-flex; }
+
   /* Print Styles — ONLY B2:O30 A4 Portrait */
   @page { size: A4 portrait; margin: 10mm; }
   @media print {
@@ -904,6 +922,42 @@
 </head>
 <body class="print-target-merge cloud-locked">
 
+<!-- Full-Screen 2FA Login Gate Overlay (Shared with Salary Google Authenticator) -->
+<div id="dutyAuthOverlay" class="duty-auth-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="dutyAuthTitle">
+  <div class="duty-auth-card">
+    <div id="dutyAuthBackWrap" class="duty-auth-back-top">
+      <button type="button" class="btn btn-sm btn-outline" onclick="goPortalHome()">← 返回站點首頁</button>
+    </div>
+    <h2 id="dutyAuthTitle">🔐 工作日誌 2FA 驗證</h2>
+    <div id="dutyAuthStep1">
+      <p class="duty-auth-desc">與薪資查詢共用 Google Authenticator 驗證。請輸入您的員工編號以進入工作日誌：</p>
+      <div class="duty-auth-field">
+        <label class="lbl" for="dutyAuthEmpId">員工編號</label>
+        <input id="dutyAuthEmpId" type="text" class="input" inputmode="numeric" placeholder="輸入員工編號" onkeydown="if(event.key==='Enter')dutyCheckBasicAuth()">
+      </div>
+      <button type="button" id="btnDutyAuthNext" class="btn btn-primary btn-touch" style="width:100%;" onclick="dutyCheckBasicAuth()">下一步</button>
+    </div>
+    <div id="dutyAuthStep2" style="display:none;">
+      <p class="duty-auth-desc" id="dutyAuthTotpDesc"></p>
+      <div id="dutyAuthSetupBox" class="duty-auth-qr-box" style="display:none;">
+        <div id="dutyAuthQr"></div>
+        <div style="font-size:12px;color:#475569;">若使用同一支手機，請複製下方金鑰於 Google Authenticator 選擇「輸入設定金鑰」：</div>
+        <div class="duty-auth-secret-row">
+          <span id="dutyAuthSecretText" style="font-family:monospace;font-weight:700;word-break:break-all;"></span>
+          <button type="button" class="btn btn-sm btn-accent" onclick="dutyCopySecret()">複製金鑰</button>
+        </div>
+      </div>
+      <div class="duty-auth-field">
+        <label class="lbl" for="dutyAuthTotp">Google Authenticator 6 位數驗證碼</label>
+        <input id="dutyAuthTotp" type="text" class="input duty-auth-totp" inputmode="numeric" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')dutyVerifyTotpLogin()">
+      </div>
+      <button type="button" id="btnDutyAuthSubmit" class="btn btn-primary btn-touch" style="width:100%;" onclick="dutyVerifyTotpLogin()">驗證並進入</button>
+      <button type="button" class="btn btn-outline" style="width:100%;margin-top:8px;" onclick="dutyBackToStep1()">返回上一步</button>
+    </div>
+    <div id="dutyAuthErr" class="duty-auth-err"></div>
+  </div>
+</div>
+
 <!-- Full-Screen Cloud-Only Gate Overlay -->
 <div id="cloudLockOverlay" class="cloud-lock-overlay no-print" role="alertdialog" aria-modal="true" aria-labelledby="cloudLockTitle">
   <div class="cloud-lock-card">
@@ -921,11 +975,13 @@
     <div class="brand-row">
       <div class="brand-title">
         <button id="btnPortalBack" type="button" class="btn-portal-back" onclick="goPortalHome()">← 返回站點首頁</button>
-        <h1>駐點工作日誌</h1>
+        <h1>工作日誌</h1>
       </div>
       <div class="header-status">
+        <span id="dutyUserPill" class="duty-user-pill"></span>
         <span id="connPill" class="mode-pill"><span class="dot"></span><span id="connText">連線中</span></span>
         <button id="btnCloudRefresh" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.35);display:none;" onclick="syncFromCloud()">同步</button>
+        <button id="btnDutyLogout" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.35);display:none;" onclick="dutyLogout2fa()">登出</button>
       </div>
     </div>
     <nav class="nav-tabs" role="tablist">
@@ -1008,11 +1064,7 @@
       </div>
     </div>
     <div id="mergeAlerts" class="no-print"></div>
-    <div class="card merge-preview-card">
-      <div class="merge-preview-tools no-print">
-        <span id="mergePreviewHint">A4 預覽・點一下表格放大</span>
-        <button id="mergePreviewToggle" type="button" class="btn btn-outline" aria-controls="mergeSheetContainer" aria-pressed="false" onclick="toggleMergePreview()">放大檢視</button>
-      </div>
+    <div class="card">
       <div class="sheet-scroll" id="mergeSheetContainer"></div>
     </div>
   </section>
@@ -1486,6 +1538,8 @@
   };
   var backBtn = document.getElementById('btnPortalBack');
   if (backBtn) backBtn.classList.add('show');
+  var authBackWrap = document.getElementById('dutyAuthBackWrap');
+  if (authBackWrap) authBackWrap.classList.add('show');
   if (typeof window.google !== 'undefined' && window.google && window.google.script && window.google.script.run) return;
   var seq = 0;
   var pending = {};
@@ -1577,8 +1631,181 @@ let state = {
   pendingDeleteIndex: null,
   deleteInFlight: false,
   manageSortMode: 'auto',
-  expandedWorkCards: {}
+  expandedWorkCards: {},
+  sessionToken: '',
+  authEmpId: '',
+  authEmpName: '',
+  authRoleLevel: 0,
+  pending2faSecret: ''
 };
+
+// ============ 2FA AUTH (SHARED WITH SALARY GOOGLE AUTHENTICATOR) ============
+function showDutyAuthOverlay(errMsg) {
+  hideCloudLock();
+  const ov = document.getElementById('dutyAuthOverlay');
+  if (ov) ov.classList.remove('hidden');
+  document.getElementById('dutyAuthStep1').style.display = 'block';
+  document.getElementById('dutyAuthStep2').style.display = 'none';
+  const errEl = document.getElementById('dutyAuthErr');
+  if (errMsg) {
+    errEl.textContent = errMsg;
+    errEl.style.display = 'block';
+  } else {
+    errEl.style.display = 'none';
+  }
+  setTimeout(() => {
+    const inp = document.getElementById('dutyAuthEmpId');
+    if (inp) inp.focus();
+  }, 60);
+}
+
+function dutyShowAuthErr(msg) {
+  const el = document.getElementById('dutyAuthErr');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function dutyBackToStep1() {
+  state.pending2faSecret = '';
+  document.getElementById('dutyAuthErr').style.display = 'none';
+  document.getElementById('dutyAuthStep2').style.display = 'none';
+  document.getElementById('dutyAuthStep1').style.display = 'block';
+  document.getElementById('dutyAuthEmpId').focus();
+}
+
+function dutyCopySecret() {
+  const s = (document.getElementById('dutyAuthSecretText').textContent || '').trim();
+  if (!s) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).then(() => showToast('已複製金鑰！請於 Google Authenticator 貼上設定金鑰。', 'ok')).catch(() => showToast('請手動複製金鑰', 'warn'));
+  } else {
+    showToast('請手動複製金鑰', 'warn');
+  }
+}
+
+function dutyCheckBasicAuth() {
+  const inp = document.getElementById('dutyAuthEmpId');
+  const btn = document.getElementById('btnDutyAuthNext');
+  const empId = (inp.value || '').trim();
+  if (!empId) { dutyShowAuthErr('請先輸入員工編號'); inp.focus(); return; }
+  document.getElementById('dutyAuthErr').style.display = 'none';
+  btn.disabled = true; btn.textContent = '確認中...';
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false; btn.textContent = '下一步';
+      if (!res || !res.success) {
+        dutyShowAuthErr((res && res.message) || '驗證失敗，請確認員工編號後再試。');
+        return;
+      }
+      document.getElementById('dutyAuthStep1').style.display = 'none';
+      document.getElementById('dutyAuthStep2').style.display = 'block';
+      document.getElementById('dutyAuthTotp').value = '';
+      const desc = document.getElementById('dutyAuthTotpDesc');
+      const setupBox = document.getElementById('dutyAuthSetupBox');
+      if (res.needSetup) {
+        state.pending2faSecret = res.secret || '';
+        desc.textContent = `${res.empName || ''} 您好，首次使用請先以 Google Authenticator 綁定，再輸入 6 位數驗證碼：`;
+        setupBox.style.display = 'block';
+        document.getElementById('dutyAuthSecretText').textContent = res.secret || '';
+        const qrEl = document.getElementById('dutyAuthQr');
+        qrEl.innerHTML = '';
+        if (typeof QRCode !== 'undefined' && res.otpauthUrl) {
+          new QRCode(qrEl, { text: res.otpauthUrl, width: 150, height: 150 });
+        }
+      } else {
+        state.pending2faSecret = '';
+        desc.textContent = `${res.empName || ''} 您好，請開啟 Google Authenticator 輸入 6 位數動態驗證碼：`;
+        setupBox.style.display = 'none';
+      }
+      document.getElementById('dutyAuthTotp').focus();
+    })
+    .withFailureHandler(() => {
+      btn.disabled = false; btn.textContent = '下一步';
+      dutyShowAuthErr('系統連線失敗，請稍後再試。');
+    })
+    .checkEmployeeAuth(empId);
+}
+
+function dutyVerifyTotpLogin() {
+  const empId = (document.getElementById('dutyAuthEmpId').value || '').trim().toUpperCase();
+  const code = (document.getElementById('dutyAuthTotp').value || '').trim();
+  const btn = document.getElementById('btnDutyAuthSubmit');
+  if (code.length !== 6) {
+    dutyShowAuthErr('請輸入完整的 6 位數驗證碼');
+    document.getElementById('dutyAuthTotp').focus();
+    return;
+  }
+  document.getElementById('dutyAuthErr').style.display = 'none';
+  btn.disabled = true; btn.textContent = '驗證中...';
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false; btn.textContent = '驗證並進入';
+      if (!res || !res.found || !res.sessionToken) {
+        dutyShowAuthErr((res && res.message) || '驗證失敗，請確認驗證碼後再試。');
+        return;
+      }
+      state.sessionToken = res.sessionToken;
+      state.authEmpId = res.empId || empId;
+      state.authEmpName = res.empName || empId;
+      state.authRoleLevel = Number(res.roleLevel) || 0;
+      state.pending2faSecret = '';
+
+      const isMgr = (state.authRoleLevel === 1 || state.authRoleLevel === 2);
+      const roleLbl = state.authRoleLevel === 1 ? '主管' : (state.authRoleLevel === 2 ? '幹部' : '');
+      const userPill = document.getElementById('dutyUserPill');
+      if (userPill) {
+        userPill.textContent = roleLbl ? `${state.authEmpName}｜${roleLbl}` : state.authEmpName;
+        userPill.classList.add('show');
+      }
+      const logoutBtn = document.getElementById('btnDutyLogout');
+      if (logoutBtn) logoutBtn.style.display = '';
+
+      // 自動帶入填表人與操作人員
+      const authorEl = document.getElementById('f_author');
+      if (authorEl && !authorEl.value.trim()) authorEl.value = state.authEmpName;
+      const opEl = document.getElementById('f_operator');
+      if (opEl) opEl.value = state.authEmpName;
+
+      // 主管(1)與幹部(2)自動開啟管理權限
+      if (isMgr) {
+        state.adminUnlocked = true;
+        document.body.classList.add('admin-unlocked');
+        setAdminToggleButton(true);
+      } else {
+        state.adminUnlocked = false;
+        document.body.classList.remove('admin-unlocked');
+        setAdminToggleButton(false);
+      }
+
+      document.getElementById('dutyAuthOverlay').classList.add('hidden');
+      syncFromCloud(true);
+    })
+    .withFailureHandler(() => {
+      btn.disabled = false; btn.textContent = '驗證並進入';
+      dutyShowAuthErr('系統連線失敗，請稍後再試。');
+    })
+    .verifyTotpAndLogin(empId, code, state.pending2faSecret);
+}
+
+function dutyLogout2fa(msg) {
+  const oldSess = state.sessionToken;
+  state.sessionToken = '';
+  state.authEmpId = '';
+  state.authEmpName = '';
+  state.authRoleLevel = 0;
+  state.cloudReady = false;
+  state.records = [];
+  if (state.adminUnlocked) lockAdminMode(true);
+  const userPill = document.getElementById('dutyUserPill');
+  if (userPill) { userPill.textContent = ''; userPill.classList.remove('show'); }
+  const logoutBtn = document.getElementById('btnDutyLogout');
+  if (logoutBtn) logoutBtn.style.display = 'none';
+  if (oldSess) {
+    try { google.script.run.withFailureHandler(() => {}).logoutSalarySession(oldSess); } catch (e) {}
+  }
+  showDutyAuthOverlay(msg || '');
+}
 
 // ============ UTILITIES ============
 function esc(s) {
@@ -2528,118 +2755,6 @@ function onMergeFilterChange(keepSelection = false) {
   renderMergeSheet();
 }
 
-// ============ MOBILE MERGE PREVIEW (presentation only) ============
-let mergePreviewZoomed = false;
-let mergePreviewLayoutFrame = 0;
-let mergePreviewObserver = null;
-function scheduleMergePreviewLayout() {
-  if (mergePreviewLayoutFrame) return;
-  mergePreviewLayoutFrame = requestAnimationFrame(() => {
-    mergePreviewLayoutFrame = 0;
-    updateMergePreviewLayout();
-  });
-}
-function updateMergePreviewLayout() {
-  const viewport = document.getElementById('mergeSheetContainer');
-  const frame = viewport?.querySelector('.merge-sheet-fit');
-  const paper = frame?.querySelector('.a4-paper');
-  if (!viewport || !frame || !paper) return;
-  const mobile = isMobileView();
-  if (!mobile) {
-    viewport.classList.remove('merge-preview-ready', 'merge-preview-zoomed');
-    mergePreviewZoomed = false;
-    viewport.scrollLeft = 0; viewport.scrollTop = 0;
-    updateMergePreviewControls();
-    return;
-  }
-  const available = viewport.clientWidth;
-  if (available <= 0) return;
-  // The original form is always laid out at its full paper width. Only its on-screen scale changes.
-  viewport.classList.add('merge-preview-ready');
-  viewport.classList.toggle('merge-preview-zoomed', mergePreviewZoomed);
-  const paperW = paper.offsetWidth;
-  const paperH = paper.offsetHeight;
-  if (!paperW || !paperH) return;
-  const fit = Math.min(1, Math.floor((available / paperW) * 10000) / 10000);
-  const scale = mergePreviewZoomed ? 1.25 : fit;
-  const setPropertyIfChanged = (name, value) => {
-    if (frame.style.getPropertyValue(name) !== value) frame.style.setProperty(name, value);
-  };
-  setPropertyIfChanged('--sheet-scale', String(scale));
-  setPropertyIfChanged('--sheet-width', Math.ceil(paperW * scale) + 'px');
-  setPropertyIfChanged('--sheet-height', Math.ceil(paperH * scale) + 'px');
-  updateMergePreviewControls();
-}
-function updateMergePreviewControls() {
-  const button = document.getElementById('mergePreviewToggle');
-  const hint = document.getElementById('mergePreviewHint');
-  if (button) {
-    button.textContent = mergePreviewZoomed ? '縮回全頁' : '放大檢視';
-    button.setAttribute('aria-pressed', String(mergePreviewZoomed));
-  }
-  if (hint) hint.textContent = mergePreviewZoomed
-    ? '已放大・可左右及上下滑動'
-    : 'A4 預覽・點一下表格放大';
-}
-function setMergePreviewHTML(html) {
-  const viewport = document.getElementById('mergeSheetContainer');
-  if (!viewport) return;
-  if (mergePreviewObserver) mergePreviewObserver.disconnect();
-  mergePreviewZoomed = false;
-  viewport.classList.remove('merge-preview-ready', 'merge-preview-zoomed');
-  viewport.innerHTML = '<div class="merge-sheet-fit">' + html + '</div>';
-  viewport.scrollLeft = 0; viewport.scrollTop = 0;
-  updateMergePreviewControls();
-  if (typeof ResizeObserver === 'function') {
-    mergePreviewObserver = new ResizeObserver(scheduleMergePreviewLayout);
-    mergePreviewObserver.observe(viewport);
-    const paper = viewport.querySelector('.a4-paper');
-    if (paper) mergePreviewObserver.observe(paper);
-  }
-  scheduleMergePreviewLayout();
-}
-function toggleMergePreview(event) {
-  if (!isMobileView() || document.body.classList.contains('cloud-locked')) return;
-  const viewport = document.getElementById('mergeSheetContainer');
-  const paper = viewport?.querySelector('.a4-paper');
-  if (!paper) return;
-  let focus = null;
-  // When the user taps a region of the form, it remains near the center after enlarging.
-  if (!mergePreviewZoomed && event && paper.contains(event.target)) {
-    const rect = paper.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      focus = { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-                y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
-    }
-  }
-  mergePreviewZoomed = !mergePreviewZoomed;
-  updateMergePreviewLayout();
-  if (mergePreviewZoomed && focus) {
-    const frame = viewport.querySelector('.merge-sheet-fit');
-    viewport.scrollLeft = Math.max(0, focus.x * frame.offsetWidth - viewport.clientWidth / 2);
-    viewport.scrollTop = Math.max(0, focus.y * frame.offsetHeight - viewport.clientHeight / 2);
-  } else {
-    viewport.scrollLeft = 0; viewport.scrollTop = 0;
-  }
-}
-function initMergePreview() {
-  const viewport = document.getElementById('mergeSheetContainer');
-  if (!viewport) return;
-  let touchStart = null;
-  viewport.addEventListener('pointerdown', e => {
-    touchStart = { x: e.clientX, y: e.clientY };
-  });
-  viewport.addEventListener('pointercancel', () => { touchStart = null; });
-  viewport.addEventListener('click', e => {
-    if (!e.target.closest('.a4-paper')) return;
-    if (window.getSelection && String(window.getSelection()).trim()) return;
-    if (!touchStart || Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 12) return;
-    touchStart = null;
-    toggleMergePreview(e);
-  });
-  window.addEventListener('resize', scheduleMergePreviewLayout);
-}
-
 function renderMergeSheet() {
   const unit = document.getElementById('mergeUnit').value;
   const date = document.getElementById('mergeDate').value;
@@ -2673,7 +2788,7 @@ function renderMergeSheet() {
 
   if (!sources.length) {
     alertBox.innerHTML = `<div class="alert alert-warn">在「${esc(unit)} / ${esc(date)}」找不到紀錄，請切換單位、日期或先前往填寫。</div>`;
-    setMergePreviewHTML(buildOfficialFormHTML(Object.assign(emptyData(), { '留駐單位': unit, '起始日期': date, '結束日期': date, '星期': calcWeekday(date) }), { footnoteRight: '尚無可合併紀錄' }));
+    container.innerHTML = buildOfficialFormHTML(Object.assign(emptyData(), { '留駐單位': unit, '起始日期': date, '結束日期': date, '星期': calcWeekday(date) }), { footnoteRight: '尚無可合併紀錄' });
     return;
   }
 
@@ -2818,10 +2933,10 @@ function renderMergeSheet() {
     const st = formatTime24(s.data['起始時']).text;
     return [sh, st].filter(Boolean).join(' ');
   }).join(' ＋ ');
-  setMergePreviewHTML(buildOfficialFormHTML(merged, {
+  container.innerHTML = buildOfficialFormHTML(merged, {
     footnoteLeft: '合併套印（緊湊模式：依序串接 1–15）｜ B2:O30（A4 直式）',
     footnoteRight: `已合併 ${sources.length} 筆：${srcSummary}`
-  }));
+  });
 }
 
 // ============ TAB 3: MOBILE FORM ============
@@ -3153,7 +3268,7 @@ function populateForm(data) {
 
   document.getElementById('f_review').value = data['核閱'] || '';
   document.getElementById('f_leader').value = data['組長'] || '';
-  document.getElementById('f_author').value = data['填表人'] || '';
+  document.getElementById('f_author').value = data['填表人'] || state.authEmpName || '';
   document.getElementById('f_changeNote').value = '';
   clearAllFormInvalid();
   updateSectionBadges();
@@ -3515,7 +3630,7 @@ function submitForm(force = false) {
           showFormStatus('danger', formatGasErrorHint(err && err.message ? err.message : err));
           showToast('雲端寫入失敗', 'err');
         })
-        .apiUpdateRecord({ recordIndex: targetIdx, expectedVersion: expectedV, force, operator, summary: note, data, requestId: reqId, adminToken: state.adminToken || '' });
+        .apiUpdateRecord({ recordIndex: targetIdx, expectedVersion: expectedV, force, operator: state.authEmpName || operator, summary: note, data, requestId: reqId, adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
     } catch (callErr) {
       resetSubmitBtn();
       showFormStatus('danger', formatGasErrorHint('呼叫失敗：' + callErr.message));
@@ -3558,7 +3673,7 @@ function submitForm(force = false) {
         showFormStatus('danger', formatGasErrorHint(err && err.message ? err.message : err));
         showToast('雲端寫入失敗', 'err');
       })
-      .apiCreateRecord({ data, operator, summary: note || '新增留駐服務日誌', requestId: reqId, adminToken: state.adminToken || '' });
+      .apiCreateRecord({ data, operator: state.authEmpName || operator, summary: note || '新增留駐服務日誌', requestId: reqId, adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
   } catch (callErr) {
     resetSubmitBtn();
     showFormStatus('danger', formatGasErrorHint('呼叫失敗：' + callErr.message));
@@ -3618,7 +3733,7 @@ function fixWeekday(idx, expectedWd) {
       showToast(`已校正星期為「${expectedWd}」（v${res.record.version}）`, 'ok');
     })
     .withFailureHandler(err => showToast('校正星期失敗：' + (err && err.message ? err.message : err), 'err'))
-    .apiFixWeekday({ recordIndex: idx, expectedVersion: rec.version, oldWeekday: oldWd, newWeekday: expectedWd, requestId: genId('FIX'), adminToken: state.adminToken || '' });
+    .apiFixWeekday({ recordIndex: idx, expectedVersion: rec.version, oldWeekday: oldWd, newWeekday: expectedWd, requestId: genId('FIX'), adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
 }
 
 function duplicateAsNew(idx) {
@@ -3720,8 +3835,9 @@ function confirmExecuteDelete() {
     })
     .apiDeleteRecord({
       recordIndex: idx,
-      operator: (state.adminUnlocked ? document.getElementById('f_operator').value.trim() : '') || '現場人員',
-      adminToken: state.adminToken || ''
+      operator: state.authEmpName || (state.adminUnlocked ? document.getElementById('f_operator').value.trim() : '') || '現場人員',
+      adminToken: state.adminToken || '',
+      sessionToken: state.sessionToken || ''
     });
 }
 
@@ -3840,7 +3956,7 @@ function openHistoryModal(idx) {
     .withFailureHandler(err => {
       bodyEl.innerHTML = `<div class="alert alert-danger">載入失敗：${esc((err && err.message) || err)}</div>`;
     })
-    .apiGetRecordRevisions({ recordIndex: idx, adminToken: state.adminToken });
+    .apiGetRecordRevisions({ recordIndex: idx, adminToken: state.adminToken, sessionToken: state.sessionToken || '' });
 }
 
 function restoreVersion(idx, targetVersion) {
@@ -3859,7 +3975,7 @@ function restoreVersion(idx, targetVersion) {
       showToast(`已還原至 v${targetVersion} 快照（新版本 v${res.record.version}）`, 'ok');
     })
     .withFailureHandler(err => showToast('還原失敗：' + (err && err.message ? err.message : err), 'err'))
-    .apiRestoreVersion({ recordIndex: idx, targetVersion, expectedVersion: rec.version, requestId: genId('RST'), adminToken: state.adminToken || '' });
+    .apiRestoreVersion({ recordIndex: idx, targetVersion, expectedVersion: rec.version, requestId: genId('RST'), adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
 }
 
 // ============ TAB 4: MANAGE & KPI ============
@@ -3917,7 +4033,7 @@ function fetchAdminRevisions() {
       renderKPIs(); renderManageTable(); renderGlobalAudit();
     })
     .withFailureHandler(() => {})
-    .apiGetAllRevisions({ adminToken: state.adminToken });
+    .apiGetAllRevisions({ adminToken: state.adminToken, sessionToken: state.sessionToken || '' });
 }
 
 function submitAdminPassword() {
@@ -4489,14 +4605,14 @@ function batchSyncToCloud(jobs, titleText, onDone) {
 
     if (job.type === 'create') {
       runner.apiCreateRecord({
-        data: job.data, operator: job.operator || '批次匯入', summary: job.summary || '批次匯入建立',
-        requestId: genId('IMP'), adminToken: state.adminToken || ''
+        data: job.data, operator: state.authEmpName || job.operator || '批次匯入', summary: job.summary || '批次匯入建立',
+        requestId: genId('IMP'), adminToken: state.adminToken || '', sessionToken: state.sessionToken || ''
       });
     } else {
       runner.apiUpdateRecord({
         recordIndex: job.data['紀錄索引'], expectedVersion: job.expectedVersion, force: false,
-        operator: job.operator || '批次匯入', action: 'IMPORT', summary: job.summary || '批次匯入覆蓋更新',
-        data: job.data, requestId: genId('IMP'), adminToken: state.adminToken || ''
+        operator: state.authEmpName || job.operator || '批次匯入', action: 'IMPORT', summary: job.summary || '批次匯入覆蓋更新',
+        data: job.data, requestId: genId('IMP'), adminToken: state.adminToken || '', sessionToken: state.sessionToken || ''
       });
     }
   };
@@ -4677,10 +4793,7 @@ function showCloudLock(mode, title, msg, detailHtml = '') {
   setConnPill('err', '未連線');
 }
 
-function hideCloudLock() {
-  document.body.classList.remove('cloud-locked');
-  scheduleMergePreviewLayout();
-}
+function hideCloudLock() { document.body.classList.remove('cloud-locked'); }
 
 function ensureCloudReady() {
   if (!IS_GAS) {
@@ -4744,7 +4857,7 @@ function testCloudConnection(fromLockScreen = false) {
         setConnPill('err', '未連線');
         showPing('danger', formatGasErrorHint(err && err.message ? err.message : err));
       })
-      .apiPing();
+      .apiPing({ sessionToken: state.sessionToken || '' });
   } catch (e) {
     done = true; clearTimeout(t);
     showPing('danger', formatGasErrorHint(e.message));
@@ -4781,6 +4894,10 @@ function syncFromCloud(showLockWhileSync = false) {
         if (finished) return; finished = true; clearTimeout(syncTimer);
         if (!res || !res.ok) {
           state.cloudReady = false;
+          if (res && res.code === 'AUTH_REQUIRED') {
+            dutyLogout2fa(res.message || '登入已逾時，請重新完成 Google Authenticator 驗證。');
+            return;
+          }
           showCloudLock('error', '無法讀取雲端資料', '必須連線成功才能進入系統。', formatGasErrorHint((res && res.message) || '讀取雲端資料失敗'));
           return;
         }
@@ -4819,7 +4936,7 @@ function syncFromCloud(showLockWhileSync = false) {
         state.cloudReady = false;
         showCloudLock('error', '雲端連線失敗', '必須連線成功才能進入系統。', formatGasErrorHint(err && err.message ? err.message : err));
       })
-      .apiGetInitialData({ adminToken: state.adminToken || '' });
+      .apiGetInitialData({ adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
   } catch (e) {
     finished = true; clearTimeout(syncTimer);
     state.cloudReady = false;
@@ -4832,7 +4949,6 @@ function syncFromCloud(showLockWhileSync = false) {
   const mergeDateEl = document.getElementById('mergeDate');
   if (mergeDateEl && !mergeDateEl.value) mergeDateEl.value = getRefTodayStr();
   initFormWidgets();
-  initMergePreview();
   updateCancelEditBtn();
   ensureValidTabForViewport(true);
 
@@ -4849,13 +4965,13 @@ function syncFromCloud(showLockWhileSync = false) {
     showCloudLock('offline', '網路已中斷', '偵測到裝置已離線，本系統必須保持網路與雲端連線才能使用。恢復網路後將自動嘗試重新連線。');
   });
   window.addEventListener('online', () => {
-    if (!state.cloudReady) syncFromCloud(true);
+    if (!state.cloudReady && state.sessionToken) syncFromCloud(true);
   });
 
   if (IS_GAS) {
     document.getElementById('btnCloudRefresh').style.display = '';
   }
-  syncFromCloud(true);
+  showDutyAuthOverlay();
 })();
 </script>
 </body>
