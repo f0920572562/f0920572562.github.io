@@ -479,9 +479,9 @@
           </div>
           <div class="emp-date-bar" id="empDateBar">
             <div class="emp-date-nav">
-              <button type="button" id="btnEmpPrevDay" class="btn btn-sm btn-ghost" onclick="shiftAdminEmpDate(-1)">◀ 前一天</button>
+              <button type="button" id="btnEmpPrevDay" class="btn btn-sm btn-ghost" onclick="shiftAdminEmpDate(-1)">◀ 往前</button>
               <span class="emp-date-label" id="empCheckDateLabel">今日</span>
-              <button type="button" id="btnEmpNextDay" class="btn btn-sm btn-ghost" onclick="shiftAdminEmpDate(1)" disabled>後一天 ▶</button>
+              <button type="button" id="btnEmpNextDay" class="btn btn-sm btn-ghost" onclick="shiftAdminEmpDate(1)" disabled>往後 ▶</button>
             </div>
             <button type="button" id="btnEmpToday" class="btn btn-sm btn-outline hidden" style="margin-left:auto;flex-shrink:0;" onclick="resetAdminEmpDateToday()">今天</button>
           </div>
@@ -1100,29 +1100,17 @@ function formatEmpDateLabel(dateStr, todayStr) {
   var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
   var wds = ['日', '一', '二', '三', '四', '五', '六'];
   var wd = wds[d.getDay()] || '';
-  var base = p[1] + '/' + p[2] + ' (' + wd + ')';
-  return dateStr === todayStr ? (base + ' 今日') : base;
-}
-function formatShortMd(dateStr) {
-  var p = String(dateStr || '').split('-');
-  return p.length === 3 ? (p[1] + '/' + p[2]) : dateStr;
+  return p[1] + '/' + p[2] + ' (' + wd + ')';
 }
 function updateEmpDateBarUI(isLoading) {
   var today = getAdminTodayStr();
   var cur = STATE.adminEmpCheckDate || today;
-  var prevDate = shiftDateStr(cur, -1);
-  var nextDate = shiftDateStr(cur, 1);
-  var prevBtn = document.getElementById('btnEmpPrevDay');
   var lbl = document.getElementById('empCheckDateLabel');
   var nextBtn = document.getElementById('btnEmpNextDay');
   var todayBtn = document.getElementById('btnEmpToday');
   var updEl = document.getElementById('empCheckUpdatedAt');
-  if (prevBtn) prevBtn.textContent = '◀ ' + formatShortMd(prevDate);
   if (lbl) lbl.textContent = formatEmpDateLabel(cur, today) + (isLoading ? ' 載入中' : '');
-  if (nextBtn) {
-    nextBtn.disabled = (cur >= today);
-    nextBtn.textContent = (cur >= today) ? '後一天 ▶' : (formatShortMd(nextDate) + ' ▶');
-  }
+  if (nextBtn) nextBtn.disabled = (cur >= today);
   if (todayBtn) todayBtn.classList.toggle('hidden', cur === today);
   if (updEl) {
     updEl.textContent = isLoading
