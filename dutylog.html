@@ -149,6 +149,10 @@
   .input:focus {
     outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
   }
+  .input-locked, .input-locked:focus {
+    background: #f1f5f9; color: #334155; border-color: #cbd5e1;
+    box-shadow: none; cursor: not-allowed; font-weight: 600;
+  }
   textarea.input { resize: vertical; min-height: 76px; }
 
   /* Buttons */
@@ -1205,12 +1209,12 @@
           <input id="f_leader" type="text" class="input" placeholder="組長姓名">
         </div>
         <div class="form-group">
-          <label class="lbl" for="f_author">填表人 <span class="req-star">*</span></label>
-          <input id="f_author" type="text" class="input" placeholder="請輸入填表人姓名（必填）" oninput="clearFieldInvalid('f_author')">
+          <label class="lbl" for="f_author">填表人 <span class="req-star">*</span> <span style="font-size:11px;color:#64748b;font-weight:500;">🔒 自動帶入</span></label>
+          <input id="f_author" type="text" class="input input-locked" placeholder="登入後自動帶入" readonly tabindex="-1">
         </div>
         <div class="form-group admin-only-flex">
-          <label class="lbl" for="f_operator">操作人員（管理｜寫入修改歷程）</label>
-          <input id="f_operator" type="text" class="input" placeholder="預設同填表人或現場人員">
+          <label class="lbl" for="f_operator">操作人員（管理｜寫入修改歷程） <span style="font-size:11px;color:#64748b;font-weight:500;">🔒 自動帶入</span></label>
+          <input id="f_operator" type="text" class="input input-locked" placeholder="登入後自動帶入" readonly tabindex="-1">
         </div>
         <div class="form-group full admin-only-flex">
           <label class="lbl" for="f_changeNote">變更摘要／修改原因（管理｜選填，寫入修改歷程）</label>
@@ -1761,9 +1765,9 @@ function dutyVerifyTotpLogin() {
       const logoutBtn = document.getElementById('btnDutyLogout');
       if (logoutBtn) logoutBtn.style.display = '';
 
-      // 自動帶入填表人與操作人員
+      // 自動帶入填表人與操作人員（鎖定唯讀）
       const authorEl = document.getElementById('f_author');
-      if (authorEl && !authorEl.value.trim()) authorEl.value = state.authEmpName;
+      if (authorEl) authorEl.value = state.authEmpName;
       const opEl = document.getElementById('f_operator');
       if (opEl) opEl.value = state.authEmpName;
 
@@ -3269,6 +3273,8 @@ function populateForm(data) {
   document.getElementById('f_review').value = data['核閱'] || '';
   document.getElementById('f_leader').value = data['組長'] || '';
   document.getElementById('f_author').value = data['填表人'] || state.authEmpName || '';
+  const opEl = document.getElementById('f_operator');
+  if (opEl && state.authEmpName) opEl.value = state.authEmpName;
   document.getElementById('f_changeNote').value = '';
   clearAllFormInvalid();
   updateSectionBadges();
@@ -4114,7 +4120,7 @@ function lockAdminMode(silentExpired = false) {
   if (pingBox) { pingBox.style.display = 'none'; pingBox.innerHTML = ''; }
   const opEl = document.getElementById('f_operator');
   const noteEl = document.getElementById('f_changeNote');
-  if (opEl) opEl.value = '';
+  if (opEl) opEl.value = state.authEmpName || '';
   if (noteEl) noteEl.value = '';
   clearManageFilters();
   switchManageSub('records');
