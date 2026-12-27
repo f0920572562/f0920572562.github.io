@@ -1610,7 +1610,7 @@ function openEmpEditor(empId) {
   document.getElementById('editModalBody').innerHTML =
     '<div class="field"><label>員工編號</label><input id="edEmpCode" class="input" value="' + esc(e ? e.empCode : '') + '" /></div>' +
     '<div class="field"><label>姓名</label><input id="edEmpName" class="input" value="' + esc(e ? e.name : '') + '" /></div>' +
-    '<div class="field"><label>密碼（明碼）</label><input id="edEmpPw" class="input" value="' + esc(e ? e.password : '') + '" /></div>' +
+    '<div class="field"><label>密碼</label><input id="edEmpPw" class="input" value="' + esc(e ? e.password : '') + '" /></div>' +
     '<div class="field"><label>所屬場別' + (isSupervisor() ? '（未勾選則暫顯示全部）' : '（必選至少 1 個負責場別）') + '</label>' +
       buildSiteCheckboxes('ed-emp-site', e ? e.siteIds : []) + '</div>' +
     '<div class="field"><label><input id="edEmpActive" type="checkbox" ' + (!e || e.active ? 'checked' : '') + ' /> 啟用</label></div>' +
@@ -1671,7 +1671,7 @@ function openAdminEditor(adminId) {
   document.getElementById('editModalBody').innerHTML =
     '<div class="field"><label>登入帳號</label><input id="edAdmUser" class="input" value="' + esc(a ? a.username : '') + '" /></div>' +
     '<div class="field"><label>顯示姓名</label><input id="edAdmName" class="input" value="' + esc(a ? a.name : '') + '" /></div>' +
-    '<div class="field"><label>密碼（明碼）</label><input id="edAdmPw" class="input" value="' + esc(a ? a.password : '') + '" /></div>' +
+    '<div class="field"><label>密碼</label><input id="edAdmPw" class="input" value="' + esc(a ? a.password : '') + '" /></div>' +
     '<div class="field"><label>角色權限</label><select id="edAdmRole" class="input" onchange="toggleAdminSitesField()">' +
       '<option value="site_admin"' + (role === 'site_admin' ? ' selected' : '') + '>場別管理員（僅管理指派場別）</option>' +
       '<option value="supervisor"' + (role === 'supervisor' ? ' selected' : '') + '>主管（全部場別與帳號權限）</option>' +
