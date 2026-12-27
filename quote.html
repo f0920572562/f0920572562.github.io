@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>國雲工程報價系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif;
+      background-color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      color: #1e293b;
+    }
+
+    /* A4 直式傳統黑框報價單樣式 */
+    #preview-stage {
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      padding: 12px 0;
+    }
+    #quotation-paper-wrap {
+      transform-origin: top center;
+    }
+    #quotation-paper {
+      width: 794px;
+      height: 1123px;
+      background: #ffffff;
+      padding: 40px 45px;
+      color: #000000;
+      font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .qt-vendor-title {
+      text-align: center;
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      line-height: 1.3;
+      margin-bottom: 14px;
+    }
+    .qt-header-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      font-size: 14px;
+      line-height: 1.65;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #000;
+      margin-bottom: 14px;
+    }
+    .qt-header-left {
+      width: 62%;
+      word-break: break-all;
+    }
+    .qt-header-right {
+      width: 35%;
+      text-align: left;
+      padding-left: 28px;
+    }
+    .qt-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .qt-company-box {
+      width: 66%;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .qt-title-box {
+      width: 32%;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 8px;
+      padding-bottom: 4px;
+    }
+    .qt-site-row {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      padding: 6px 8px;
+      border: 1.5px solid #000;
+      background-color: #fafafa;
+    }
+    .qt-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1.5px solid #000;
+      font-size: 14px;
+    }
+    .qt-table th, .qt-table td {
+      border: 1px solid #000;
+      text-align: center;
+      vertical-align: middle;
+      padding: 6px 4px;
+      word-wrap: break-word;
+    }
+    .qt-table th {
+      font-weight: 700;
+      font-size: 15px;
+      height: 38px;
+      background-color: #f8f8f8;
+    }
+    .qt-table td {
+      height: 44px;
+    }
+    .qt-sum-row td {
+      height: 38px;
+      font-size: 14px;
+    }
+    .qt-sum-label {
+      font-weight: 700;
+      text-align: center;
+    }
+    .qt-note-box {
+      border: 1.5px solid #000;
+      border-top: none;
+      padding: 10px 12px;
+      min-height: 150px;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    /* 列印專用樣式 */
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      #preview-stage { padding: 0 !important; display: block !important; }
+      #quotation-paper-wrap { transform: none !important; width: auto !important; height: auto !important; }
+      #quotation-paper { box-shadow: none !important; margin: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全域載入中遮罩 -->
+  <div id="loading-overlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center no-print">
+    <div class="bg-white rounded-xl px-6 py-4 shadow-xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loading-text" class="text-sm font-medium text-slate-700">資料處理中，請稍候...</span>
+    </div>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow no-print">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+      <span class="font-bold text-base tracking-wide">國雲工程報價系統</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-back-home" onclick="goHome()" class="hidden text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg">返回首頁</button>
+      <button onclick="openAdminModal()" class="text-xs text-slate-300 hover:text-white border border-slate-600 px-3 py-1.5 rounded-lg">管理</button>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto p-4 no-print" id="app-main">
+
+    <!-- 1. 入口統編驗證頁 -->
+    <section id="view-entry" class="mt-8 bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+      <h1 class="text-xl font-bold text-slate-800 text-center mb-1">廠商報價單填寫入口</h1>
+      <p class="text-xs text-slate-500 text-center mb-6">請輸入統一編號（8碼），系統將自動載入已建檔廠商資料</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">統一編號</label>
+          <input id="entry-taxid" type="text" inputmode="numeric" maxlength="8" placeholder="例：12345678"
+            class="w-full border border-slate-300 rounded-xl px-4 py-3 text-lg tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
+            onkeydown="if(event.key==='Enter') handleTaxIdSubmit()" />
+        </div>
+        <button onclick="handleTaxIdSubmit()"
+          class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow transition">
+          查詢／進入填寫
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 報價單填寫表單頁 -->
+    <section id="view-form" class="hidden space-y-4 pb-10">
+      <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center justify-between">
+        <span id="form-mode-badge" class="text-xs font-bold text-blue-800">新增報價單</span>
+        <span id="form-vendor-status" class="text-xs text-blue-600"></span>
+      </div>
+
+      <!-- 廠商資訊 -->
+      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 border-b pb-2">廠商資訊</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">統一編號</label>
+            <input id="f-vendor-taxid" type="text" readonly class="w-full bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-600" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">日期／單號</label>
+            <input id="f-date-no" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">廠商名稱 *</label>
+          <input id="f-vendor-name" type="text" placeholder="例：茂盛工程行" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">TEL</label>
+            <input id="f-vendor-tel" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">FAX</label>
+            <input id="f-vendor-fax" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">廠商地址（ADD）</label>
+          <input id="f-vendor-addr" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">業務姓名</label>
+            <input id="f-sales-name" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">業務電話</label>
+            <input id="f-sales-tel" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 客戶資訊（國雲固定唯讀，僅後台可改） -->
+      <div class="bg-slate-50 rounded-2xl shadow-sm p-4 border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+          <h2 class="text-sm font-bold text-slate-700">客戶資訊（國雲）</h2>
+          <span class="text-[11px] text-slate-400">鎖定唯讀</span>
+        </div>
+        <div class="grid grid-cols-1 gap-2 text-xs">
+          <div><span class="text-slate-400">公司名稱：</span><span id="disp-company-name" class="font-medium text-slate-700"></span></div>
+          <div><span class="text-slate-400">承辦人員：</span><span id="disp-handler" class="font-medium text-slate-700"></span></div>
+          <div><span class="text-slate-400">公司電話：</span><span id="disp-company-tel" class="font-medium text-slate-700"></span></div>
+          <div><span class="text-slate-400">公司地址：</span><span id="disp-company-addr" class="font-medium text-slate-700"></span></div>
+        </div>
+        <!-- 管理模式編輯報價單時才顯示承辦人輸入框 -->
+        <div id="admin-handler-edit-wrap" class="hidden pt-2 border-t border-slate-200">
+          <label class="block text-xs font-semibold text-amber-700 mb-1">管理員修改本單承辦人員</label>
+          <input id="f-handler-admin" type="text" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- 施工地點與明細 -->
+      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 border-b pb-2">報價內容</h2>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">施工地點／案名 *</label>
+          <input id="f-site" type="text" placeholder="例：明光街平面停車場ㄇ型防撞桿電焊加固" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div class="space-y-2" id="items-container"></div>
+
+        <button type="button" onclick="addItemRow()"
+          class="w-full border-2 border-dashed border-slate-300 hover:border-blue-400 text-slate-600 hover:text-blue-600 font-semibold py-2 rounded-xl text-sm transition">
+          ＋ 新增報價項目
+        </button>
+
+        <!-- 金額彙總 -->
+        <div class="bg-slate-50 rounded-xl p-3 space-y-1.5 border border-slate-200 text-sm">
+          <div class="flex justify-between"><span class="text-slate-600">合計（未稅）</span><span id="calc-subtotal" class="font-semibold">0</span></div>
+          <div class="flex justify-between"><span class="text-slate-600">稅金（5%）</span><span id="calc-tax" class="font-semibold">0</span></div>
+          <div class="flex justify-between text-base font-bold text-slate-900 border-t pt-1.5"><span>總計（含稅）</span><span id="calc-total">0</span></div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">備註</label>
+          <textarea id="f-note" rows="3" placeholder="填寫施工注意事項、交期或付款條件..."
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="btn-submit-quote" onclick="submitQuote()"
+          class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
+          確認送出並產生報價單
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 後端管理模式 -->
+    <section id="view-admin" class="hidden space-y-4 pb-10">
+      <div class="flex items-center justify-between bg-slate-800 text-white px-4 py-3 rounded-xl">
+        <span class="font-bold text-sm">後端管理面板</span>
+        <button onclick="logoutAdmin()" class="text-xs bg-slate-600 hover:bg-slate-500 px-3 py-1 rounded-lg">登出</button>
+      </div>
+
+      <!-- 管理分頁 -->
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="switchAdminTab('quotes')" id="tab-quotes" class="py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">報價單管理</button>
+        <button onclick="switchAdminTab('vendors')" id="tab-vendors" class="py-2 rounded-xl text-xs font-bold bg-white border text-slate-600">廠商管理</button>
+        <button onclick="switchAdminTab('settings')" id="tab-settings" class="py-2 rounded-xl text-xs font-bold bg-white border text-slate-600">系統預設</button>
+      </div>
+
+      <!-- 報價單清單 -->
+      <div id="admin-panel-quotes" class="space-y-3"></div>
+
+      <!-- 廠商管理 -->
+      <div id="admin-panel-vendors" class="hidden space-y-3">
+        <button onclick="openVendorEditModal(null)" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl text-sm">＋ 新增常用廠商</button>
+        <div id="admin-vendors-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 系統預設（國雲與預設承辦人） -->
+      <div id="admin-panel-settings" class="hidden bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <h3 class="text-sm font-bold text-slate-800 border-b pb-2">國雲預設資訊設定</h3>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">公司名稱</label>
+          <input id="set-company-name" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">預設承辦人員</label>
+          <input id="set-handler" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">公司電話</label>
+          <input id="set-company-tel" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">公司地址</label>
+          <input id="set-company-addr" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <button onclick="saveAdminSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          儲存預設資訊
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. 完成與操作列（預覽時顯示在 A4 紙張上方） -->
+    <section id="view-preview-actions" class="hidden space-y-3 mb-2">
+      <div id="locked-banner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
+        報價單已存檔鎖定，可直接下載 PDF 或圖片保存
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="exportPDF()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">下載 PDF</button>
+        <button onclick="exportPNG()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">下載圖片</button>
+        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm shadow">列印</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="goHome()" class="flex-1 bg-white border border-slate-300 text-slate-700 font-semibold py-2 rounded-xl text-xs">返回入口</button>
+        <button id="btn-preview-back-admin" onclick="backToAdmin()" class="hidden flex-1 bg-slate-800 text-white font-semibold py-2 rounded-xl text-xs">返回管理後台</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- A4 直式傳統黑框報價單預覽舞台 -->
+  <div id="preview-stage" class="hidden">
+    <div id="quotation-paper-wrap">
+      <div id="quotation-paper">
+        <div class="qt-vendor-title" id="p-vendor-name">茂盛工程行</div>
+
+        <div class="qt-header-grid">
+          <div class="qt-header-left">
+            <div>TEL：<span id="p-vendor-tel"></span></div>
+            <div>FAX：<span id="p-vendor-fax"></span></div>
+            <div>ADD：<span id="p-vendor-addr"></span></div>
+          </div>
+          <div class="qt-header-right">
+            <div>業務：<span id="p-sales-name"></span></div>
+            <div>電話：<span id="p-sales-tel"></span></div>
+            <div>日期：<span id="p-date-no"></span></div>
+          </div>
+        </div>
+
+        <div class="qt-info-row">
+          <div class="qt-company-box">
+            <div>公司名稱：<span id="p-company-name"></span></div>
+            <div>承辦人員：<span id="p-handler"></span></div>
+            <div>公司電話：<span id="p-company-tel"></span></div>
+            <div>公司地址：<span id="p-company-addr"></span></div>
+          </div>
+          <div class="qt-title-box">報 價 單</div>
+        </div>
+
+        <div class="qt-site-row">施工地點：<span id="p-site"></span></div>
+
+        <table class="qt-table">
+          <thead>
+            <tr>
+              <th style="width: 8%;">編號</th>
+              <th style="width: 42%;">品名</th>
+              <th style="width: 10%;">單位</th>
+              <th style="width: 10%;">數量</th>
+              <th style="width: 15%;">單價</th>
+              <th style="width: 15%;">合計</th>
+            </tr>
+          </thead>
+          <tbody id="p-items-tbody"></tbody>
+          <tfoot>
+            <tr class="qt-sum-row">
+              <td colspan="4" style="border-right:none;"></td>
+              <td class="qt-sum-label">合計</td>
+              <td id="p-subtotal">0</td>
+            </tr>
+            <tr class="qt-sum-row">
+              <td colspan="4" style="border-right:none;"></td>
+              <td class="qt-sum-label">稅金5%</td>
+              <td id="p-tax">0</td>
+            </tr>
+            <tr class="qt-sum-row">
+              <td colspan="4" style="border-right:none;"></td>
+              <td class="qt-sum-label">總計</td>
+              <td id="p-total" style="font-weight:700;">0</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="qt-note-box">
+          <div style="font-weight:700; margin-bottom:4px;">備註：</div>
+          <div id="p-note"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理員密碼輸入 Modal -->
+  <div id="modal-admin-login" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-5 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold text-slate-800 text-center">管理員登入</h3>
+      <input id="admin-pwd-input" type="password" placeholder="請輸入管理密碼"
+        class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-center text-base focus:ring-2 focus:ring-blue-500"
+        onkeydown="if(event.key==='Enter') handleAdminLogin()" />
+      <div class="flex gap-2">
+        <button onclick="closeAdminModal()" class="flex-1 bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-sm">取消</button>
+        <button onclick="handleAdminLogin()" class="flex-1 bg-blue-600 text-white font-bold py-2 rounded-xl text-sm">登入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 廠商編輯 Modal -->
+  <div id="modal-vendor-edit" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+      <h3 id="modal-vendor-title" class="text-base font-bold text-slate-800">新增廠商</h3>
+      <input id="mv-taxid" type="text" maxlength="8" placeholder="統一編號（8碼）*" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="mv-name" type="text" placeholder="廠商名稱 *" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="mv-tel" type="text" placeholder="TEL" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <input id="mv-fax" type="text" placeholder="FAX" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      </div>
+      <input id="mv-addr" type="text" placeholder="地址" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="mv-sales-name" type="text" placeholder="業務姓名" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <input id="mv-sales-tel" type="text" placeholder="業務電話" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeVendorModal()" class="flex-1 bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-sm">取消</button>
+        <button onclick="saveVendorFromModal()" class="flex-1 bg-blue-600 text-white font-bold py-2 rounded-xl text-sm">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 您的 GAS Web App API 網址 ======
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby9JhWFuG2xF5DH50sa5mxlDpF80eQXCYTJVZkb5ryVoHz5-l1c34PGe6XEvy8UAWY1IQ/exec';
+
+    // 狀態管理
+    let appState = {
+      adminPassword: '',
+      isAdmin: false,
+      editingQuoteId: null,
+      defaults: {
+        companyName: '國雲公寓大廈管理維護股份有限公司',
+        defaultHandler: '莊聖偉',
+        companyTel: '02-2557-3722',
+        companyAddr: '台北市南港區經貿二路135號8樓'
+      },
+      quotes: [],
+      vendors: [],
+      currentPreviewQuote: null
+    };
+
+    // 工具：呼叫 GAS API
+    async function callApi(payload, loadingMsg = '資料處理中，請稍候...') {
+      showLoading(true, loadingMsg);
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        showLoading(false);
+        return json;
+      } catch (err) {
+        showLoading(false);
+        alert('連線失敗，請檢查網路或 API 部署狀態：' + err.message);
+        return { ok: false, error: err.message };
+      }
+    }
+
+    function showLoading(show, text = '資料處理中...') {
+      document.getElementById('loading-text').textContent = text;
+      document.getElementById('loading-overlay').classList.toggle('hidden', !show);
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString('zh-TW');
+    }
+
+    function getTodayDateNo() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}${m}${day}-01`;
+    }
+
+    function switchView(viewId) {
+      ['view-entry', 'view-form', 'view-admin', 'view-preview-actions'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      document.getElementById('preview-stage').classList.toggle('hidden', viewId !== 'view-preview-actions');
+      document.getElementById('btn-back-home').classList.toggle('hidden', viewId === 'view-entry');
+      if (viewId === 'view-preview-actions') {
+        scalePreview();
+      }
+    }
+
+    function goHome() {
+      appState.editingQuoteId = null;
+      switchView('view-entry');
+    }
+
+    // 1. 統編查詢進入
+    async function handleTaxIdSubmit() {
+      const taxId = document.getElementById('entry-taxid').value.trim();
+      if (!/^\d{8}$/.test(taxId)) {
+        alert('請輸入正確的 8 碼統一編號');
+        return;
+      }
+      const res = await callApi({ action: 'lookupVendor', taxId }, '查詢統編資料中...');
+      if (!res.ok) {
+        alert(res.error || '查詢失敗');
+        return;
+      }
+      if (res.defaults) appState.defaults = res.defaults;
+
+      appState.editingQuoteId = null;
+      document.getElementById('form-mode-badge').textContent = '新增報價單';
+      document.getElementById('btn-submit-quote').textContent = '確認送出並產生報價單';
+      document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
+
+      document.getElementById('f-vendor-taxid').value = taxId;
+      document.getElementById('f-date-no').value = getTodayDateNo();
+
+      if (res.vendor) {
+        document.getElementById('form-vendor-status').textContent = '已自動帶入建檔廠商';
+        document.getElementById('f-vendor-name').value = res.vendor.name;
+        document.getElementById('f-vendor-tel').value = res.vendor.tel;
+        document.getElementById('f-vendor-fax').value = res.vendor.fax;
+        document.getElementById('f-vendor-addr').value = res.vendor.addr;
+        document.getElementById('f-sales-name').value = res.vendor.salesName;
+        document.getElementById('f-sales-tel').value = res.vendor.salesTel;
+      } else {
+        document.getElementById('form-vendor-status').textContent = '新廠商（送出時自動建檔）';
+        document.getElementById('f-vendor-name').value = '';
+        document.getElementById('f-vendor-tel').value = '';
+        document.getElementById('f-vendor-fax').value = '';
+        document.getElementById('f-vendor-addr').value = '';
+        document.getElementById('f-sales-name').value = '';
+        document.getElementById('f-sales-tel').value = '';
+      }
+
+      document.getElementById('disp-company-name').textContent = appState.defaults.companyName;
+      document.getElementById('disp-handler').textContent = appState.defaults.defaultHandler;
+      document.getElementById('disp-company-tel').textContent = appState.defaults.companyTel;
+      document.getElementById('disp-company-addr').textContent = appState.defaults.companyAddr;
+      document.getElementById('f-site').value = '';
+      document.getElementById('f-note').value = '';
+
+      document.getElementById('items-container').innerHTML = '';
+      addItemRow();
+      recalcTotals();
+      switchView('view-form');
+    }
+
+    // 2. 動態明細項目
+    function addItemRow(item = { name: '', unit: '式', qty: 1, price: '' }) {
+      const container = document.getElementById('items-container');
+      const div = document.createElement('div');
+      div.className = 'item-row border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2 relative';
+      div.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="item-idx text-xs font-bold text-slate-600">項目</span>
+          <button type="button" onclick="this.closest('.item-row').remove(); refreshItemIndexes(); recalcTotals();"
+            class="text-xs text-red-500 hover:text-red-700 font-semibold">刪除</button>
+        </div>
+        <input type="text" class="i-name w-full border border-slate-300 bg-white rounded-lg px-3 py-1.5 text-sm" placeholder="品名 *" value="${item.name || ''}" />
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" class="i-unit border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-sm text-center" placeholder="單位" value="${item.unit || '式'}" />
+          <input type="number" class="i-qty border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-sm text-center" placeholder="數量" value="${item.qty ?? 1}" oninput="recalcTotals()" />
+          <input type="number" class="i-price border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-sm text-center" placeholder="單價" value="${item.price ?? ''}" oninput="recalcTotals()" />
+        </div>
+      `;
+      container.appendChild(div);
+      refreshItemIndexes();
+    }
+
+    function refreshItemIndexes() {
+      document.querySelectorAll('#items-container .item-row').forEach((row, idx) => {
+        row.querySelector('.item-idx').textContent = `項目 ${idx + 1}`;
+      });
+    }
+
+    function collectItems() {
+      const items = [];
+      document.querySelectorAll('#items-container .item-row').forEach(row => {
+        const name = row.querySelector('.i-name').value.trim();
+        const unit = row.querySelector('.i-unit').value.trim() || '式';
+        const qty = Number(row.querySelector('.i-qty').value || 0);
+        const price = Number(row.querySelector('.i-price').value || 0);
+        if (name || price > 0) {
+          items.push({ name, unit, qty, price, amount: Math.round(qty * price) });
+        }
+      });
+      return items;
+    }
+
+    function recalcTotals() {
+      const items = collectItems();
+      const subtotal = items.reduce((s, x) => s + x.amount, 0);
+      const tax = Math.round(subtotal * 0.05);
+      const total = subtotal + tax;
+      document.getElementById('calc-subtotal').textContent = fmtNum(subtotal);
+      document.getElementById('calc-tax').textContent = fmtNum(tax);
+      document.getElementById('calc-total').textContent = fmtNum(total);
+      return { items, subtotal, tax, total };
+    }
+
+    // 3. 送出報價單（或管理員更新）
+    async function submitQuote() {
+      const vendorName = document.getElementById('f-vendor-name').value.trim();
+      const site = document.getElementById('f-site').value.trim();
+      if (!vendorName) return alert('請填寫廠商名稱');
+      if (!site) return alert('請填寫施工地點／案名');
+
+      const { items, subtotal, tax, total } = recalcTotals();
+      if (items.length === 0) return alert('請至少填寫一項報價明細');
+
+      const handlerVal = appState.editingQuoteId
+        ? document.getElementById('f-handler-admin').value.trim()
+        : appState.defaults.defaultHandler;
+
+      const data = {
+        id: appState.editingQuoteId,
+        dateNo: document.getElementById('f-date-no').value.trim(),
+        vendorTaxId: document.getElementById('f-vendor-taxid').value.trim(),
+        vendorName,
+        vendorTel: document.getElementById('f-vendor-tel').value.trim(),
+        vendorFax: document.getElementById('f-vendor-fax').value.trim(),
+        vendorAddr: document.getElementById('f-vendor-addr').value.trim(),
+        salesName: document.getElementById('f-sales-name').value.trim(),
+        salesTel: document.getElementById('f-sales-tel').value.trim(),
+        companyName: appState.defaults.companyName,
+        handler: handlerVal,
+        companyTel: appState.defaults.companyTel,
+        companyAddr: appState.defaults.companyAddr,
+        site,
+        items,
+        subtotal,
+        tax,
+        total,
+        note: document.getElementById('f-note').value
+      };
+
+      if (appState.editingQuoteId && appState.isAdmin) {
+        const res = await callApi({ action: 'updateQuote', password: appState.adminPassword, data }, '更新報價單中...');
+        if (!res.ok) return alert(res.error || '更新失敗');
+        appState.quotes = res.quotes;
+        renderAdminQuotes();
+      } else {
+        const res = await callApi({ action: 'submitQuote', data }, '送出並存檔中...');
+        if (!res.ok) return alert(res.error || '送出失敗');
+      }
+
+      renderPreviewPaper(data);
+      document.getElementById('btn-preview-back-admin').classList.toggle('hidden', !appState.isAdmin);
+      document.getElementById('locked-banner').textContent = appState.editingQuoteId
+        ? '報價單已更新完成，可直接匯出 PDF 或圖片'
+        : '報價單已存檔鎖定，可直接下載 PDF 或圖片保存';
+      switchView('view-preview-actions');
+    }
+
+    // 4. 渲染 A4 直式報價單
+    function renderPreviewPaper(q) {
+      appState.currentPreviewQuote = q;
+      document.getElementById('p-vendor-name').textContent = q.vendorName || '';
+      document.getElementById('p-vendor-tel').textContent = q.vendorTel || '';
+      document.getElementById('p-vendor-fax').textContent = q.vendorFax || '';
+      document.getElementById('p-vendor-addr').textContent = q.vendorAddr || '';
+      document.getElementById('p-sales-name').textContent = q.salesName || '';
+      document.getElementById('p-sales-tel').textContent = q.salesTel || '';
+      document.getElementById('p-date-no').textContent = q.dateNo || '';
+      document.getElementById('p-company-name').textContent = q.companyName || '';
+      document.getElementById('p-handler').textContent = q.handler || '';
+      document.getElementById('p-company-tel').textContent = q.companyTel || '';
+      document.getElementById('p-company-addr').textContent = q.companyAddr || '';
+      document.getElementById('p-site').textContent = q.site || '';
+      document.getElementById('p-note').textContent = q.note || '';
+
+      const tbody = document.getElementById('p-items-tbody');
+      tbody.innerHTML = '';
+      const minRows = 10;
+      const items = q.items || [];
+
+      items.forEach((it, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${it.name}</td>
+          <td>${it.unit}</td>
+          <td>${fmtNum(it.qty)}</td>
+          <td>${fmtNum(it.price)}</td>
+          <td>${fmtNum(it.amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // 自動補「以下空白」
+      const blankTr = document.createElement('tr');
+      blankTr.innerHTML = `<td></td><td>以下空白</td><td></td><td></td><td></td><td></td>`;
+      tbody.appendChild(blankTr);
+
+      const used = items.length + 1;
+      for (let i = used; i < minRows; i++) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td></td><td></td><td></td><td></td><td></td><td></td>`;
+        tbody.appendChild(tr);
+      }
+
+      document.getElementById('p-subtotal').textContent = fmtNum(q.subtotal);
+      document.getElementById('p-tax').textContent = fmtNum(q.tax);
+      document.getElementById('p-total').textContent = fmtNum(q.total);
+    }
+
+    // 手機螢幕等比例縮放 A4 預覽
+    function scalePreview() {
+      const stage = document.getElementById('preview-stage');
+      const wrap = document.getElementById('quotation-paper-wrap');
+      const availableW = Math.min(stage.clientWidth - 16, 794);
+      const scale = Math.min(1, availableW / 794);
+      wrap.style.transform = `scale(${scale})`;
+      wrap.style.height = `${1123 * scale}px`;
+      wrap.style.width = `${794 * scale}px`;
+    }
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('preview-stage').classList.contains('hidden')) scalePreview();
+    });
+
+    // 5. 匯出 PDF & PNG（還原 1:1 比例擷取，確保不跑版）
+    async function exportPDF() {
+      const q = appState.currentPreviewQuote;
+      const filename = `${q?.dateNo || '報價單'}_${q?.site || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '_');
+      const wrap = document.getElementById('quotation-paper-wrap');
+      const paper = document.getElementById('quotation-paper');
+      const oldTransform = wrap.style.transform;
+      wrap.style.transform = 'none';
+
+      showLoading(true, '產生 PDF 中...');
+      try {
+        await html2pdf().set({
+          margin: 0,
+          filename,
+          image: { type: 'png', quality: 1 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait' }
+        }).from(paper).save();
+      } finally {
+        wrap.style.transform = oldTransform;
+        scalePreview();
+        showLoading(false);
+      }
+    }
+
+    async function exportPNG() {
+      const q = appState.currentPreviewQuote;
+      const filename = `${q?.dateNo || '報價單'}_${q?.site || ''}.png`.replace(/[\\/:*?"<>|]/g, '_');
+      const wrap = document.getElementById('quotation-paper-wrap');
+      const paper = document.getElementById('quotation-paper');
+      const oldTransform = wrap.style.transform;
+      wrap.style.transform = 'none';
+
+      showLoading(true, '產生圖片中...');
+      try {
+        const canvas = await html2canvas(paper, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } finally {
+        wrap.style.transform = oldTransform;
+        scalePreview();
+        showLoading(false);
+      }
+    }
+
+    // 6. 後端管理功能
+    function openAdminModal() {
+      if (appState.isAdmin) {
+        switchView('view-admin');
+        return;
+      }
+      document.getElementById('admin-pwd-input').value = '';
+      document.getElementById('modal-admin-login').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-pwd-input').focus(), 100);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('modal-admin-login').classList.add('hidden');
+    }
+
+    async function handleAdminLogin() {
+      const pwd = document.getElementById('admin-pwd-input').value;
+      if (!pwd) return;
+      const res = await callApi({ action: 'adminLogin', password: pwd }, '驗證管理權限中...');
+      if (!res.ok) {
+        alert(res.error || '密碼錯誤');
+        return;
+      }
+      appState.adminPassword = pwd;
+      appState.isAdmin = true;
+      appState.quotes = res.quotes || [];
+      appState.vendors = res.vendors || [];
+      appState.defaults = res.defaults || appState.defaults;
+      closeAdminModal();
+      renderAdminQuotes();
+      renderAdminVendors();
+      fillSettingsForm();
+      switchView('view-admin');
+    }
+
+    function logoutAdmin() {
+      appState.isAdmin = false;
+      appState.adminPassword = '';
+      goHome();
+    }
+
+    function backToAdmin() {
+      switchView('view-admin');
+    }
+
+    function switchAdminTab(tab) {
+      ['quotes', 'vendors', 'settings'].forEach(t => {
+        document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'py-2 rounded-xl text-xs font-bold bg-blue-600 text-white'
+          : 'py-2 rounded-xl text-xs font-bold bg-white border text-slate-600';
+      });
+    }
+
+    function renderAdminQuotes() {
+      const wrap = document.getElementById('admin-panel-quotes');
+      if (appState.quotes.length === 0) {
+        wrap.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-sm text-slate-400 border">尚無報價單記錄</div>`;
+        return;
+      }
+      wrap.innerHTML = appState.quotes.map(q => `
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="font-bold text-sm text-slate-800">${q.vendorName} <span class="text-xs font-normal text-slate-500">(${q.dateNo})</span></div>
+              <div class="text-xs text-slate-600 mt-0.5">${q.site}</div>
+            </div>
+            <div class="font-bold text-sm text-blue-700">$${fmtNum(q.total)}</div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick='previewAdminQuote("${q.id}")' class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 rounded-lg">預覽/匯出</button>
+            <button onclick='editAdminQuote("${q.id}")' class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">修改</button>
+            <button onclick='deleteAdminQuote("${q.id}")' class="flex-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function previewAdminQuote(id) {
+      const q = appState.quotes.find(x => x.id === id);
+      if (!q) return;
+      renderPreviewPaper(q);
+      document.getElementById('btn-preview-back-admin').classList.remove('hidden');
+      document.getElementById('locked-banner').textContent = '管理員檢視模式（可直接匯出 PDF 或圖片）';
+      switchView('view-preview-actions');
+    }
+
+    function editAdminQuote(id) {
+      const q = appState.quotes.find(x => x.id === id);
+      if (!q) return;
+      appState.editingQuoteId = q.id;
+      document.getElementById('form-mode-badge').textContent = '管理員修改報價單';
+      document.getElementById('form-vendor-status').textContent = q.dateNo;
+      document.getElementById('btn-submit-quote').textContent = '儲存修改並預覽';
+      document.getElementById('admin-handler-edit-wrap').classList.remove('hidden');
+
+      document.getElementById('f-vendor-taxid').value = q.vendorTaxId;
+      document.getElementById('f-date-no').value = q.dateNo;
+      document.getElementById('f-vendor-name').value = q.vendorName;
+      document.getElementById('f-vendor-tel').value = q.vendorTel;
+      document.getElementById('f-vendor-fax').value = q.vendorFax;
+      document.getElementById('f-vendor-addr').value = q.vendorAddr;
+      document.getElementById('f-sales-name').value = q.salesName;
+      document.getElementById('f-sales-tel').value = q.salesTel;
+
+      document.getElementById('disp-company-name').textContent = q.companyName;
+      document.getElementById('disp-handler').textContent = q.handler;
+      document.getElementById('f-handler-admin').value = q.handler;
+      document.getElementById('disp-company-tel').textContent = q.companyTel;
+      document.getElementById('disp-company-addr').textContent = q.companyAddr;
+
+      document.getElementById('f-site').value = q.site;
+      document.getElementById('f-note').value = q.note;
+
+      document.getElementById('items-container').innerHTML = '';
+      (q.items || []).forEach(it => addItemRow(it));
+      recalcTotals();
+      switchView('view-form');
+    }
+
+    async function deleteAdminQuote(id) {
+      if (!confirm('確定要刪除此筆報價單嗎？刪除後無法復原。')) return;
+      const res = await callApi({ action: 'deleteQuote', password: appState.adminPassword, id }, '刪除報價單中...');
+      if (!res.ok) return alert(res.error || '刪除失敗');
+      appState.quotes = res.quotes;
+      renderAdminQuotes();
+    }
+
+    // 廠商管理
+    function renderAdminVendors() {
+      const wrap = document.getElementById('admin-vendors-list');
+      if (appState.vendors.length === 0) {
+        wrap.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-sm text-slate-400 border">尚無常用廠商</div>`;
+        return;
+      }
+      wrap.innerHTML = appState.vendors.map(v => `
+        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-sm text-slate-800">${v.name}</span>
+            <span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-mono text-slate-600">${v.taxId}</span>
+          </div>
+          <div class="text-xs text-slate-500">業務：${v.salesName || '-'} / ${v.salesTel || '-'}</div>
+          <div class="flex gap-2 pt-1">
+            <button onclick='openVendorEditModal("${v.taxId}")' class="flex-1 bg-amber-100 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">編輯</button>
+            <button onclick='deleteAdminVendor("${v.taxId}")' class="flex-1 bg-red-50 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openVendorEditModal(taxId) {
+      const v = taxId ? appState.vendors.find(x => x.taxId === taxId) : null;
+      document.getElementById('modal-vendor-title').textContent = v ? '編輯廠商' : '新增廠商';
+      document.getElementById('mv-taxid').value = v ? v.taxId : '';
+      document.getElementById('mv-taxid').readOnly = Boolean(v);
+      document.getElementById('mv-name').value = v ? v.name : '';
+      document.getElementById('mv-tel').value = v ? v.tel : '';
+      document.getElementById('mv-fax').value = v ? v.fax : '';
+      document.getElementById('mv-addr').value = v ? v.addr : '';
+      document.getElementById('mv-sales-name').value = v ? v.salesName : '';
+      document.getElementById('mv-sales-tel').value = v ? v.salesTel : '';
+      document.getElementById('modal-vendor-edit').classList.remove('hidden');
+    }
+
+    function closeVendorModal() {
+      document.getElementById('modal-vendor-edit').classList.add('hidden');
+    }
+
+    async function saveVendorFromModal() {
+      const vendor = {
+        taxId: document.getElementById('mv-taxid').value.trim(),
+        name: document.getElementById('mv-name').value.trim(),
+        tel: document.getElementById('mv-tel').value.trim(),
+        fax: document.getElementById('mv-fax').value.trim(),
+        addr: document.getElementById('mv-addr').value.trim(),
+        salesName: document.getElementById('mv-sales-name').value.trim(),
+        salesTel: document.getElementById('mv-sales-tel').value.trim()
+      };
+      if (!/^\d{8}$/.test(vendor.taxId) || !vendor.name) {
+        return alert('請填寫正確的 8 碼統編與廠商名稱');
+      }
+      const res = await callApi({ action: 'saveVendor', password: appState.adminPassword, vendor }, '儲存廠商中...');
+      if (!res.ok) return alert(res.error || '儲存失敗');
+      appState.vendors = res.vendors;
+      closeVendorModal();
+      renderAdminVendors();
+    }
+
+    async function deleteAdminVendor(taxId) {
+      if (!confirm(`確定刪除統編 ${taxId} 的廠商資料嗎？`)) return;
+      const res = await callApi({ action: 'deleteVendor', password: appState.adminPassword, taxId }, '刪除廠商中...');
+      if (!res.ok) return alert(res.error || '刪除失敗');
+      appState.vendors = res.vendors;
+      renderAdminVendors();
+    }
+
+    // 系統預設設定
+    function fillSettingsForm() {
+      document.getElementById('set-company-name').value = appState.defaults.companyName || '';
+      document.getElementById('set-handler').value = appState.defaults.defaultHandler || '';
+      document.getElementById('set-company-tel').value = appState.defaults.companyTel || '';
+      document.getElementById('set-company-addr').value = appState.defaults.companyAddr || '';
+    }
+
+    async function saveAdminSettings() {
+      const defaults = {
+        companyName: document.getElementById('set-company-name').value.trim(),
+        defaultHandler: document.getElementById('set-handler').value.trim(),
+        companyTel: document.getElementById('set-company-tel').value.trim(),
+        companyAddr: document.getElementById('set-company-addr').value.trim()
+      };
+      const res = await callApi({ action: 'saveSettings', password: appState.adminPassword, defaults }, '儲存設定中...');
+      if (!res.ok) return alert(res.error || '儲存失敗');
+      appState.defaults = res.defaults;
+      alert('已成功更新國雲預設資訊！');
+    }
+  </script>
+</body>
+</html>
