@@ -429,7 +429,7 @@
         <button class="tab-btn active" id="admTabRecords" onclick="switchAdminTab('records')">紀錄/照片</button>
         <button class="tab-btn" id="admTabSites" onclick="switchAdminTab('sites')">場別/地點</button>
         <button class="tab-btn" id="admTabEmps" onclick="switchAdminTab('emps')">員工帳號</button>
-        <button class="tab-btn hidden" id="admTabAdmins" onclick="switchAdminTab('admins')">管理員帳號</button>
+        <button class="tab-btn hidden" id="admTabAdmins" onclick="switchAdminTab('admins')">管理者帳號</button>
         <button class="tab-btn hidden" id="admTabSet" onclick="switchAdminTab('settings')">設定</button>
       </div>
 
@@ -503,14 +503,14 @@
         </div>
       </div>
 
-      <!-- 管理員帳號（僅主管可見） -->
+      <!-- 管理者帳號（僅主管可見） -->
       <div id="admPaneAdmins" class="hidden">
         <div class="card">
           <div class="view-head" style="margin-bottom:8px;">
             <h3 style="margin:0;">管理 / 主管帳號指派</h3>
-            <button class="btn btn-sm btn-primary" onclick="openAdminEditor()">+ 新增管理員</button>
+            <button class="btn btn-sm btn-primary" onclick="openAdminEditor()">+ 新增管理者</button>
           </div>
-          <p class="muted" style="margin:0 0 10px;">指派為「場別管理員」後，該帳號僅能管理與檢視所勾選場別的地點、員工、紀錄與照片。</p>
+          <p class="muted" style="margin:0 0 10px;">指派為「場別管理者」後，該帳號僅能管理與檢視所勾選場別的地點、員工、紀錄與照片。</p>
           <div id="adminAccountsList"></div>
         </div>
       </div>
@@ -1065,7 +1065,7 @@ function applyRoleUI() {
   var isSuper = isSuperAdmin();
   var p = STATE.adminProfile || {};
   document.getElementById('admRoleBadge').textContent =
-    (p.name || '管理員') + '｜' + (sup ? '主管（全場權限）' : '場別管理員');
+    (p.name || '管理員') + '｜' + (sup ? '主管（全場權限）' : '場別管理者');
   document.getElementById('admTabAdmins').classList.toggle('hidden', !sup);
   document.getElementById('admTabSet').classList.toggle('hidden', !isSuper);
   if (!isSuper) document.getElementById('admPaneSettings').classList.add('hidden');
@@ -1638,7 +1638,7 @@ function deleteEmp(empId) {
     .catch(function(err) { alert(err.message || '刪除失敗'); }).finally(function() { setLoading(false); });
 }
 
-/* 管理員帳號指派 CRUD（僅主管） */
+/* 管理者帳號指派 CRUD（僅主管） */
 function renderAdminAccounts() {
   var box = document.getElementById('adminAccountsList');
   var list = STATE.adminMeta.admins || [];
@@ -1647,7 +1647,7 @@ function renderAdminAccounts() {
   box.innerHTML = list.map(function(a) {
     var roleBadge = a.role === 'supervisor'
       ? '<span class="badge badge-sup">主管</span>'
-      : '<span class="badge badge-adm">場別管理員</span>';
+      : '<span class="badge badge-adm">場別管理者</span>';
     var scopeText = a.role === 'supervisor'
       ? '全部場別'
       : ((a.siteIds || []).map(function(id) { return siteMap[id] || id; }).join('、') || '未指派');
@@ -1667,13 +1667,13 @@ function toggleAdminSitesField() {
 function openAdminEditor(adminId) {
   var a = adminId ? (STATE.adminMeta.admins || []).filter(function(x) { return x.adminId === adminId; })[0] : null;
   var role = a ? a.role : 'site_admin';
-  document.getElementById('editModalTitle').textContent = a ? '編輯管理員帳號' : '新增管理員帳號';
+  document.getElementById('editModalTitle').textContent = a ? '編輯管理者帳號' : '新增管理者帳號';
   document.getElementById('editModalBody').innerHTML =
     '<div class="field"><label>登入帳號</label><input id="edAdmUser" class="input" value="' + esc(a ? a.username : '') + '" /></div>' +
     '<div class="field"><label>顯示姓名</label><input id="edAdmName" class="input" value="' + esc(a ? a.name : '') + '" /></div>' +
     '<div class="field"><label>密碼</label><input id="edAdmPw" class="input" value="' + esc(a ? a.password : '') + '" /></div>' +
     '<div class="field"><label>角色權限</label><select id="edAdmRole" class="input" onchange="toggleAdminSitesField()">' +
-      '<option value="site_admin"' + (role === 'site_admin' ? ' selected' : '') + '>場別管理員（僅管理指派場別）</option>' +
+      '<option value="site_admin"' + (role === 'site_admin' ? ' selected' : '') + '>場別管理者（僅管理指派場別）</option>' +
       '<option value="supervisor"' + (role === 'supervisor' ? ' selected' : '') + '>主管（全部場別與帳號權限）</option>' +
     '</select></div>' +
     '<div class="field' + (role === 'supervisor' ? ' hidden' : '') + '" id="edAdmSitesWrap"><label>負責場別（至少勾選 1 個）</label>' +
@@ -1684,7 +1684,7 @@ function openAdminEditor(adminId) {
 }
 function saveAdminAccount(adminId) {
   var siteIds = Array.prototype.slice.call(document.querySelectorAll('.ed-adm-site:checked')).map(function(el) { return el.value; });
-  setLoading(true, '儲存管理員帳號…');
+  setLoading(true, '儲存管理者帳號…');
   callApi('ciAdminSaveAdmin', {
     adminToken: STATE.adminToken, adminId: adminId,
     username: document.getElementById('edAdmUser').value.trim(),
@@ -1693,14 +1693,14 @@ function saveAdminAccount(adminId) {
     role: document.getElementById('edAdmRole').value,
     siteIds: siteIds,
     active: document.getElementById('edAdmActive').checked
-  }).then(function() { closeEditModal(); showToast('已儲存管理員帳號'); return loadAdminMeta(); })
+  }).then(function() { closeEditModal(); showToast('已儲存管理者帳號'); return loadAdminMeta(); })
     .catch(function(err) { alert(err.message || '儲存失敗'); }).finally(function() { setLoading(false); });
 }
 function deleteAdminAccount(adminId) {
-  if (!confirm('確定刪除此管理員帳號？')) return;
+  if (!confirm('確定刪除此管理者帳號？')) return;
   setLoading(true, '刪除中…');
   callApi('ciAdminDeleteAdmin', { adminToken: STATE.adminToken, adminId: adminId })
-    .then(function() { showToast('已刪除管理員帳號'); return loadAdminMeta(); })
+    .then(function() { showToast('已刪除管理者帳號'); return loadAdminMeta(); })
     .catch(function(err) { alert(err.message || '刪除失敗'); }).finally(function() { setLoading(false); });
 }
 
