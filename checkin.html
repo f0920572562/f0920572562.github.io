@@ -46,6 +46,15 @@
       padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
       cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn-top-refresh {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+      padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-top-refresh:hover { background: rgba(255,255,255,0.26); }
+    .btn-top-refresh:disabled { opacity: 0.55; cursor: not-allowed; }
     .queue-pill {
       background: #f59e0b; color: #111827; font-size: 12px; font-weight: 700;
       padding: 5px 10px; border-radius: 999px; border: 0; cursor: pointer;
@@ -289,9 +298,12 @@
       <button id="btnPortalBack" class="btn-back-portal hidden" onclick="goPortalHome()">← 返回站點首頁</button>
       <div class="topbar-title">巡邏打卡系統</div>
     </div>
-    <button id="queuePill" class="queue-pill" onclick="manualSyncQueue()">
-      <span>待補傳</span><span id="queueCount">0</span>
-    </button>
+    <div class="topbar-right">
+      <button id="btnTopRefresh" type="button" class="btn-top-refresh hidden" onclick="refreshCurrentViewData()">↻ 刷新</button>
+      <button id="queuePill" class="queue-pill" onclick="manualSyncQueue()">
+        <span>待補傳</span><span id="queueCount">0</span>
+      </button>
+    </div>
   </header>
 
   <main class="wrap">
@@ -758,7 +770,38 @@ function showView(id) {
     document.getElementById(vid).classList.toggle('hidden', vid !== id);
   });
   document.body.classList.toggle('admin-wide', id === 'viewAdmin');
+  var refBtn = document.getElementById('btnTopRefresh');
+  if (refBtn) refBtn.classList.toggle('hidden', id === 'viewLogin' || id === 'viewPreview');
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function refreshCurrentViewData() {
+  var isAdminView = !document.getElementById('viewAdmin').classList.contains('hidden');
+  if (isAdminView && STATE.adminToken) {
+    var btn = document.getElementById('btnTopRefresh');
+    if (btn) btn.disabled = true;
+    setLoading(true, '正在刷新最新資料…');
+    var onRecordsTab = !document.getElementById('admPaneRecords').classList.contains('hidden');
+    loadAdminMeta()
+      .then(function() {
+        if (onRecordsTab) {
+          loadAdminRecords();
+        } else {
+          setLoading(false);
+          showToast('已刷新最新資料');
+        }
+      })
+      .catch(function(err) {
+        setLoading(false);
+        alert((err && err.message) || '刷新失敗，若登入逾時請重新登入');
+      })
+      .finally(function() {
+        if (btn) btn.disabled = false;
+      });
+    return;
+  }
+  if (STATE.empCreds) {
+    refreshEmpData();
+  }
 }
 function setLoading(show, text) {
   document.getElementById('loadingText').textContent = text || '處理中…';
@@ -827,7 +870,11 @@ function refreshEmpData() {
     .then(function(res) {
       STATE.today = res.today; STATE.sites = res.sites || [];
       STATE.locations = res.locations || []; STATE.todayStatus = res.todayStatus || {};
-      renderSitesList(); showToast('已更新最新資料');
+      renderSitesList();
+      if (STATE.currentSite && !document.getElementById('viewLocations').classList.contains('hidden')) {
+        renderLocationsList();
+      }
+      showToast('已更新最新資料');
     })
     .catch(function(err) { alert(err.message || '更新失敗'); })
     .finally(function() { setLoading(false); });
@@ -1136,9 +1183,14 @@ function populateAdminSelects() {
   var siteListOpts = STATE.adminMeta.sites.map(function(s) {
     return '<option value="' + esc(s.siteId) + '">' + esc(s.siteName) + (s.active ? '' : ' (停用)') + '</option>';
   }).join('');
+  var prevFltSite = fltSite.value;
+  var prevFltEmp = document.getElementById('fltEmp').value;
   var prevLocFlt = locFlt.value;
   fltSite.innerHTML = (sup ? '<option value="">全部場別</option>' : '<option value="">我負責的全部場別</option>') + siteListOpts;
   locFlt.innerHTML = '<option value="">請選擇場別（或點選上方場別卡片）</option>' + siteListOpts;
+  if (prevFltSite && STATE.adminMeta.sites.some(function(s) { return s.siteId === prevFltSite; })) {
+    fltSite.value = prevFltSite;
+  }
   if (prevLocFlt && STATE.adminMeta.sites.some(function(s) { return s.siteId === prevLocFlt; })) {
     locFlt.value = prevLocFlt;
   }
@@ -1147,6 +1199,9 @@ function populateAdminSelects() {
     STATE.adminMeta.employees.map(function(e) {
       return '<option value="' + esc(e.empId) + '">' + esc(e.empCode + ' ' + e.name) + '</option>';
     }).join('');
+  if (prevFltEmp && STATE.adminMeta.employees.some(function(e) { return e.empId === prevFltEmp; })) {
+    document.getElementById('fltEmp').value = prevFltEmp;
+  }
 
   if (!document.getElementById('fltFrom').value) document.getElementById('fltFrom').value = STATE.adminMeta.today || formatNowTaiwan().substring(0, 10);
   if (!document.getElementById('fltTo').value) document.getElementById('fltTo').value = STATE.adminMeta.today || formatNowTaiwan().substring(0, 10);
