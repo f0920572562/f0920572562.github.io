@@ -659,7 +659,7 @@ function fetchViewData(view) {
     if ((view === "dutylog" || view === "checkin") && IS_GITHUB_PAGES_MODE) {
       const file = view === "dutylog" ? "dutylog.html" : "checkin.html";
       const fallbackMethod = view === "dutylog" ? "getDutyLogHtml" : "getCheckinHtml";
-      fetch(file, { cache: "no-cache" })
+      fetch(file + "?t=" + Date.now(), { cache: "no-store" })
         .then(res => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
         .then(html => { dataCache[view] = { loaded: true, html: String(html || "") }; resolve(dataCache[view]); })
         .catch(() => {
