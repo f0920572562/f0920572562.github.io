@@ -1209,11 +1209,11 @@
           <input id="f_leader" type="text" class="input" placeholder="組長姓名">
         </div>
         <div class="form-group">
-          <label class="lbl" for="f_author">填表人 <span class="req-star">*</span> <span style="font-size:11px;color:#64748b;font-weight:500;">🔒 自動帶入</span></label>
-          <input id="f_author" type="text" class="input input-locked" placeholder="登入後自動帶入" readonly tabindex="-1">
+          <label class="lbl" for="f_author">填表人 <span class="req-star">*</span> <span id="f_author_badge" style="font-size:11px;color:#64748b;font-weight:500;">🔒 自動帶入</span></label>
+          <input id="f_author" type="text" class="input input-locked" placeholder="登入後自動帶入" readonly tabindex="-1" oninput="clearFieldInvalid('f_author')">
         </div>
         <div class="form-group admin-only-flex">
-          <label class="lbl" for="f_operator">操作人員（管理｜寫入修改歷程） <span style="font-size:11px;color:#64748b;font-weight:500;">🔒 自動帶入</span></label>
+          <label class="lbl" for="f_operator">操作人員（管理｜寫入修改歷程） <span id="f_operator_badge" style="font-size:11px;color:#64748b;font-weight:500;">🔒 自動帶入</span></label>
           <input id="f_operator" type="text" class="input input-locked" placeholder="登入後自動帶入" readonly tabindex="-1">
         </div>
         <div class="form-group full admin-only-flex">
@@ -1765,11 +1765,12 @@ function dutyVerifyTotpLogin() {
       const logoutBtn = document.getElementById('btnDutyLogout');
       if (logoutBtn) logoutBtn.style.display = '';
 
-      // 自動帶入填表人與操作人員（鎖定唯讀）
+      // 自動帶入填表人與操作人員（依角色與編輯模式鎖定／解鎖）
       const authorEl = document.getElementById('f_author');
       if (authorEl) authorEl.value = state.authEmpName;
       const opEl = document.getElementById('f_operator');
       if (opEl) opEl.value = state.authEmpName;
+      updateAuthorOperatorLock();
 
       // 主管(1)與幹部(2)自動開啟管理權限
       if (isMgr) {
@@ -3319,6 +3320,30 @@ function buildWorkSummaryText(data) {
   return lines.join('\n');
 }
 
+function updateAuthorOperatorLock() {
+  const canEditMeta = (state.authRoleLevel === 1 || state.authRoleLevel === 2) && !!state.editingIndex;
+  const authorEl = document.getElementById('f_author');
+  const opEl = document.getElementById('f_operator');
+  const authorBadge = document.getElementById('f_author_badge');
+  const opBadge = document.getElementById('f_operator_badge');
+  [authorEl, opEl].forEach(el => {
+    if (!el) return;
+    if (canEditMeta) {
+      el.removeAttribute('readonly');
+      el.removeAttribute('tabindex');
+      el.classList.remove('input-locked');
+    } else {
+      el.setAttribute('readonly', 'readonly');
+      el.setAttribute('tabindex', '-1');
+      el.classList.add('input-locked');
+    }
+  });
+  const badgeText = canEditMeta ? '✏️ 管理編輯可修改' : '🔒 自動帶入';
+  const badgeColor = canEditMeta ? '#0369a1' : '#64748b';
+  if (authorBadge) { authorBadge.textContent = badgeText; authorBadge.style.color = badgeColor; }
+  if (opBadge) { opBadge.textContent = badgeText; opBadge.style.color = badgeColor; }
+}
+
 function updateCancelEditBtn() {
   const btn = document.getElementById('btnCancelEdit');
   if (!btn) return;
@@ -3343,6 +3368,7 @@ function startEditRecord(recordIndex) {
   document.getElementById('editBannerSub').textContent = `最後更新：${formatDateTime24(rec.updatedAt) || '—'} ／ ${rec.updatedBy || '—'}（已自動展開所有已填項次）`;
   document.getElementById('btnSubmitForm').textContent = `儲存修改（升級為 v${(rec.version||1)+1}）`;
   updateCancelEditBtn();
+  updateAuthorOperatorLock();
   setEquipExpanded(false);
   switchTab('form');
 }
@@ -3353,6 +3379,7 @@ function cancelEditMode() {
   document.getElementById('editBanner').style.display = 'none';
   document.getElementById('btnSubmitForm').textContent = '確定送出';
   updateCancelEditBtn();
+  updateAuthorOperatorLock();
   clearForm();
   showToast('已取消編輯，切換回新增模式', 'ok');
 }
@@ -3636,7 +3663,7 @@ function submitForm(force = false) {
           showFormStatus('danger', formatGasErrorHint(err && err.message ? err.message : err));
           showToast('雲端寫入失敗', 'err');
         })
-        .apiUpdateRecord({ recordIndex: targetIdx, expectedVersion: expectedV, force, operator: state.authEmpName || operator, summary: note, data, requestId: reqId, adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
+        .apiUpdateRecord({ recordIndex: targetIdx, expectedVersion: expectedV, force, operator: ((state.authRoleLevel === 1 || state.authRoleLevel === 2) ? (document.getElementById('f_operator').value.trim() || state.authEmpName || operator) : (state.authEmpName || operator)), summary: note, data, requestId: reqId, adminToken: state.adminToken || '', sessionToken: state.sessionToken || '' });
     } catch (callErr) {
       resetSubmitBtn();
       showFormStatus('danger', formatGasErrorHint('呼叫失敗：' + callErr.message));
@@ -3691,6 +3718,7 @@ function finishSubmitSuccess(rec, isEdit, rev) {
   state.editingVersion = null;
   document.getElementById('editBanner').style.display = 'none';
   updateCancelEditBtn();
+  updateAuthorOperatorLock();
   resetSubmitBtn('確定送出');
   refreshUnitSelectors();
   refreshSingleDropdown(true);
