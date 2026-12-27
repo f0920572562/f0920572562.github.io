@@ -255,7 +255,7 @@
       </div>
 
       <!-- 客戶資訊（國雲固定唯讀，僅後台可改） -->
-      <div class="bg-slate-50 rounded-2xl shadow-sm p-4 border border-slate-200 space-y-2">
+      <div id="card-customer-info" class="bg-slate-50 rounded-2xl shadow-sm p-4 border border-slate-200 space-y-2">
         <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
           <h2 class="text-sm font-bold text-slate-700">客戶資訊（國雲）</h2>
           <span class="text-[11px] text-slate-400">鎖定唯讀</span>
@@ -481,6 +481,22 @@
     </div>
   </div>
 
+  <!-- 查無廠商資料確認 Modal -->
+  <div id="modal-new-vendor-confirm" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-xs overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+        <h3 class="text-base font-bold" style="color:#1e3a5f;">查無廠商資料</h3>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="new-vendor-confirm-msg" class="text-sm text-slate-600 leading-relaxed m-0">查無此統一編號的廠商資料，是否要新增為新廠商？</p>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="cancelNewVendorConfirm()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">取消返回</button>
+          <button type="button" onclick="proceedNewVendorEntry()" style="background:#1e3a5f;" class="flex-1 hover:opacity-95 text-white font-bold py-2.5 rounded-xl text-sm shadow">確定新增</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 管理員密碼輸入 Modal -->
   <div id="modal-admin-login" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl w-full max-w-xs p-5 space-y-4 shadow-xl">
@@ -592,6 +608,7 @@
 
     function setNewVendorMode(isNew) {
       appState.isNewVendorMode = Boolean(isNew);
+      document.getElementById('card-customer-info').classList.toggle('hidden', appState.isNewVendorMode);
       document.getElementById('card-quote-items').classList.toggle('hidden', appState.isNewVendorMode);
       document.getElementById('quote-form-actions').classList.toggle('hidden', appState.isNewVendorMode);
       document.getElementById('new-vendor-actions').classList.toggle('hidden', !appState.isNewVendorMode);
@@ -599,6 +616,51 @@
         document.getElementById('preview-stage').classList.add('hidden');
         document.getElementById('preview-bottom-actions').classList.add('hidden');
       }
+    }
+
+    let pendingNewVendorTaxId = '';
+
+    function cancelNewVendorConfirm() {
+      pendingNewVendorTaxId = '';
+      document.getElementById('modal-new-vendor-confirm').classList.add('hidden');
+      const inp = document.getElementById('entry-taxid');
+      if (inp) inp.focus();
+    }
+
+    function proceedNewVendorEntry() {
+      const taxId = pendingNewVendorTaxId;
+      pendingNewVendorTaxId = '';
+      document.getElementById('modal-new-vendor-confirm').classList.add('hidden');
+      if (!taxId) return;
+
+      appState.editingQuoteId = null;
+      document.getElementById('btn-submit-quote').textContent = '確認送出並存檔';
+      document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
+      document.getElementById('f-vendor-taxid').value = taxId;
+      document.getElementById('f-date-no').value = getTodayDateNo();
+
+      setNewVendorMode(true);
+      document.getElementById('form-mode-badge').textContent = '新廠商建檔';
+      document.getElementById('form-vendor-status').textContent = '查無此統編，請先確認送出儲存廠商資料';
+      document.getElementById('f-vendor-name').value = '';
+      document.getElementById('f-vendor-tel').value = '';
+      document.getElementById('f-vendor-fax').value = '';
+      document.getElementById('f-vendor-addr').value = '';
+      document.getElementById('f-sales-name').value = '';
+      document.getElementById('f-sales-tel').value = '';
+
+      document.getElementById('disp-company-name').textContent = appState.defaults.companyName;
+      document.getElementById('disp-handler').textContent = appState.defaults.defaultHandler;
+      document.getElementById('disp-company-tel').textContent = appState.defaults.companyTel;
+      document.getElementById('disp-company-addr').textContent = appState.defaults.companyAddr;
+      document.getElementById('f-site').value = '';
+      document.getElementById('f-note').value = '';
+
+      document.getElementById('items-container').innerHTML = '';
+      addItemRow();
+      recalcTotals();
+      switchView('view-form');
+      setTimeout(() => document.getElementById('f-vendor-name').focus(), 60);
     }
 
     async function registerNewVendor() {
@@ -641,6 +703,14 @@
       }
       if (res.defaults) appState.defaults = res.defaults;
 
+      if (!res.vendor) {
+        pendingNewVendorTaxId = taxId;
+        document.getElementById('new-vendor-confirm-msg').textContent =
+          `查無統一編號「${taxId}」的廠商資料，是否要新增為新廠商？`;
+        document.getElementById('modal-new-vendor-confirm').classList.remove('hidden');
+        return;
+      }
+
       appState.editingQuoteId = null;
       document.getElementById('btn-submit-quote').textContent = '確認送出並存檔';
       document.getElementById('admin-handler-edit-wrap').classList.add('hidden');
@@ -648,27 +718,15 @@
       document.getElementById('f-vendor-taxid').value = taxId;
       document.getElementById('f-date-no').value = getTodayDateNo();
 
-      if (res.vendor) {
-        setNewVendorMode(false);
-        document.getElementById('form-mode-badge').textContent = '新增報價單';
-        document.getElementById('form-vendor-status').textContent = '已自動帶入建檔廠商';
-        document.getElementById('f-vendor-name').value = res.vendor.name;
-        document.getElementById('f-vendor-tel').value = res.vendor.tel;
-        document.getElementById('f-vendor-fax').value = res.vendor.fax;
-        document.getElementById('f-vendor-addr').value = res.vendor.addr;
-        document.getElementById('f-sales-name').value = res.vendor.salesName;
-        document.getElementById('f-sales-tel').value = res.vendor.salesTel;
-      } else {
-        setNewVendorMode(true);
-        document.getElementById('form-mode-badge').textContent = '新廠商建檔';
-        document.getElementById('form-vendor-status').textContent = '查無此統編，請先確認送出儲存廠商資料';
-        document.getElementById('f-vendor-name').value = '';
-        document.getElementById('f-vendor-tel').value = '';
-        document.getElementById('f-vendor-fax').value = '';
-        document.getElementById('f-vendor-addr').value = '';
-        document.getElementById('f-sales-name').value = '';
-        document.getElementById('f-sales-tel').value = '';
-      }
+      setNewVendorMode(false);
+      document.getElementById('form-mode-badge').textContent = '新增報價單';
+      document.getElementById('form-vendor-status').textContent = '已自動帶入建檔廠商';
+      document.getElementById('f-vendor-name').value = res.vendor.name;
+      document.getElementById('f-vendor-tel').value = res.vendor.tel;
+      document.getElementById('f-vendor-fax').value = res.vendor.fax;
+      document.getElementById('f-vendor-addr').value = res.vendor.addr;
+      document.getElementById('f-sales-name').value = res.vendor.salesName;
+      document.getElementById('f-sales-tel').value = res.vendor.salesTel;
 
       document.getElementById('disp-company-name').textContent = appState.defaults.companyName;
       document.getElementById('disp-handler').textContent = appState.defaults.defaultHandler;
