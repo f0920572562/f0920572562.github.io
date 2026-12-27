@@ -2882,7 +2882,8 @@ function renderMergeSheet() {
     const sh = (src.data['班別'] || '未填').trim();
     const st = formatTime24(src.data['起始時']).text;
     const tag = (shiftCountsInSources[sh] > 1 && st) ? `${sh} ${st}` : sh;
-    notes.push(`[${tag}] ${txt}`);
+    const alignedTxt = txt.split(/\r?\n/).map(line => line.trim()).filter(Boolean).join('\n');
+    notes.push(`[${tag}]\n${alignedTxt}`);
   });
   merged['交待或建議事項'] = notes.join('\n');
 
