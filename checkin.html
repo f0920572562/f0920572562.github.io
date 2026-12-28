@@ -416,7 +416,7 @@
         <div class="preview-box hidden"><img id="previewImg" alt="打卡照片預覽" /></div>
         <p class="muted" id="previewMeta" style="margin:0 0 12px;"></p>
         <div class="grid-2">
-          <button class="btn btn-ghost" id="btnAddMorePhoto" onclick="addMorePhoto()">+ 繼續拍照</button>
+          <button class="btn btn-ghost" id="btnCancelPreview" onclick="cancelPreview()">取消返回</button>
           <button class="btn btn-success" id="btnConfirmUpload" onclick="confirmUploadPhoto()">確定傳送</button>
         </div>
       </div>
@@ -952,7 +952,7 @@ function renderLocationsList() {
     return '<div class="list-item"><div class="list-main">' +
       '<div class="list-title">' + esc(l.locName) + ' ' + badgeHtml + '</div>' +
       '<div class="list-sub">' + esc(subText) + '</div></div>' +
-      '<button class="btn btn-sm ' + (done || pending ? 'btn-outline' : 'btn-primary') + '" onclick="' + (done || pending ? 'openLocationPhotos' : 'startCamera') + '(\'' + esc(l.locId) + '\')">' + btnLabel + '</button></div>';
+      '<button class="btn btn-sm ' + (done || pending ? 'btn-outline' : 'btn-primary') + '" onclick="openLocationPhotos(\'' + esc(l.locId) + '\')">' + btnLabel + '</button></div>';
   }).join('');
 }
 
@@ -1076,16 +1076,6 @@ function renderCapturedPhotos() {
   document.getElementById('previewMeta').textContent = list.length
     ? ('點選照片可重拍該張　|　浮水印時間：' + firstAt + '　|　共 ' + list.length + ' 張，約 ' + Math.round(totalBytes / 1024) + ' KB')
     : '尚無本機照片，請點選上方格子拍照。';
-  var addBtn = document.getElementById('btnAddMorePhoto');
-  if (addBtn) {
-    if (list.length >= MAX_CHECKIN_PHOTOS) {
-      addBtn.disabled = true;
-      addBtn.textContent = '已達上限 (' + MAX_CHECKIN_PHOTOS + ' 張)';
-    } else {
-      addBtn.disabled = false;
-      addBtn.textContent = '+ 繼續拍照 (' + list.length + '/' + MAX_CHECKIN_PHOTOS + ')';
-    }
-  }
   var confirmBtn = document.getElementById('btnConfirmUpload');
   if (confirmBtn) confirmBtn.disabled = !list.length;
 }
