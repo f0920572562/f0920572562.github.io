@@ -1128,17 +1128,20 @@ function loadPreviewRefPhoto(fileId) {
           '<span style="position:absolute;left:6px;top:6px;background:rgba(14,165,233,.9);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">參考位置</span>';
       }
     })
-    .catch(function() {
+    .catch(function(err) {
       var slot = document.getElementById('previewRefSlot');
-      if (slot) slot.innerHTML = '<span style="color:#e2e8f0;font-size:12px;">參考照載入失敗</span>';
+      if (slot) {
+        var msg = (err && err.message) ? String(err.message) : '載入失敗';
+        slot.innerHTML = '<div style="color:#e2e8f0;font-size:11px;padding:8px;text-align:center;">參考照載入失敗<br><span style="color:#94a3b8;">' + esc(msg.slice(0, 40)) + '</span></div>';
+      }
     });
 }
-function showRefPhotoModal(fileId) {
+function showRefPhotoModal(fileId, locName) {
   if (!fileId) return;
   STATE.modalPhoto = null;
   var delBtn = document.getElementById('btnModalDeletePhoto');
   if (delBtn) delBtn.classList.add('hidden');
-  var title = (STATE.currentLoc ? STATE.currentLoc.locName : '') + ' - 參考位置照片';
+  var title = (locName || (STATE.currentLoc ? STATE.currentLoc.locName : '')) + ' - 參考位置照片';
   if (STATE.refPhotoCache && STATE.refPhotoCache[fileId]) {
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalImg').src = STATE.refPhotoCache[fileId];
@@ -1744,11 +1747,33 @@ function openLocEditor(locId) {
       '<div class="field"><label>打卡地點名稱</label><input id="edLocName" class="input" value="' + esc(l.locName) + '" /></div>' +
       '<div class="field"><label>排序數字</label><input id="edLocSort" type="number" class="input" value="' + l.sort + '" /></div>' +
       '<div class="field"><label>參考照片（顯示於前端右下角第 4 格）</label>' +
+        (l.refPhotoFileId
+          ? '<div id="edLocRefPreview" onclick="showRefPhotoModal(\'' + esc(l.refPhotoFileId) + '\', \'' + esc(l.locName) + '\')" style="margin-bottom:8px;width:96px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;background:#0f172a;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#e2e8f0;font-size:11px;text-align:center;">載入預覽…</div>'
+          : '') +
         '<input id="edLocRefPhoto" type="file" accept="image/*" class="input" />' +
         (l.refPhotoFileId ? '<label style="margin-top:6px;display:block;font-weight:normal;font-size:12px;"><input id="edLocClearRef" type="checkbox" /> 清除目前參考照片</label>' : '') +
       '</div>' +
       '<div class="field"><label><input id="edLocActive" type="checkbox" ' + (l.active ? 'checked' : '') + ' /> 啟用</label></div>' +
       '<button class="btn btn-primary btn-block" onclick="saveLoc(\'' + esc(locId) + '\')">儲存</button>';
+    if (l.refPhotoFileId) {
+      var rfid = l.refPhotoFileId;
+      if (STATE.refPhotoCache && STATE.refPhotoCache[rfid]) {
+        var box = document.getElementById('edLocRefPreview');
+        if (box) box.innerHTML = '<img src="' + STATE.refPhotoCache[rfid] + '" alt="參考照片" style="width:100%;height:100%;object-fit:cover;display:block;" />';
+      } else {
+        callApi('ciGetRefPhotoDataUrl', { fileId: rfid })
+          .then(function(res) {
+            if (!STATE.refPhotoCache) STATE.refPhotoCache = {};
+            STATE.refPhotoCache[rfid] = res.dataUrl;
+            var box = document.getElementById('edLocRefPreview');
+            if (box) box.innerHTML = '<img src="' + res.dataUrl + '" alt="參考照片" style="width:100%;height:100%;object-fit:cover;display:block;" />';
+          })
+          .catch(function(err) {
+            var box = document.getElementById('edLocRefPreview');
+            if (box) box.textContent = (err && err.message) ? err.message.slice(0, 18) : '載入失敗';
+          });
+      }
+    }
   } else {
     _batchLocCount = (!isMobileDevice() && window.innerWidth >= 700) ? 10 : 5;
     if (_batchLocCount === 10) modalEl.classList.add('modal-wide');
