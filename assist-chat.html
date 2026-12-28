@@ -523,9 +523,14 @@
           '<div class="closed-pill">✅ 此通話案件已標記為【已結案】。</div>'
         ];
       } else {
+        let lastClosedIdx = -1;
+        for (let i = 0; i < myMsgs.length; i++) {
+          if (String(myMsgs[i].text).includes('已結案')) lastClosedIdx = i;
+        }
+        const activeMyMsgs = lastClosedIdx !== -1 ? myMsgs.slice(lastClosedIdx + 1) : myMsgs;
         items = [
           '<div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>',
-          ...myMsgs.map(m => {
+          ...activeMyMsgs.map(m => {
             if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
             if (String(m.text).includes('遠端開啟柵欄')) return `<div class="gate-card">🔓 ${esc(m.text)}</div>`;
             const who = m.sender === 'admin' ? '管理室' : '您';
@@ -610,7 +615,7 @@
     async function poll() {
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
-      const targets = site === ALL_SITES ? SITES : [site];
+      const targets = site === ALL_SITES ? ['未選擇場別', ...SITES] : [site];
       try {
         const settled = await Promise.allSettled(targets.map(async s => {
           const since = lastIdBySite[s] || 0;
@@ -680,7 +685,7 @@
       if (isSending) return;
       const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
       const sess = sessKey ? driverSessions.get(sessKey) : null;
-      const targetSite = sess ? sess.site : (site === ALL_SITES ? SITES[0] : site);
+      const targetSite = sess ? sess.site : (site === ALL_SITES ? '未選擇場別' : site);
       const targetSid = sender === 'admin' ? (sess ? sess.sid : mySid) : mySid;
       const targetLane = sess ? sess.lane : lane;
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
