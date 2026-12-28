@@ -3,52 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>國雲停車無障礙即時溝通系統</title>
+  <title>停車場即時文字溝通系統</title>
   <style>
     :root {
       --bg: #070d19;
-      --shell: #0c1424;
-      --card: #121d33;
-      --card-2: #17243d;
-      --border: #25385c;
-      --text: #f8fafc;
-      --muted: #93a6c7;
+      --shell-dark: #0b1220;
+      --card-dark: #152036;
+      --border-dark: #25344f;
       --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --yellow: #facc15;
+      --gold: #d4b13a;
       --green: #16a34a;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --text-light: #f8fafc;
+      --muted-light: #94a3b8;
+      --text-dark: #0f172a;
+      --muted-dark: #64748b;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: #e2e8f0;
+      color: var(--text-light);
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 10px;
+      padding: 8px;
     }
-    body.alert-flash { box-shadow: inset 0 0 0 8px var(--amber); }
+    body.role-driver { background: var(--bg); }
+    body.alert-flash { box-shadow: inset 0 0 0 8px #f59e0b; }
 
     .app {
       width: 100%;
-      max-width: 540px;
-      background: var(--shell);
-      border: 1px solid var(--border);
+      max-width: 480px;
+      background: var(--shell-dark);
       border-radius: 22px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      min-height: calc(100vh - 20px);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      min-height: calc(100vh - 16px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+      border: 1px solid #1e293b;
     }
 
-    /* 頂部品牌卡 */
+    /* 頂部深色品牌列（雙模式共用） */
     .hero {
       padding: 14px 16px 12px;
-      background: linear-gradient(180deg, #121f38 0%, #0d1628 100%);
-      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #0f172a 0%, #09101f 100%);
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
     }
     .hero-top {
       display: flex;
@@ -56,174 +60,384 @@
       gap: 12px;
     }
     .app-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       background: var(--blue);
       display: grid;
       place-items: center;
-      font-size: 24px;
+      font-size: 22px;
       flex: 0 0 auto;
     }
-    .hero-title { font-size: 18px; font-weight: 800; line-height: 1.25; }
+    .hero-title { font-size: 18px; font-weight: 800; line-height: 1.25; color: #f8fafc; }
     .hero-sub {
       font-size: 12px;
-      color: #86efac;
-      margin-top: 3px;
+      color: #cbd5e1;
+      margin-top: 2px;
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
-    .dot.warn { background: var(--amber); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; flex-shrink: 0; }
+    .dot.warn { background: #f59e0b; }
 
     /* 雙頁籤切換 */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 6px;
       margin-top: 12px;
+      padding: 4px;
+      border-radius: 12px;
+      background: #111c30;
+      border: 1px solid #1e2d48;
     }
     .tab-btn {
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      font-size: 15px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
     }
     .tab-btn.active {
       background: var(--blue);
-      border-color: #3b82f6;
+      color: #fff;
+    }
+    body.role-admin .tab-btn.active {
+      background: #27364f;
       color: #fff;
     }
 
-    /* 精簡場站列 */
+    /* 主體區：駕駛端深色金框 / 管理端淺色清爽 */
+    .body-frame {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--shell-dark);
+    }
+    body.role-driver .body-frame {
+      border: 4px solid var(--gold);
+      border-top: none;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      overflow: hidden;
+    }
+    body.role-admin .body-frame {
+      background: #f8fafc;
+      color: var(--text-dark);
+    }
+
+    /* 場站與狀態列 */
     .meta-bar {
       display: flex;
       gap: 6px;
-      padding: 10px 14px;
-      background: rgba(18, 29, 51, 0.75);
-      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      align-items: center;
       flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    body.role-driver .meta-bar {
+      background: #0d1628;
+      border-bottom: 1px solid #1e293b;
+    }
+    body.role-admin .meta-bar {
+      background: #f1f5f9;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .meta-bar select,
+    .meta-bar input,
+    .meta-bar .mini-btn {
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 8px;
+      padding: 5px 8px;
+    }
+    body.role-driver .meta-bar select,
+    body.role-driver .meta-bar input,
+    body.role-driver .meta-bar .mini-btn {
+      background: #17233b;
+      color: #f8fafc;
+      border: 1px solid #2b3f63;
+    }
+    body.role-admin .meta-bar select,
+    body.role-admin .meta-bar input,
+    body.role-admin .meta-bar .mini-btn {
+      background: #fff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .meta-bar select { flex: 1 1 120px; min-width: 0; }
+    .meta-bar input { width: 62px; text-align: center; }
+    .mini-btn { font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .mini-btn.amber { background: #451a03 !important; border-color: #b45309 !important; color: #fde68a !important; }
+    .mini-btn.on { background: #052e16 !important; border-color: #16a34a !important; color: #86efac !important; }
+    .sid-chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: rgba(37, 99, 235, 0.22);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    /* 管理室：作用中駕駛切換列 */
+    .target-bar {
+      display: none;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      overflow-x: auto;
+      flex-shrink: 0;
       align-items: center;
     }
-    select, input, button {
-      font-family: inherit;
-      color: var(--text);
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
+    body.role-admin .target-bar { display: flex; }
+    .target-label { font-size: 11px; color: #64748b; font-weight: 700; flex-shrink: 0; }
+    .target-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    select, .meta-bar input { padding: 7px 9px; font-size: 13px; }
-    .meta-bar select { flex: 1 1 140px; }
-    .meta-bar input { width: 72px; text-align: center; }
-    .mini-btn { padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .mini-btn.amber { background: #451a03; border-color: #b45309; color: #fde68a; }
-    .mini-btn.on { background: #052e16; border-color: #16a34a; color: #86efac; }
+    .target-chip.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
 
     /* 對話區 */
     .feed {
       flex: 1;
-      padding: 14px;
+      padding: 14px 12px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      min-height: 240px;
     }
-    .msg {
-      max-width: 86%;
-      padding: 11px 14px;
+    .welcome-card {
+      margin: 4px 0 6px;
+      padding: 16px 14px;
       border-radius: 16px;
-      font-size: 16px;
+      background: #131c2e;
+      border: 1px solid #25344f;
+      text-align: center;
+    }
+    .welcome-title { font-size: 16px; font-weight: 800; color: #60a5fa; margin-bottom: 6px; }
+    .welcome-desc { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    body.role-admin .welcome-card { display: none; }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+    }
+    .msg-row.left { align-self: flex-start; align-items: flex-start; }
+    .msg-row.right { align-self: flex-end; align-items: flex-end; }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 15px;
       line-height: 1.45;
       word-break: break-word;
     }
-    .msg.driver { align-self: flex-start; background: var(--blue); border-bottom-left-radius: 4px; }
-    .msg.admin { align-self: flex-end; background: var(--green); border-bottom-right-radius: 4px; }
-    .msg-meta { font-size: 11px; opacity: 0.85; margin-bottom: 3px; }
-    .closed-pill {
-      align-self: center;
-      background: #17253b;
-      border: 1px solid #334155;
-      color: #cbd5e1;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
+    .msg-meta {
+      font-size: 11px;
+      margin-top: 4px;
+      padding: 0 4px;
     }
 
-    /* 快捷鍵區塊 */
-    .quick-wrap {
-      padding: 12px 14px;
-      background: #0d1628;
-      border-top: 1px solid var(--border);
+    /* 駕駛端氣泡（對齊圖 3、4：駕駛右側藍、管理室左側黃） */
+    body.role-driver .msg-row.right .msg {
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 4px;
     }
-    .quick-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
-    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    body.role-driver .msg-row.left .msg {
+      background: var(--yellow);
+      color: #111827;
+      font-weight: 700;
+      border-bottom-left-radius: 4px;
+    }
+    body.role-driver .msg-meta { color: #94a3b8; }
+
+    /* 管理室氣泡（對齊圖 1、2：駕駛左側白、管理室右側藍） */
+    body.role-admin .msg-row.left .msg {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      cursor: pointer;
+    }
+    body.role-admin .msg-row.left.selected .msg {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+    body.role-admin .msg-row.right .msg {
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    body.role-admin .msg-meta { color: #64748b; }
+
+    .closed-pill {
+      align-self: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+    body.role-driver .closed-pill {
+      background: #172338;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+    body.role-admin .closed-pill {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    /* 駕駛端大按鈕（圖 4） */
+    .quick-wrap { padding: 10px 12px; flex-shrink: 0; }
+    body.role-driver .quick-wrap {
+      background: #0b1220;
+      border-top: 1px solid #1e293b;
+    }
+    .quick-label { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    body.role-driver .quick-label { color: #cbd5e1; }
+    body.role-admin .quick-label { color: #475569; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .tile-btn {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 14px 12px;
-      border-radius: 14px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      font-size: 16px;
-      font-weight: 800;
+      gap: 8px;
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: #17233b;
+      border: 1px solid #2a3a58;
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
       text-align: left;
       cursor: pointer;
     }
-    .tile-btn.assist { background: #2b1d0e; border-color: #92400e; color: #fef3c7; }
-    .tile-btn.gate { background: #0b2e1e; border-color: #15803d; color: #dcfce7; }
-    .tile-icon { font-size: 22px; flex: 0 0 auto; }
+    .tile-btn.assist { background: #2d2111; border-color: #92400e; color: #fde68a; }
+    .tile-icon { font-size: 20px; flex: 0 0 auto; }
     .leave-btn {
       width: 100%;
-      margin-top: 10px;
-      padding: 13px;
-      border-radius: 14px;
+      margin-top: 8px;
+      padding: 11px;
+      border-radius: 12px;
       background: #0c2b24;
       border: 1px solid #14b8a6;
       color: #99f6e4;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       cursor: pointer;
     }
 
-    /* 輸入列 */
+    /* 管理室精簡回覆模板（圖 1、2） */
+    body.role-admin .admin-quick {
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      padding: 10px 12px 6px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .reply-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reply-pill.primary {
+      border-color: #93c5fd;
+      color: var(--blue);
+      background: #eff6ff;
+    }
+
+    /* 底部輸入列（修正手機右側按鈕被裁切） */
     .composer {
       display: flex;
       gap: 8px;
-      padding: 12px 14px 14px;
-      background: var(--shell);
-      border-top: 1px solid var(--border);
+      padding: 10px 12px 12px;
       align-items: center;
+      flex-shrink: 0;
     }
-    .composer input { flex: 1; padding: 13px 14px; font-size: 15px; border-radius: 14px; }
+    body.role-driver .composer {
+      background: #0b1220;
+      border-top: 1px solid #1e293b;
+    }
+    body.role-admin .composer {
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    .composer input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 11px 12px;
+      font-size: 14px;
+      border-radius: 12px;
+      font-family: inherit;
+    }
+    body.role-driver .composer input {
+      background: #141e33;
+      border: 1px solid #2a3a58;
+      color: #f8fafc;
+    }
+    body.role-admin .composer input {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
     .icon-btn {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      font-size: 20px;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      font-size: 18px;
       cursor: pointer;
-      flex: 0 0 auto;
+      flex: 0 0 42px;
+      border: 1px solid #2a3a58;
+      background: #17233b;
+      color: #fff;
     }
-    .icon-btn.listening { background: var(--red); border-color: #fca5a5; }
+    body.role-admin .icon-btn {
+      background: #fff;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+    .icon-btn.listening { background: #ef4444 !important; border-color: #fca5a5 !important; color: #fff !important; }
     .send-btn {
-      padding: 0 18px;
-      height: 48px;
-      border-radius: 14px;
+      padding: 0 14px;
+      height: 42px;
+      border-radius: 12px;
       background: var(--blue);
-      border-color: #3b82f6;
-      font-size: 15px;
+      border: none;
+      color: #fff;
+      font-size: 14px;
       font-weight: 800;
       cursor: pointer;
       flex: 0 0 auto;
+      white-space: nowrap;
     }
-    .send-btn.admin { background: var(--green); border-color: #22c55e; }
+    .send-btn:active { background: var(--blue-hover); }
 
     /* QR Modal */
     .modal {
@@ -239,17 +453,18 @@
     .modal.open { display: flex; }
     .modal-card {
       width: 100%;
-      max-width: 380px;
-      background: var(--card);
-      border: 1px solid var(--border);
+      max-width: 360px;
+      background: #121d33;
+      border: 1px solid #25385c;
       border-radius: 18px;
       padding: 20px;
       text-align: center;
+      color: #f8fafc;
     }
     .modal-card img { display: block; margin: 12px auto; background: #fff; padding: 8px; border-radius: 12px; }
   </style>
 </head>
-<body>
+<body class="role-driver">
   <div class="app">
     <div class="hero">
       <div class="hero-top">
@@ -268,40 +483,48 @@
       </div>
     </div>
 
-    <div class="meta-bar">
-      <select id="siteSelect" aria-label="場站"></select>
-      <input id="laneInput" value="出口1" aria-label="車道" />
-      <button id="soundBtn" class="mini-btn amber" onclick="enableAlert()">🔔 音效</button>
-      <button class="mini-btn" onclick="openQr()">QR</button>
-    </div>
-
-    <div id="feed" class="feed"></div>
-
-    <div id="driverQuick" class="quick-wrap">
-      <div class="quick-label">⚡ 點擊一鍵發送（不用打字）</div>
-      <div class="quick-grid">
-        <button class="tile-btn" onclick="sendMsg('driver', '柵欄沒開，請協助遠端開閘')"><span class="tile-icon">🚧</span><span>柵欄沒開</span></button>
-        <button class="tile-btn" onclick="sendMsg('driver', '繳費機異常，無法完成扣款')"><span class="tile-icon">💳</span><span>繳費機異常</span></button>
-        <button class="tile-btn" onclick="sendMsg('driver', '遺失票卡，請協助處理')"><span class="tile-icon">🎫</span><span>遺失票卡</span></button>
-        <button class="tile-btn assist" onclick="sendMsg('driver', '需要人員到場協助')"><span class="tile-icon">🙋</span><span>需要人員協助</span></button>
+    <div class="body-frame">
+      <div class="meta-bar">
+        <select id="siteSelect" aria-label="場站"></select>
+        <input id="laneInput" value="出口1" aria-label="車道" />
+        <span id="mySidBadge" class="sid-chip"></span>
+        <button id="soundBtn" class="mini-btn amber" onclick="enableAlert()">🔔 音效</button>
+        <button class="mini-btn" onclick="openQr()">QR</button>
       </div>
-      <button class="leave-btn" onclick="sendMsg('driver', '✅ 我已離場，感謝協助')">✅ 我已離場</button>
-    </div>
 
-    <div id="adminQuick" class="quick-wrap" style="display:none;">
-      <div class="quick-label">⚡ 管理室快捷回覆</div>
-      <div class="quick-grid">
-        <button class="tile-btn gate" onclick="sendMsg('admin', '已遠端開閘，請緩慢通行')"><span class="tile-icon">🔓</span><span>已遠端開閘</span></button>
-        <button class="tile-btn" onclick="sendMsg('admin', '已派員前往現場協助，請稍候')"><span class="tile-icon">🚶</span><span>已派員前往</span></button>
-        <button class="tile-btn" onclick="sendMsg('admin', '請退後至黃線後重新辨識')"><span class="tile-icon">↩️</span><span>請退後重刷</span></button>
-        <button class="tile-btn assist" onclick="sendMsg('admin', '此通話案件已標記為【已結案】。')"><span class="tile-icon">✔️</span><span>標記已結案</span></button>
+      <div id="targetBar" class="target-bar">
+        <span class="target-label">回覆對象：</span>
+        <div id="targetChips" style="display:flex;gap:6px;"></div>
       </div>
-    </div>
 
-    <div class="composer">
-      <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
-      <input id="msgInput" placeholder="輸入文字訊息..." onkeydown="if(event.key==='Enter') sendInput()" />
-      <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
+      <div id="feed" class="feed"></div>
+
+      <div id="driverQuick" class="quick-wrap">
+        <div class="quick-label">⚡ 點擊一鍵發送（不用打字）</div>
+        <div class="quick-grid">
+          <button class="tile-btn" onclick="sendMsg('driver', '柵欄沒開，請協助遠端開閘')"><span class="tile-icon">🚧</span><span>柵欄沒開</span></button>
+          <button class="tile-btn" onclick="sendMsg('driver', '繳費機異常，無法完成扣款')"><span class="tile-icon">💳</span><span>繳費機異常</span></button>
+          <button class="tile-btn" onclick="sendMsg('driver', '遺失票卡，請協助處理')"><span class="tile-icon">🎫</span><span>遺失票卡</span></button>
+          <button class="tile-btn assist" onclick="sendMsg('driver', '需要人員到場協助')"><span class="tile-icon">🙋</span><span>需要人員協助</span></button>
+        </div>
+        <button class="leave-btn" onclick="sendMsg('driver', '✅ 我已離場，感謝協助')">✅ 我已離場</button>
+      </div>
+
+      <div id="adminQuick" class="quick-wrap admin-quick" style="display:none;">
+        <div class="quick-label">💬 快速回覆模板</div>
+        <div class="pill-row">
+          <button class="reply-pill primary" onclick="sendMsg('admin', '已開閘，請慢行')">已開閘，請慢行</button>
+          <button class="reply-pill" onclick="sendMsg('admin', '人員正前往協助')">人員正前往協助</button>
+          <button class="reply-pill" onclick="sendMsg('admin', '請提供車牌號碼')">請提供車牌號碼</button>
+          <button class="reply-pill" onclick="sendMsg('admin', '此通話案件已標記為【已結案】。')">標記已結案</button>
+        </div>
+      </div>
+
+      <div class="composer">
+        <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
+        <input id="msgInput" placeholder="輸入文字訊息..." onkeydown="if(event.key==='Enter') sendInput()" />
+        <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
+      </div>
     </div>
   </div>
 
@@ -326,11 +549,38 @@
     let isInitial = true;
     let audioCtx = null;
     let rec = null;
+    let selectedSid = '';
+    const allMsgs = [];
     const seen = new Set();
+    const driverSessions = new Map(); // sid -> { sid, lane, lastTime }
+
+    // 每位駕駛獨立識別碼（同場別互看不到彼此對話，僅管理室看得到全部）
+    function getOrCreateSid() {
+      const fromUrl = (qs.get('sid') || '').trim();
+      if (fromUrl) return fromUrl;
+      try {
+        let s = localStorage.getItem('assist_chat_sid');
+        if (!s) {
+          s = 'D-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+          localStorage.setItem('assist_chat_sid', s);
+        }
+        return s;
+      } catch (_) {
+        return 'D-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      }
+    }
+    const mySid = getOrCreateSid();
+
+    function parseLaneMeta(rawLane) {
+      const s = String(rawLane || '');
+      const m = s.match(/^(.*?)\s*\[([A-Za-z0-9_-]+)\]\s*$/);
+      if (m) return { lane: m[1].trim() || '出口1', sid: m[2].trim() };
+      return { lane: s.trim() || '出口1', sid: '' };
+    }
 
     const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const shortTime = t => {
-      const m = String(t || '').match(/(\d{2}:\d{2}:\d{2})/);
+      const m = String(t || '').match(/(\d{2}:\d{2})/);
       return m ? m[1] : '';
     };
 
@@ -340,6 +590,7 @@
       sel.innerHTML = list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
       sel.value = site;
       document.getElementById('laneInput').value = lane;
+      document.getElementById('mySidBadge').textContent = mySid;
 
       sel.onchange = () => { site = sel.value; resetFeed(); };
       document.getElementById('laneInput').onchange = e => { lane = e.target.value.trim() || '出口1'; };
@@ -349,25 +600,100 @@
     function setRole(next) {
       role = next;
       applyRole();
+      renderAll();
     }
 
     function applyRole() {
       const isAdmin = role === 'admin';
+      document.body.classList.toggle('role-admin', isAdmin);
+      document.body.classList.toggle('role-driver', !isAdmin);
       document.getElementById('tabDriver').classList.toggle('active', !isAdmin);
       document.getElementById('tabAdmin').classList.toggle('active', isAdmin);
       document.getElementById('driverQuick').style.display = isAdmin ? 'none' : 'block';
       document.getElementById('adminQuick').style.display = isAdmin ? 'block' : 'none';
+      document.getElementById('mySidBadge').style.display = isAdmin ? 'none' : 'inline-block';
       const sendBtn = document.getElementById('sendBtn');
-      sendBtn.textContent = isAdmin ? '➤ 回覆' : '➤ 發送';
-      sendBtn.classList.toggle('admin', isAdmin);
+      sendBtn.textContent = isAdmin ? '↩ 回覆' : '➤ 發送';
+      document.getElementById('msgInput').placeholder = isAdmin ? '輸入要回覆給駕駛的文字…' : '輸入文字訊息...';
     }
 
     function resetFeed() {
       lastId = 0;
       isInitial = true;
+      selectedSid = '';
+      allMsgs.length = 0;
       seen.clear();
-      document.getElementById('feed').innerHTML = '';
+      driverSessions.clear();
+      renderAll();
       poll();
+    }
+
+    function renderTargetChips() {
+      const box = document.getElementById('targetChips');
+      if (!box) return;
+      const entries = Array.from(driverSessions.values());
+      if (!entries.length) {
+        box.innerHTML = '<span style="font-size:12px;color:#94a3b8;">目前尚無駕駛呼叫</span>';
+        return;
+      }
+      if (!selectedSid || !driverSessions.has(selectedSid)) {
+        selectedSid = entries[entries.length - 1].sid;
+      }
+      box.innerHTML = entries.map(e => {
+        const active = e.sid === selectedSid ? 'active' : '';
+        return `<button type="button" class="target-chip ${active}" onclick="selectTargetSid('${esc(e.sid)}')">${esc(e.lane)} · ${esc(e.sid)}</button>`;
+      }).join('');
+    }
+
+    function selectTargetSid(sid) {
+      selectedSid = sid;
+      renderTargetChips();
+      renderAll();
+    }
+
+    function renderAll() {
+      const isAdmin = role === 'admin';
+      const feed = document.getElementById('feed');
+      const parts = [];
+      if (!isAdmin) {
+        parts.push(`
+          <div class="welcome-card">
+            <div class="welcome-title">👋 您好！我是管理室文字客服</div>
+            <div class="welcome-desc">請點擊下方<strong>大按鈕</strong>快速通知我們，或直接輸入文字。</div>
+          </div>
+        `);
+      }
+      const visible = allMsgs.filter(m => {
+        if (isAdmin) return true;
+        // 駕駛端僅顯示自己的對話（含相同 sid）
+        return m._sid === mySid;
+      });
+      for (const m of visible) {
+        if (String(m.text).includes('已結案')) {
+          parts.push(`<div class="closed-pill">✅ ${esc(m.text)}</div>`);
+          continue;
+        }
+        const isFromAdmin = m.sender === 'admin';
+        // 駕駛端：自己（駕駛）在右側藍、管理室在左側黃
+        // 管理端：駕駛在左側白、自己（管理室）在右側藍
+        const side = isAdmin
+          ? (isFromAdmin ? 'right' : 'left')
+          : (isFromAdmin ? 'left' : 'right');
+        const label = isAdmin
+          ? (isFromAdmin ? `管理室${m._sid ? ' → ' + m._sid : ''}` : `駕駛端 (${m._lane}${m._sid ? ' · ' + m._sid : ''})`)
+          : (isFromAdmin ? '管理室' : '您');
+        const selCls = (isAdmin && !isFromAdmin && m._sid && m._sid === selectedSid) ? 'selected' : '';
+        const clickAttr = (isAdmin && !isFromAdmin && m._sid) ? `onclick="selectTargetSid('${esc(m._sid)}')"` : '';
+        parts.push(`
+          <div class="msg-row ${side} ${selCls}" ${clickAttr}>
+            <div class="msg">${esc(m.text)}</div>
+            <div class="msg-meta">${esc(label)} · ${shortTime(m.time)}</div>
+          </div>
+        `);
+      }
+      feed.innerHTML = parts.join('');
+      feed.scrollTop = feed.scrollHeight;
+      if (isAdmin) renderTargetChips();
     }
 
     function beep() {
@@ -396,23 +722,6 @@
       btn.classList.add('on');
     }
 
-    function renderMsg(m) {
-      if (seen.has(m.id)) return;
-      seen.add(m.id);
-      const feed = document.getElementById('feed');
-      if (String(m.text).includes('已結案')) {
-        feed.insertAdjacentHTML('beforeend', `<div class="closed-pill">✅ ${esc(m.text)}</div>`);
-      } else {
-        const who = m.sender === 'admin' ? '管理室' : '駕駛';
-        feed.insertAdjacentHTML('beforeend', `
-          <div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}">
-            <div class="msg-meta">${who} · ${shortTime(m.time)} · ${esc(m.lane || '')}</div>
-            <div>${esc(m.text)}</div>
-          </div>`);
-      }
-      feed.scrollTop = feed.scrollHeight;
-    }
-
     async function poll() {
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
@@ -420,13 +729,25 @@
         const r = await fetch(`${GAS_URL}?site=${encodeURIComponent(site)}&sinceId=${lastId}`);
         const data = await r.json();
         if (data.status === 'ok' && Array.isArray(data.messages)) {
+          let added = false;
           let latestDriver = null;
           for (const m of data.messages) {
-            renderMsg(m);
+            if (seen.has(m.id)) continue;
+            seen.add(m.id);
+            const meta = parseLaneMeta(m.lane);
+            m._lane = meta.lane;
+            m._sid = meta.sid;
+            allMsgs.push(m);
+            added = true;
+            if (m.sender === 'driver' && m._sid) {
+              driverSessions.set(m._sid, { sid: m._sid, lane: m._lane, lastTime: m.time });
+              selectedSid = selectedSid || m._sid;
+            }
             const id = Number(m.id) || 0;
             if (id > lastId) lastId = id;
             if (m.sender === 'driver') latestDriver = m;
           }
+          if (added) renderAll();
           if (!isInitial && latestDriver && role === 'admin') {
             beep();
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
@@ -438,7 +759,7 @@
           }
           isInitial = false;
           dot.className = 'dot';
-          txt.textContent = `聽語障友善無障礙 · 已同步（${site}）`;
+          txt.textContent = `聽語障友善無障礙 · 即時同步中（${site}）`;
         }
       } catch (_) {
         dot.className = 'dot warn';
@@ -455,11 +776,16 @@
     }
 
     async function sendMsg(sender, text) {
+      const targetSid = sender === 'admin' ? (selectedSid || mySid) : mySid;
+      const targetLane = (sender === 'admin' && selectedSid && driverSessions.has(selectedSid))
+        ? driverSessions.get(selectedSid).lane
+        : lane;
+      const taggedLane = targetSid ? `${targetLane} [${targetSid}]` : targetLane;
       await fetch(GAS_URL, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ site, lane, sender, text })
+        body: JSON.stringify({ site, lane: taggedLane, sender, text })
       });
       setTimeout(poll, 700);
     }
