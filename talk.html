@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國雲停車無障礙即時溝通系統</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --panel: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-2: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    body.alert-flash {
+      box-shadow: inset 0 0 0 8px var(--warn);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, input {
+      font-family: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: var(--accent); }
+    button.success { background: var(--accent-2); border-color: var(--accent-2); }
+    button.warn { background: var(--warn); color: #111827; border-color: var(--warn); }
+    .layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      padding: 14px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .pane {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 540px;
+      overflow: hidden;
+    }
+    .pane-head {
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.55);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+    .quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.3);
+    }
+    .quick-bar button { font-size: 13px; padding: 6px 10px; }
+    .messages {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      line-height: 1.45;
+      font-size: 16px;
+      word-break: break-word;
+    }
+    .msg.driver {
+      align-self: flex-start;
+      background: #1d4ed8;
+      border-bottom-left-radius: 2px;
+    }
+    .msg.admin {
+      align-self: flex-end;
+      background: #15803d;
+      border-bottom-right-radius: 2px;
+    }
+    .meta {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .composer input { flex: 1; font-size: 15px; }
+    .qr-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .qr-modal.open { display: flex; }
+    .qr-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+    .qr-card img { margin: 12px auto; display: block; border-radius: 8px; background: #fff; padding: 8px; }
+    .status-dot { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🚗 國雲停車無障礙即時溝通 <span class="status-dot" id="pollStatus">連線中...</span></div>
+    <div class="controls">
+      <select id="siteSelect" title="選擇場站"></select>
+      <input id="laneInput" value="出口1" style="width:92px" placeholder="車道/位置" />
+      <select id="roleMode" title="檢視模式">
+        <option value="both">雙視角並排（測試用）</option>
+        <option value="driver">駕駛手機端</option>
+        <option value="admin">管理室後台端</option>
+      </select>
+      <button id="soundBtn" class="warn">開啟音效/通知</button>
+      <button id="qrBtn">場站 QR Code</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="pane" id="driverPane">
+      <div class="pane-head">
+        <span>駕駛端（聽語障大字版）</span>
+        <span id="driverSiteBadge"></span>
+      </div>
+      <div class="quick-bar">
+        <button onclick="sendMsg('driver', '柵欄未開啟，請協助遠端開閘')">柵欄未開</button>
+        <button onclick="sendMsg('driver', '繳費機無法辨識車牌／票卡')">繳費異常</button>
+        <button onclick="sendMsg('driver', '需要人員到場協助')">需到場協助</button>
+      </div>
+      <div class="messages" id="driverMsgs"></div>
+      <div class="composer">
+        <button onclick="startVoice('driverInput')" title="語音轉文字">🎤</button>
+        <input id="driverInput" placeholder="輸入要傳給管理室的文字..." onkeydown="if(event.key==='Enter') sendFromInput('driver')" />
+        <button class="primary" onclick="sendFromInput('driver')">送出</button>
+      </div>
+    </section>
+
+    <section class="pane" id="adminPane">
+      <div class="pane-head">
+        <span>管理室後台端</span>
+        <span id="adminSiteBadge"></span>
+      </div>
+      <div class="quick-bar">
+        <button onclick="sendMsg('admin', '已收到，已為您遠端開閘，請緩慢通行')">已遠端開閘</button>
+        <button onclick="sendMsg('admin', '已派員前往現場協助，請稍候')">已派員前往</button>
+        <button onclick="sendMsg('admin', '請將車輛稍微後退再重新辨識')">請退後重刷</button>
+      </div>
+      <div class="messages" id="adminMsgs"></div>
+      <div class="composer">
+        <button onclick="startVoice('adminInput')" title="語音轉文字">🎤</button>
+        <input id="adminInput" placeholder="輸入回覆內容..." onkeydown="if(event.key==='Enter') sendFromInput('admin')" />
+        <button class="success" onclick="sendFromInput('admin')">回覆</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="qr-modal" id="qrModal" onclick="if(event.target===this) closeQr()">
+    <div class="qr-card">
+      <h3 id="qrTitle">場站專屬 QR Code</h3>
+      <img id="qrImg" width="220" height="220" alt="QR Code" />
+      <div id="qrUrl" style="font-size:12px;color:var(--muted);word-break:break-all;margin-bottom:12px;"></div>
+      <button onclick="closeQr()">關閉</button>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzSjAQaTOWRQZWwBdY8qZ84aerkvmCWxMVeLk_Ye-vXo0Z6G4mwPK7COHHN1e00u6yITQ/exec';
+    const SITES = [
+      '桃園文化公園地下',
+      '明光街停車場',
+      '永豐路停車場',
+      '瑞祥停車場',
+      '平鎮文化停車場',
+      '建德停車場',
+      '廣興停車場'
+    ];
+
+    const params = new URLSearchParams(location.search);
+    let currentSite = params.get('site') || SITES[0];
+    let currentLane = params.get('lane') || '出口1';
+    let currentRole = params.get('role') || 'both';
+    let lastId = 0;
+    let unreadCount = 0;
+    let titleTimer = null;
+    let audioCtx = null;
+    const renderedIds = new Set();
+
+    const siteSelect = document.getElementById('siteSelect');
+    const laneInput = document.getElementById('laneInput');
+    const roleMode = document.getElementById('roleMode');
+
+    function initControls() {
+      const list = SITES.includes(currentSite) ? SITES : [currentSite, ...SITES];
+      siteSelect.innerHTML = list.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      siteSelect.value = currentSite;
+      laneInput.value = currentLane;
+      roleMode.value = currentRole;
+      applyRoleView();
+      updateBadges();
+
+      siteSelect.onchange = () => {
+        currentSite = siteSelect.value;
+        resetFeed();
+        updateBadges();
+      };
+      laneInput.onchange = () => {
+        currentLane = laneInput.value.trim() || '出口1';
+        updateBadges();
+      };
+      roleMode.onchange = () => {
+        currentRole = roleMode.value;
+        applyRoleView();
+      };
+    }
+
+    function applyRoleView() {
+      document.getElementById('driverPane').style.display = currentRole === 'admin' ? 'none' : 'flex';
+      document.getElementById('adminPane').style.display = currentRole === 'driver' ? 'none' : 'flex';
+    }
+
+    function updateBadges() {
+      const label = `${currentSite}｜${currentLane}`;
+      document.getElementById('driverSiteBadge').textContent = label;
+      document.getElementById('adminSiteBadge').textContent = label;
+    }
+
+    function resetFeed() {
+      lastId = 0;
+      renderedIds.clear();
+      document.getElementById('driverMsgs').innerHTML = '';
+      document.getElementById('adminMsgs').innerHTML = '';
+      pollMessages();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function playBeep() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        [880, 1174.66].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.18, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.26);
+        });
+      } catch (_) {}
+    }
+
+    function triggerAlert(msg) {
+      playBeep();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      document.body.classList.add('alert-flash');
+      setTimeout(() => document.body.classList.remove('alert-flash'), 1200);
+
+      if (document.hidden || currentRole === 'admin') {
+        unreadCount += 1;
+        startTitleFlash(`(${unreadCount}) 新呼叫 - ${msg.site}`);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(`無障礙呼叫｜${msg.site} (${msg.lane})`, { body: msg.text });
+        }
+      }
+    }
+
+    function startTitleFlash(alertText) {
+      if (titleTimer) clearInterval(titleTimer);
+      let toggle = false;
+      const base = '國雲停車無障礙即時溝通系統';
+      titleTimer = setInterval(() => {
+        if (!document.hidden) {
+          clearInterval(titleTimer);
+          titleTimer = null;
+          unreadCount = 0;
+          document.title = base;
+          return;
+        }
+        document.title = toggle ? alertText : base;
+        toggle = !toggle;
+      }, 900);
+    }
+
+    document.getElementById('soundBtn').onclick = async () => {
+      playBeep();
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+      document.getElementById('soundBtn').textContent = '音效/通知已啟用';
+    };
+
+    function appendMessage(msg) {
+      if (renderedIds.has(msg.id)) return;
+      renderedIds.add(msg.id);
+      const html = `
+        <div class="msg ${msg.sender === 'admin' ? 'admin' : 'driver'}">
+          <div class="meta">${esc(msg.site)}・${esc(msg.lane)}｜${msg.sender === 'admin' ? '管理室' : '駕駛'}｜${esc(msg.time || '')}</div>
+          <div>${esc(msg.text)}</div>
+        </div>`;
+      ['driverMsgs', 'adminMsgs'].forEach(id => {
+        const el = document.getElementById(id);
+        el.insertAdjacentHTML('beforeend', html);
+        el.scrollTop = el.scrollHeight;
+      });
+    }
+
+    async function pollMessages() {
+      const statusEl = document.getElementById('pollStatus');
+      try {
+        const url = `${GAS_URL}?site=${encodeURIComponent(currentSite)}&sinceId=${lastId}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status === 'ok' && Array.isArray(data.messages)) {
+          let gotNewDriverMsg = false;
+          let latestDriverMsg = null;
+          for (const m of data.messages) {
+            appendMessage(m);
+            if (Number(m.id) > lastId) lastId = Number(m.id);
+            if (m.sender === 'driver') {
+              gotNewDriverMsg = true;
+              latestDriverMsg = m;
+            }
+          }
+          if (gotNewDriverMsg && latestDriverMsg && lastId > 0) {
+            triggerAlert(latestDriverMsg);
+          }
+          statusEl.textContent = '已同步';
+        }
+      } catch (err) {
+        statusEl.textContent = '同步重試中';
+      }
+    }
+
+    function sendFromInput(sender) {
+      const input = document.getElementById(sender === 'driver' ? 'driverInput' : 'adminInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendMsg(sender, text);
+    }
+
+    async function sendMsg(sender, text) {
+      const payload = {
+        site: currentSite,
+        lane: currentLane,
+        sender,
+        text
+      };
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        setTimeout(pollMessages, 600);
+      } catch (err) {
+        alert('傳送失敗，請確認網路或 GAS 部署權限');
+      }
+    }
+
+    function startVoice(targetInputId) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert('此瀏覽器不支援語音轉文字，請改用鍵盤輸入或快速按鈕。');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'zh-TW';
+      rec.interimResults = false;
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        const input = document.getElementById(targetInputId);
+        input.value = (input.value ? input.value + ' ' : '') + transcript;
+      };
+      rec.start();
+    }
+
+    document.getElementById('qrBtn').onclick = () => {
+      const baseUrl = `${location.origin}${location.pathname}`;
+      const targetUrl = `${baseUrl}?site=${encodeURIComponent(currentSite)}&lane=${encodeURIComponent(currentLane)}&role=driver`;
+      document.getElementById('qrTitle').textContent = `${currentSite}（${currentLane}）`;
+      document.getElementById('qrUrl').textContent = targetUrl;
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(targetUrl)}`;
+      document.getElementById('qrModal').classList.add('open');
+    };
+
+    function closeQr() {
+      document.getElementById('qrModal').classList.remove('open');
+    }
+
+    initControls();
+    pollMessages();
+    setInterval(pollMessages, 4000);
+  </script>
+</body>
+</html>
