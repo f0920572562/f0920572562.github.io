@@ -410,8 +410,9 @@
         <div id="previewGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;"></div>
         <div class="preview-box hidden"><img id="previewImg" alt="打卡照片預覽" /></div>
         <p class="muted" id="previewMeta" style="margin:0 0 12px;"></p>
-        <div>
-          <button class="btn btn-success btn-block" id="btnConfirmUpload" onclick="confirmUploadPhoto()">確定傳送</button>
+        <div class="grid-2">
+          <button class="btn btn-ghost" id="btnCancelPreview" onclick="cancelPreview()">取消返回</button>
+          <button class="btn btn-success" id="btnConfirmUpload" onclick="confirmUploadPhoto()">確定傳送</button>
         </div>
       </div>
     </section>
