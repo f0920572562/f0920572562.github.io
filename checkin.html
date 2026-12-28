@@ -408,12 +408,16 @@
         <span class="user-chip" id="previewLocBadge"></span>
       </div>
       <div class="card">
-        <h2>確認打卡照片</h2>
-        <div class="preview-box"><img id="previewImg" alt="打卡照片預覽" /></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">確認打卡照片</h2>
+          <span class="badge" id="previewCountBadge">0 / 3</span>
+        </div>
+        <div id="previewGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:10px;"></div>
+        <div class="preview-box hidden"><img id="previewImg" alt="打卡照片預覽" /></div>
         <p class="muted" id="previewMeta" style="margin:0 0 12px;"></p>
         <div class="grid-2">
-          <button class="btn btn-ghost" onclick="retakePhoto()">重新拍照</button>
-          <button class="btn btn-success" onclick="confirmUploadPhoto()">確定傳送</button>
+          <button class="btn btn-ghost" id="btnAddMorePhoto" onclick="addMorePhoto()">+ 繼續拍照</button>
+          <button class="btn btn-success" id="btnConfirmUpload" onclick="confirmUploadPhoto()">確定傳送</button>
         </div>
       </div>
     </section>
@@ -761,13 +765,18 @@ function syncQueue(manual) {
         return callApi('ciSubmitCheckin', {
           empCode: item.empCode, password: item.password,
           siteId: item.siteId, locId: item.locId,
-          imageDataUrl: item.imageDataUrl, capturedAt: item.capturedAt,
+          imageDataUrl: item.imageDataUrl || (item.imageDataUrls && item.imageDataUrls[0]) || '',
+          imageDataUrls: item.imageDataUrls && item.imageDataUrls.length ? item.imageDataUrls : (item.imageDataUrl ? [item.imageDataUrl] : []),
+          capturedAt: item.capturedAt,
           source: 'offline_sync'
         }).then(function(res) {
           okCount++;
           if (STATE.emp && STATE.empCreds && STATE.empCreds.empCode === item.empCode) {
             STATE.todayStatus[item.siteId + '::' + item.locId] = {
-              recordId: res.recordId, checkedAt: res.checkedAt, photoUrl: res.photoUrl, source: res.source
+              recordId: res.recordId, checkedAt: res.checkedAt, photoUrl: res.photoUrl,
+              photoUrls: res.photoUrls || (res.photoUrl ? [res.photoUrl] : []),
+              photoCount: res.photoCount || (res.photoUrls ? res.photoUrls.length : (res.photoUrl ? 1 : 0)),
+              source: res.source
             };
           }
           return dbDeleteQueueItem(item.localKey);
@@ -944,17 +953,85 @@ function renderLocationsList() {
   }).join('');
 }
 
-/* 原生相機＋浮水印 */
+/* 原生相機＋浮水印（支援最多 3 張照片） */
+var MAX_CHECKIN_PHOTOS = 3;
 function startCamera(locId) {
   STATE.currentLoc = STATE.locations.filter(function(l) { return l.locId === locId; })[0];
   if (!STATE.currentLoc) return;
+  STATE.capturedPhotos = [];
+  STATE.capturedDataUrl = '';
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
 }
-function retakePhoto() { var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click(); }
-function cancelPreview() { STATE.capturedDataUrl = ''; showView('viewLocations'); }
+function addMorePhoto() {
+  if (!STATE.capturedPhotos) STATE.capturedPhotos = [];
+  if (STATE.capturedPhotos.length >= MAX_CHECKIN_PHOTOS) {
+    alert('每個打卡地點最多拍攝 ' + MAX_CHECKIN_PHOTOS + ' 張照片。');
+    return;
+  }
+  var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
+}
+function retakePhoto() {
+  STATE.capturedPhotos = [];
+  STATE.capturedDataUrl = '';
+  var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
+}
+function removeCapturedPhoto(idx) {
+  if (!STATE.capturedPhotos) return;
+  STATE.capturedPhotos.splice(idx, 1);
+  STATE.capturedDataUrl = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].dataUrl : '';
+  STATE.capturedAt = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].capturedAt : '';
+  if (!STATE.capturedPhotos.length) {
+    showView('viewLocations');
+    return;
+  }
+  renderCapturedPhotos();
+}
+function renderCapturedPhotos() {
+  var list = STATE.capturedPhotos || [];
+  var countEl = document.getElementById('previewCountBadge');
+  if (countEl) countEl.textContent = list.length + ' / ' + MAX_CHECKIN_PHOTOS;
+  document.getElementById('previewLocBadge').textContent =
+    (STATE.currentSite ? STATE.currentSite.siteName + ' / ' : '') + (STATE.currentLoc ? STATE.currentLoc.locName : '');
+  var grid = document.getElementById('previewGrid');
+  if (grid) {
+    grid.innerHTML = list.map(function(p, i) {
+      return '<div style="position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0f172a;">' +
+        '<img src="' + p.dataUrl + '" alt="照片 ' + (i + 1) + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;" />' +
+        '<span style="position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (i + 1) + ' 張</span>' +
+        '<button type="button" onclick="removeCapturedPhoto(' + i + ')" style="position:absolute;right:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:99px;width:22px;height:22px;font-size:13px;line-height:1;cursor:pointer;">×</button>' +
+      '</div>';
+    }).join('');
+  }
+  var totalBytes = list.reduce(function(sum, p) { return sum + (p.bytes || 0); }, 0);
+  var firstAt = list[0] ? list[0].capturedAt : '';
+  document.getElementById('previewMeta').textContent =
+    '浮水印時間：' + firstAt + '　|　共 ' + list.length + ' 張，約 ' + Math.round(totalBytes / 1024) + ' KB';
+  var addBtn = document.getElementById('btnAddMorePhoto');
+  if (addBtn) {
+    if (list.length >= MAX_CHECKIN_PHOTOS) {
+      addBtn.disabled = true;
+      addBtn.textContent = '已達上限 (' + MAX_CHECKIN_PHOTOS + ' 張)';
+    } else {
+      addBtn.disabled = false;
+      addBtn.textContent = '+ 繼續拍照 (' + list.length + '/' + MAX_CHECKIN_PHOTOS + ')';
+    }
+  }
+  var confirmBtn = document.getElementById('btnConfirmUpload');
+  if (confirmBtn) confirmBtn.disabled = !list.length;
+}
+function cancelPreview() {
+  STATE.capturedPhotos = [];
+  STATE.capturedDataUrl = '';
+  showView('viewLocations');
+}
 function onPhotoCaptured(e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
+  if (!STATE.capturedPhotos) STATE.capturedPhotos = [];
+  if (STATE.capturedPhotos.length >= MAX_CHECKIN_PHOTOS) {
+    alert('每個打卡地點最多拍攝 ' + MAX_CHECKIN_PHOTOS + ' 張照片。');
+    return;
+  }
   setLoading(true, '壓縮照片並壓印日期時間浮水印…');
   var capturedAt = formatNowTaiwan();
   var reader = new FileReader();
@@ -986,13 +1063,12 @@ function onPhotoCaptured(e) {
       ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
       ctx.fillText(capturedAt, bx + padX, by + boxH / 2 + 1);
       var dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-      STATE.capturedDataUrl = dataUrl; STATE.capturedAt = capturedAt;
-      STATE.capturedBytes = Math.round((dataUrl.length * 3) / 4);
-      document.getElementById('previewLocBadge').textContent =
-        (STATE.currentSite ? STATE.currentSite.siteName + ' / ' : '') + (STATE.currentLoc ? STATE.currentLoc.locName : '');
-      document.getElementById('previewImg').src = dataUrl;
-      document.getElementById('previewMeta').textContent =
-        '浮水印時間：' + capturedAt + '　|　壓縮後大小：約 ' + Math.round(STATE.capturedBytes / 1024) + ' KB';
+      var bytes = Math.round((dataUrl.length * 3) / 4);
+      STATE.capturedPhotos.push({ dataUrl: dataUrl, capturedAt: capturedAt, bytes: bytes });
+      STATE.capturedDataUrl = STATE.capturedPhotos[0].dataUrl;
+      STATE.capturedAt = STATE.capturedPhotos[0].capturedAt;
+      STATE.capturedBytes = bytes;
+      renderCapturedPhotos();
       setLoading(false); showView('viewPreview');
     };
     img.onerror = function() { setLoading(false); alert('讀取照片失敗，請重新拍攝。'); };
@@ -1001,34 +1077,44 @@ function onPhotoCaptured(e) {
   reader.readAsDataURL(file);
 }
 function saveToOfflineQueue() {
-  var todayStr = STATE.capturedAt.substring(0, 10);
+  var list = STATE.capturedPhotos || [];
+  var urls = list.map(function(p) { return p.dataUrl; });
+  var firstAt = (list[0] && list[0].capturedAt) || STATE.capturedAt || formatNowTaiwan();
+  var todayStr = firstAt.substring(0, 10);
   var localKey = STATE.empCreds.empCode + '::' + STATE.currentSite.siteId + '::' + STATE.currentLoc.locId + '::' + todayStr;
   return dbPutQueueItem({
     localKey: localKey, empCode: STATE.empCreds.empCode, password: STATE.empCreds.password,
     siteId: STATE.currentSite.siteId, siteName: STATE.currentSite.siteName,
     locId: STATE.currentLoc.locId, locName: STATE.currentLoc.locName,
-    capturedAt: STATE.capturedAt, imageDataUrl: STATE.capturedDataUrl
+    capturedAt: firstAt, imageDataUrl: urls[0] || '', imageDataUrls: urls
   }).then(refreshQueueBadge).then(function() {
     alert('目前無網路訊號或上傳失敗，已暫存於手機，恢復連線後將自動補傳。');
+    STATE.capturedPhotos = []; STATE.capturedDataUrl = '';
     renderLocationsList(); showView('viewLocations');
   });
 }
 function confirmUploadPhoto() {
-  if (!STATE.capturedDataUrl || !STATE.empCreds || !STATE.currentSite || !STATE.currentLoc) return;
+  var list = STATE.capturedPhotos || [];
+  var urls = list.map(function(p) { return p.dataUrl; });
+  if (!urls.length || !STATE.empCreds || !STATE.currentSite || !STATE.currentLoc) return;
   if (!navigator.onLine) { saveToOfflineQueue(); return; }
-  setLoading(true, '上傳打卡照片中…');
+  setLoading(true, '上傳打卡照片中（共 ' + urls.length + ' 張）…');
   callApi('ciSubmitCheckin', {
     empCode: STATE.empCreds.empCode, password: STATE.empCreds.password,
     siteId: STATE.currentSite.siteId, locId: STATE.currentLoc.locId,
-    imageDataUrl: STATE.capturedDataUrl, capturedAt: STATE.capturedAt, source: 'live'
+    imageDataUrl: urls[0], imageDataUrls: urls,
+    capturedAt: list[0].capturedAt || STATE.capturedAt, source: 'live'
   }).then(function(res) {
     STATE.todayStatus[STATE.currentSite.siteId + '::' + STATE.currentLoc.locId] = {
-      recordId: res.recordId, checkedAt: res.checkedAt, photoUrl: res.photoUrl, source: res.source
+      recordId: res.recordId, checkedAt: res.checkedAt, photoUrl: res.photoUrl,
+      photoUrls: res.photoUrls || (res.photoUrl ? [res.photoUrl] : []),
+      photoCount: res.photoCount || (res.photoUrls ? res.photoUrls.length : (res.photoUrl ? 1 : 0)),
+      source: res.source
     };
     var localKey = STATE.empCreds.empCode + '::' + STATE.currentSite.siteId + '::' + STATE.currentLoc.locId + '::' + res.checkDate;
     return dbDeleteQueueItem(localKey).then(refreshQueueBadge).then(function() {
-      showToast(res.overwritten ? '已重新打卡並自動刪除舊照片！' : '打卡成功！');
-      STATE.capturedDataUrl = ''; renderLocationsList(); showView('viewLocations');
+      showToast(res.overwritten ? '已重新打卡（' + urls.length + ' 張）並自動刪除舊照片！' : '打卡成功（' + urls.length + ' 張）！');
+      STATE.capturedPhotos = []; STATE.capturedDataUrl = ''; renderLocationsList(); showView('viewLocations');
     });
   }).catch(function(err) {
     if (!navigator.onLine || /網路|逾時|Failed to fetch|NetworkError/i.test(err.message || '')) saveToOfflineQueue();
@@ -1260,10 +1346,25 @@ function loadAdminRecords() {
       if (!res.records || !res.records.length) { box.innerHTML = '<p class="muted">查無符合條件的打卡紀錄。</p>'; return; }
       box.innerHTML = res.records.map(function(r) {
         var titleText = r.siteName + ' / ' + r.locName + ' - ' + r.checkedAt;
+        var fids = (Array.isArray(r.photoFileIds) && r.photoFileIds.length)
+          ? r.photoFileIds
+          : (r.photoFileId ? String(r.photoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
+        var thumbsHtml = '';
+        if (!fids.length) {
+          thumbsHtml = '<div class="rec-thumb-wrap" data-file-id=""><span class="rec-thumb-msg">無照片</span></div>';
+        } else if (fids.length === 1) {
+          thumbsHtml = '<div class="rec-thumb-wrap" data-file-id="' + esc(fids[0]) + '" onclick="loadAndShowPhoto(\'' + esc(fids[0]) + '\', \'' + esc(titleText) + '\', this)">' +
+            '<span class="rec-thumb-msg">載入縮圖中…</span></div>';
+        } else {
+          thumbsHtml = '<div style="display:grid;grid-template-columns:repeat(' + fids.length + ',1fr);gap:2px;">' +
+            fids.map(function(fid, i) {
+              var subTitle = titleText + ' (' + (i + 1) + '/' + fids.length + ')';
+              return '<div class="rec-thumb-wrap" style="min-height:84px;" data-file-id="' + esc(fid) + '" onclick="loadAndShowPhoto(\'' + esc(fid) + '\', \'' + esc(subTitle) + '\', this)">' +
+                '<span class="rec-thumb-msg">載入中</span></div>';
+            }).join('') + '</div>';
+        }
         return '<div class="rec-card" id="rec_' + esc(r.recordId) + '">' +
-          '<div class="rec-thumb-wrap" data-file-id="' + esc(r.photoFileId) + '" onclick="loadAndShowPhoto(\'' + esc(r.photoFileId) + '\', \'' + esc(titleText) + '\', this)">' +
-            '<span class="rec-thumb-msg">載入縮圖中…</span>' +
-          '</div>' +
+          thumbsHtml +
           '<div class="rec-meta">' +
             '<div class="rec-title">' + esc(r.siteName) + ' / ' + esc(r.locName) + '</div>' +
             '<div>' + esc(r.empCode + ' ' + r.empName) + '</div>' +
