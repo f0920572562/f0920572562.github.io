@@ -259,6 +259,7 @@
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-bg.show { display: flex; }
+    #photoModal { z-index: 1100; }
     .modal-box {
       background: #fff; border-radius: 14px; max-width: 96vw; max-height: 92vh;
       overflow: auto; padding: 14px; width: 560px;
@@ -409,9 +410,8 @@
         <div id="previewGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;"></div>
         <div class="preview-box hidden"><img id="previewImg" alt="打卡照片預覽" /></div>
         <p class="muted" id="previewMeta" style="margin:0 0 12px;"></p>
-        <div class="grid-2">
-          <button class="btn btn-ghost" id="btnCancelPreview" onclick="cancelPreview()">取消返回</button>
-          <button class="btn btn-success" id="btnConfirmUpload" onclick="confirmUploadPhoto()">確定傳送</button>
+        <div>
+          <button class="btn btn-success btn-block" id="btnConfirmUpload" onclick="confirmUploadPhoto()">確定傳送</button>
         </div>
       </div>
     </section>
@@ -808,6 +808,10 @@ function showView(id) {
     if (id === 'viewLocations') {
       backBtn.textContent = '← 返回場別';
       backBtn.onclick = goSitesView;
+      backBtn.classList.remove('hidden');
+    } else if (id === 'viewPreview') {
+      backBtn.textContent = '← 返回選擇打卡地點';
+      backBtn.onclick = cancelPreview;
       backBtn.classList.remove('hidden');
     } else {
       backBtn.textContent = '← 返回站點首頁';
