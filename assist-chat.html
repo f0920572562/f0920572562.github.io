@@ -63,6 +63,11 @@
       min-height: calc(100vh - 20px);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
+    @media (min-width: 768px) {
+      .app {
+        max-width: min(1160px, 96vw);
+      }
+    }
 
     .hero {
       padding: 14px 16px 12px;
@@ -428,10 +433,22 @@
       renderViews();
     }
 
+    function isSessionClosed(msgs) {
+      let lastClosedIdx = -1;
+      let lastDriverAfter = -1;
+      for (let i = 0; i < msgs.length; i++) {
+        if (String(msgs[i].text).includes('已結案')) lastClosedIdx = i;
+        else if (msgs[i].sender === 'driver' && lastClosedIdx !== -1 && i > lastClosedIdx) {
+          lastDriverAfter = i;
+        }
+      }
+      return lastClosedIdx !== -1 && lastDriverAfter === -1;
+    }
+
     function renderViews() {
       syncLabels();
       const myMsgs = messages.filter(m => m._sid === mySid);
-      const isClosed = myMsgs.some(m => String(m.text).includes('已結案'));
+      const isClosed = isSessionClosed(myMsgs);
       const tag = document.getElementById('driverStateTag');
       tag.textContent = isClosed ? '已結案' : '處理中';
       tag.classList.toggle('open', !isClosed);
@@ -449,30 +466,31 @@
       dFeed.innerHTML = items.join('');
       dFeed.scrollTop = dFeed.scrollHeight;
 
-      const entries = Array.from(driverSessions.values());
-      if (entries.length && (!selectedSid || !driverSessions.has(selectedSid))) {
-        selectedSid = entries[entries.length - 1].sid;
+      const openEntries = Array.from(driverSessions.values()).filter(s => !isSessionClosed(s.msgs));
+      if (openEntries.length && (!selectedSid || !openEntries.some(e => e.sid === selectedSid))) {
+        selectedSid = openEntries[openEntries.length - 1].sid;
+      } else if (!openEntries.length) {
+        selectedSid = '';
       }
-      document.getElementById('caseCount').textContent = `${entries.length} 件`;
-      if (!entries.length) {
+      document.getElementById('caseCount').textContent = `${openEntries.length} 件`;
+      if (!openEntries.length) {
         document.getElementById('caseList').innerHTML = `
           <div class="case-card">
             <div class="case-top">
               <div class="case-name">${esc(site)}</div>
               <span class="status-tag">待機中</span>
             </div>
-            <div class="case-preview">尚無駕駛呼叫紀錄</div>
+            <div class="case-preview">目前無未結案的駕駛呼叫</div>
           </div>`;
       } else {
-        document.getElementById('caseList').innerHTML = entries.map(s => {
+        document.getElementById('caseList').innerHTML = openEntries.map(s => {
           const latest = s.msgs[s.msgs.length - 1];
-          const sClosed = s.msgs.some(m => String(m.text).includes('已結案'));
           const actCls = s.sid === selectedSid ? 'active' : '';
           return `
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.sid)}')">
               <div class="case-top">
                 <div class="case-name">${esc(site)} · ${esc(s.lane)} (${esc(s.sid)})</div>
-                <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已結案' : '待處理'}</span>
+                <span class="status-tag open">待處理</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${esc(latest.text)}` : '尚無訊息'}</div>
               <div class="case-btns" onclick="event.stopPropagation()">
@@ -485,6 +503,8 @@
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
         document.getElementById('adminActiveLabel').textContent = `${site} · ${cur.lane} (${cur.sid})`;
+      } else {
+        document.getElementById('adminActiveLabel').textContent = `${site} · 待機中`;
       }
       renderAdminChat();
     }
