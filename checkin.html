@@ -952,18 +952,53 @@ function renderLocationsList() {
     return '<div class="list-item"><div class="list-main">' +
       '<div class="list-title">' + esc(l.locName) + ' ' + badgeHtml + '</div>' +
       '<div class="list-sub">' + esc(subText) + '</div></div>' +
-      '<button class="btn btn-sm ' + (done || pending ? 'btn-outline' : 'btn-primary') + '" onclick="startCamera(\'' + esc(l.locId) + '\')">' + btnLabel + '</button></div>';
+      '<button class="btn btn-sm ' + (done || pending ? 'btn-outline' : 'btn-primary') + '" onclick="' + (done || pending ? 'openLocationPhotos' : 'startCamera') + '(\'' + esc(l.locId) + '\')">' + btnLabel + '</button></div>';
   }).join('');
 }
 
 /* 原生相機＋浮水印（支援最多 3 張照片） */
 var MAX_CHECKIN_PHOTOS = 3;
+function openLocationPhotos(locId) {
+  STATE.currentLoc = STATE.locations.filter(function(l) { return l.locId === locId; })[0];
+  if (!STATE.currentLoc) return;
+  var key = (STATE.currentSite ? STATE.currentSite.siteId : '') + '::' + locId;
+  var todayStr = formatNowTaiwan().substring(0, 10);
+  var pending = (STATE.queueItems || []).find(function(q) {
+    return q.siteId === (STATE.currentSite ? STATE.currentSite.siteId : '') &&
+           q.locId === locId &&
+           q.empCode === (STATE.empCreds ? STATE.empCreds.empCode : '') &&
+           String(q.capturedAt || '').substring(0, 10) === todayStr;
+  });
+  var existing = [];
+  if (pending) {
+    var pUrls = (Array.isArray(pending.imageDataUrls) && pending.imageDataUrls.length)
+      ? pending.imageDataUrls
+      : (pending.imageDataUrl ? [pending.imageDataUrl] : []);
+    existing = pUrls.map(function(u) {
+      return { dataUrl: u, capturedAt: pending.capturedAt || '', bytes: Math.round((u.length * 3) / 4) };
+    });
+  } else if (STATE.locPhotosCache && STATE.locPhotosCache[key] && STATE.locPhotosCache[key].length) {
+    existing = STATE.locPhotosCache[key].slice();
+  }
+  if (existing.length) {
+    STATE.capturedPhotos = existing;
+    STATE.capturedDataUrl = existing[0].dataUrl;
+    STATE.capturedAt = existing[0].capturedAt;
+    STATE.retakeIndex = -1;
+    STATE.selectedPhotoIdx = -1;
+    renderCapturedPhotos();
+    showView('viewPreview');
+    return;
+  }
+  startCamera(locId);
+}
 function startCamera(locId) {
   STATE.currentLoc = STATE.locations.filter(function(l) { return l.locId === locId; })[0];
   if (!STATE.currentLoc) return;
   STATE.capturedPhotos = [];
   STATE.capturedDataUrl = '';
   STATE.retakeIndex = -1;
+  STATE.selectedPhotoIdx = -1;
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
 }
 function addMorePhoto() {
@@ -973,7 +1008,12 @@ function addMorePhoto() {
     return;
   }
   STATE.retakeIndex = -1;
+  STATE.selectedPhotoIdx = -1;
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
+}
+function selectPreviewPhoto(idx) {
+  STATE.selectedPhotoIdx = (STATE.selectedPhotoIdx === idx) ? -1 : idx;
+  renderCapturedPhotos();
 }
 function retakeSinglePhoto(idx) {
   if (!STATE.capturedPhotos || idx < 0 || idx >= STATE.capturedPhotos.length) return;
@@ -984,11 +1024,13 @@ function retakePhoto() {
   STATE.capturedPhotos = [];
   STATE.capturedDataUrl = '';
   STATE.retakeIndex = -1;
+  STATE.selectedPhotoIdx = -1;
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
 }
 function removeCapturedPhoto(idx) {
   if (!STATE.capturedPhotos) return;
   STATE.retakeIndex = -1;
+  STATE.selectedPhotoIdx = -1;
   STATE.capturedPhotos.splice(idx, 1);
   STATE.capturedDataUrl = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].dataUrl : '';
   STATE.capturedAt = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].capturedAt : '';
@@ -1007,18 +1049,22 @@ function renderCapturedPhotos() {
   var grid = document.getElementById('previewGrid');
   if (grid) {
     grid.innerHTML = list.map(function(p, i) {
-      return '<div style="position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0f172a;">' +
-        '<img src="' + p.dataUrl + '" alt="照片 ' + (i + 1) + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;" />' +
-        '<span style="position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (i + 1) + ' 張</span>' +
-        '<button type="button" onclick="removeCapturedPhoto(' + i + ')" title="移除此張" style="position:absolute;right:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:99px;width:22px;height:22px;font-size:13px;line-height:1;cursor:pointer;">×</button>' +
-        '<button type="button" onclick="retakeSinglePhoto(' + i + ')" style="position:absolute;left:6px;right:6px;bottom:6px;background:rgba(15,23,42,.78);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 6px;font-size:12px;cursor:pointer;">重拍此張</button>' +
+      var isSel = STATE.selectedPhotoIdx === i;
+      var borderStyle = isSel ? '2px solid #2563eb' : '1px solid var(--border)';
+      return '<div style="display:flex;flex-direction:column;gap:6px;">' +
+        '<div onclick="selectPreviewPhoto(' + i + ')" style="position:relative;border-radius:10px;overflow:hidden;border:' + borderStyle + ';background:#0f172a;cursor:pointer;">' +
+          '<img src="' + p.dataUrl + '" alt="照片 ' + (i + 1) + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;" />' +
+          '<span style="position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (i + 1) + ' 張</span>' +
+          '<button type="button" onclick="event.stopPropagation();removeCapturedPhoto(' + i + ')" title="移除此張" style="position:absolute;right:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:99px;width:22px;height:22px;font-size:13px;line-height:1;cursor:pointer;">×</button>' +
+        '</div>' +
+        (isSel ? '<button type="button" class="btn btn-sm btn-primary" style="width:100%;" onclick="retakeSinglePhoto(' + i + ')">重拍此張</button>' : '') +
       '</div>';
     }).join('');
   }
   var totalBytes = list.reduce(function(sum, p) { return sum + (p.bytes || 0); }, 0);
   var firstAt = list[0] ? list[0].capturedAt : '';
   document.getElementById('previewMeta').textContent =
-    '浮水印時間：' + firstAt + '　|　共 ' + list.length + ' 張，約 ' + Math.round(totalBytes / 1024) + ' KB';
+    '點選照片可重拍該張　|　浮水印時間：' + firstAt + '　|　共 ' + list.length + ' 張，約 ' + Math.round(totalBytes / 1024) + ' KB';
   var addBtn = document.getElementById('btnAddMorePhoto');
   if (addBtn) {
     if (list.length >= MAX_CHECKIN_PHOTOS) {
@@ -1126,7 +1172,10 @@ function confirmUploadPhoto() {
     imageDataUrl: urls[0], imageDataUrls: urls,
     capturedAt: list[0].capturedAt || STATE.capturedAt, source: 'live'
   }).then(function(res) {
-    STATE.todayStatus[STATE.currentSite.siteId + '::' + STATE.currentLoc.locId] = {
+    var locKey = STATE.currentSite.siteId + '::' + STATE.currentLoc.locId;
+    if (!STATE.locPhotosCache) STATE.locPhotosCache = {};
+    STATE.locPhotosCache[locKey] = list.slice();
+    STATE.todayStatus[locKey] = {
       recordId: res.recordId, checkedAt: res.checkedAt, photoUrl: res.photoUrl,
       photoUrls: res.photoUrls || (res.photoUrl ? [res.photoUrl] : []),
       photoCount: res.photoCount || (res.photoUrls ? res.photoUrls.length : (res.photoUrl ? 1 : 0)),
