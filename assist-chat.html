@@ -67,6 +67,12 @@
       .app {
         max-width: min(1160px, 96vw);
       }
+      .tabs {
+        grid-template-columns: 1fr;
+      }
+      #tabDriver {
+        display: none;
+      }
     }
 
     .hero {
@@ -300,7 +306,7 @@
     const qs = new URLSearchParams(location.search);
     let site = qs.get('site') || ALL_SITES;
     let lane = qs.get('lane') || '出口1';
-    let role = qs.get('role') === 'admin' ? 'admin' : 'driver';
+    let role = qs.get('role') === 'admin' ? 'admin' : (qs.get('role') === 'driver' ? 'driver' : (window.innerWidth >= 768 ? 'admin' : 'driver'));
     let lastId = 0;
     const lastIdBySite = {};
     let isInitial = true;
