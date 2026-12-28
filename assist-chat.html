@@ -294,13 +294,15 @@
 
   <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbzSjAQaTOWRQZWwBdY8qZ84aerkvmCWxMVeLk_Ye-vXo0Z6G4mwPK7COHHN1e00u6yITQ/exec';
+    const ALL_SITES = '全場';
     const SITES = ['桃園文化公園地下', '明光街停車場', '永豐路停車場', '瑞祥停車場', '平鎮文化停車場', '建德停車場', '廣興停車場'];
 
     const qs = new URLSearchParams(location.search);
-    let site = qs.get('site') || SITES[0];
+    let site = qs.get('site') || ALL_SITES;
     let lane = qs.get('lane') || '出口1';
     let role = qs.get('role') === 'admin' ? 'admin' : 'driver';
     let lastId = 0;
+    const lastIdBySite = {};
     let isInitial = true;
     let audioCtx = null;
     let rec = null;
@@ -308,7 +310,7 @@
     let selectedSid = '';
     const messages = [];
     const seen = new Set();
-    const driverSessions = new Map(); // sid -> { sid, lane, msgs: [] }
+    const driverSessions = new Map(); // key -> { key, site, sid, lane, msgs: [] }
 
     function getOrCreateSid() {
       const fromUrl = (qs.get('sid') || '').trim();
@@ -341,7 +343,8 @@
 
     function init() {
       const sel = document.getElementById('siteSelect');
-      const list = SITES.includes(site) ? SITES : [site, ...SITES];
+      const baseList = [ALL_SITES, ...SITES];
+      const list = baseList.includes(site) ? baseList : [ALL_SITES, site, ...SITES];
       sel.innerHTML = list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
       sel.value = site;
       document.getElementById('laneInput').value = lane;
@@ -417,6 +420,7 @@
 
     function resetFeed() {
       lastId = 0;
+      Object.keys(lastIdBySite).forEach(k => delete lastIdBySite[k]);
       isInitial = true;
       selectedSid = '';
       seen.clear();
@@ -426,8 +430,8 @@
       poll();
     }
 
-    function openAdminCase(sid) {
-      selectedSid = sid;
+    function openAdminCase(key) {
+      selectedSid = key;
       adminChatOpen = true;
       toggleAdminChat(true);
       renderViews();
@@ -467,8 +471,8 @@
       dFeed.scrollTop = dFeed.scrollHeight;
 
       const openEntries = Array.from(driverSessions.values()).filter(s => !isSessionClosed(s.msgs));
-      if (openEntries.length && (!selectedSid || !openEntries.some(e => e.sid === selectedSid))) {
-        selectedSid = openEntries[openEntries.length - 1].sid;
+      if (openEntries.length && (!selectedSid || !openEntries.some(e => e.key === selectedSid))) {
+        selectedSid = openEntries[openEntries.length - 1].key;
       } else if (!openEntries.length) {
         selectedSid = '';
       }
@@ -485,24 +489,24 @@
       } else {
         document.getElementById('caseList').innerHTML = openEntries.map(s => {
           const latest = s.msgs[s.msgs.length - 1];
-          const actCls = s.sid === selectedSid ? 'active' : '';
+          const actCls = s.key === selectedSid ? 'active' : '';
           return `
-            <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.sid)}')">
+            <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
-                <div class="case-name">${esc(site)} · ${esc(s.lane)} (${esc(s.sid)})</div>
+                <div class="case-name">${esc(s.site)} · ${esc(s.lane)} (${esc(s.sid)})</div>
                 <span class="status-tag open">待處理</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${esc(latest.text)}` : '尚無訊息'}</div>
               <div class="case-btns" onclick="event.stopPropagation()">
-                <button class="btn-gate" onclick="sendGate('${esc(s.sid)}')">🔓 模擬遠端開閘</button>
-                <button class="btn-close" onclick="sendCloseCase('${esc(s.sid)}')">✔️ 標記已結案</button>
+                <button class="btn-gate" onclick="sendGate('${esc(s.key)}')">🔓 模擬遠端開閘</button>
+                <button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>
               </div>
             </div>`;
         }).join('');
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
-        document.getElementById('adminActiveLabel').textContent = `${site} · ${cur.lane} (${cur.sid})`;
+        document.getElementById('adminActiveLabel').textContent = `${cur.site} · ${cur.lane} (${cur.sid})`;
       } else {
         document.getElementById('adminActiveLabel').textContent = `${site} · 待機中`;
       }
@@ -512,7 +516,7 @@
     function renderAdminChat() {
       const aFeed = document.getElementById('adminFeed');
       const cur = selectedSid ? driverSessions.get(selectedSid) : null;
-      const list = cur ? cur.msgs : messages;
+      const list = cur ? cur.msgs : [];
       aFeed.innerHTML = list.map(m => {
         if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
         const who = m.sender === 'admin' ? '管理室' : `駕駛 (${esc(m._sid || m._lane || '')})`;
@@ -524,31 +528,45 @@
     async function poll() {
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
+      const targets = site === ALL_SITES ? SITES : [site];
       try {
-        const r = await fetch(`${GAS_URL}?site=${encodeURIComponent(site)}&sinceId=${lastId}`);
-        const data = await r.json();
-        if (data.status === 'ok' && Array.isArray(data.messages)) {
-          let latestIncoming = null;
-          for (const m of data.messages) {
-            if (seen.has(m.id)) continue;
-            seen.add(m.id);
-            const meta = parseLaneMeta(m.lane);
-            m._lane = meta.lane;
-            m._sid = meta.sid;
-            messages.push(m);
-            const keySid = m._sid || 'LEGACY';
-            if (!driverSessions.has(keySid)) {
-              driverSessions.set(keySid, { sid: keySid, lane: m._lane, msgs: [] });
-            }
-            const sess = driverSessions.get(keySid);
-            if (m._lane) sess.lane = m._lane;
-            sess.msgs.push(m);
-            const id = Number(m.id) || 0;
-            if (id > lastId) lastId = id;
-            if ((role === 'driver' && m.sender === 'admin' && m._sid === mySid) || (role === 'admin' && m.sender === 'driver')) {
-              latestIncoming = m;
+        const results = await Promise.all(targets.map(async s => {
+          const since = lastIdBySite[s] || 0;
+          const r = await fetch(`${GAS_URL}?site=${encodeURIComponent(s)}&sinceId=${since}`);
+          const data = await r.json();
+          return { s, data };
+        }));
+        let latestIncoming = null;
+        let okCount = 0;
+        for (const { s, data } of results) {
+          if (data && data.status === 'ok' && Array.isArray(data.messages)) {
+            okCount++;
+            for (const m of data.messages) {
+              const uniqKey = `${s}::${m.id}`;
+              if (seen.has(uniqKey)) continue;
+              seen.add(uniqKey);
+              const meta = parseLaneMeta(m.lane);
+              m._site = s;
+              m._lane = meta.lane;
+              m._sid = meta.sid;
+              messages.push(m);
+              const key = `${s}::${m._sid || 'LEGACY'}`;
+              if (!driverSessions.has(key)) {
+                driverSessions.set(key, { key, site: s, sid: m._sid || 'LEGACY', lane: m._lane, msgs: [] });
+              }
+              const sess = driverSessions.get(key);
+              if (m._lane) sess.lane = m._lane;
+              sess.msgs.push(m);
+              const id = Number(m.id) || 0;
+              if (id > (lastIdBySite[s] || 0)) lastIdBySite[s] = id;
+              if (id > lastId) lastId = id;
+              if ((role === 'driver' && m.sender === 'admin' && m._sid === mySid) || (role === 'admin' && m.sender === 'driver')) {
+                latestIncoming = m;
+              }
             }
           }
+        }
+        if (okCount > 0) {
           renderViews();
           if (!isInitial && latestIncoming) triggerNeonAlert(latestIncoming.text);
           isInitial = false;
@@ -569,20 +587,21 @@
       sendMsg(role, text);
     }
 
-    function sendGate(sid) { sendMsg('admin', '已為您遠端開啟柵欄，請慢行離場！', sid); }
-    function sendCloseCase(sid) { sendMsg('admin', '此通話案件已標記為【已結案】。', sid); }
+    function sendGate(key) { sendMsg('admin', '已為您遠端開啟柵欄，請慢行離場！', key); }
+    function sendCloseCase(key) { sendMsg('admin', '此通話案件已標記為【已結案】。', key); }
 
-    async function sendMsg(sender, text, explicitSid) {
-      const targetSid = sender === 'admin' ? (explicitSid || selectedSid || mySid) : mySid;
-      const targetLane = (sender === 'admin' && targetSid && driverSessions.has(targetSid))
-        ? driverSessions.get(targetSid).lane
-        : lane;
+    async function sendMsg(sender, text, explicitKey) {
+      const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
+      const sess = sessKey ? driverSessions.get(sessKey) : null;
+      const targetSite = sess ? sess.site : (site === ALL_SITES ? SITES[0] : site);
+      const targetSid = sender === 'admin' ? (sess ? sess.sid : mySid) : mySid;
+      const targetLane = sess ? sess.lane : lane;
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
       await fetch(GAS_URL, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ site, lane: taggedLane, sender, text })
+        body: JSON.stringify({ site: targetSite, lane: taggedLane, sender, text })
       });
       setTimeout(poll, 700);
     }
