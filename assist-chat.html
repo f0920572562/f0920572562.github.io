@@ -6,14 +6,14 @@
   <title>國雲停車無障礙即時溝通系統</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --panel: #111b2e;
-      --card: #17233b;
-      --border: #2b3f63;
+      --bg: #070d19;
+      --shell: #0c1424;
+      --card: #121d33;
+      --card-2: #17243d;
+      --border: #25385c;
       --text: #f8fafc;
-      --muted: #9fb0cc;
+      --muted: #93a6c7;
       --blue: #2563eb;
-      --blue-hi: #3b82f6;
       --green: #16a34a;
       --amber: #f59e0b;
       --red: #ef4444;
@@ -25,130 +25,107 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 10px;
     }
-    body.alert-flash {
-      box-shadow: inset 0 0 0 10px var(--amber);
+    body.alert-flash { box-shadow: inset 0 0 0 8px var(--amber); }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      background: var(--shell);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 20px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
     }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(17, 27, 46, 0.96);
-      backdrop-filter: blur(8px);
+
+    /* 頂部品牌卡 */
+    .hero {
+      padding: 14px 16px 12px;
+      background: linear-gradient(180deg, #121f38 0%, #0d1628 100%);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
     }
-    .brand-wrap {
+    .hero-top {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 12px;
     }
-    .brand { font-size: 18px; font-weight: 800; }
-    .pill {
+    .app-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--blue);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      flex: 0 0 auto;
+    }
+    .hero-title { font-size: 18px; font-weight: 800; line-height: 1.25; }
+    .hero-sub {
       font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
+      color: #86efac;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+    .dot.warn { background: var(--amber); }
+
+    /* 雙頁籤切換 */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tab-btn {
+      padding: 11px 12px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .pill.ok { color: #86efac; border-color: #166534; background: #052e16; }
-    .pill.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
-    .controls {
+    .tab-btn.active {
+      background: var(--blue);
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    /* 精簡場站列 */
+    .meta-bar {
       display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      background: rgba(18, 29, 51, 0.75);
+      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
     }
     select, input, button {
       font-family: inherit;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
       color: var(--text);
-      padding: 9px 12px;
-      font-size: 14px;
-    }
-    button { cursor: pointer; font-weight: 700; transition: transform .06s ease, opacity .15s ease; }
-    button:active { transform: scale(0.98); }
-    button.primary { background: var(--blue); border-color: var(--blue-hi); }
-    button.success { background: var(--green); border-color: #22c55e; }
-    button.amber { background: var(--amber); color: #0f172a; border-color: #fbbf24; }
-    button.ghost { background: transparent; }
-    button.listening { background: var(--red); border-color: #fca5a5; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
-
-    .gate-banner {
-      display: none;
-      margin: 12px 16px 0;
-      padding: 14px 16px;
-      border-radius: 12px;
-      background: #052e16;
-      border: 2px solid #22c55e;
-      color: #dcfce7;
-      font-size: 18px;
-      font-weight: 800;
-      text-align: center;
-    }
-    .gate-banner.show { display: block; }
-
-    .grid {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 14px 16px 24px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--panel);
+      border-radius: 11px;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      min-height: 600px;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      background: var(--card-2);
     }
-    .card-head {
-      padding: 14px 16px;
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-title { font-size: 17px; font-weight: 800; }
-    .sub { font-size: 13px; color: var(--muted); }
+    select, .meta-bar input { padding: 7px 9px; font-size: 13px; }
+    .meta-bar select { flex: 1 1 140px; }
+    .meta-bar input { width: 72px; text-align: center; }
+    .mini-btn { padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .mini-btn.amber { background: #451a03; border-color: #b45309; color: #fde68a; }
+    .mini-btn.on { background: #052e16; border-color: #16a34a; color: #86efac; }
 
-    .quick-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 8px;
-      padding: 12px;
-      background: rgba(11, 18, 32, 0.55);
-      border-bottom: 1px solid var(--border);
-    }
-    .quick-btn {
-      padding: 12px 10px;
-      font-size: 15px;
-      line-height: 1.25;
-      text-align: center;
-      background: #1e3256;
-      border-color: #3b5998;
-    }
-    .card.admin .quick-btn {
-      background: #153829;
-      border-color: #256b4b;
-    }
-
+    /* 對話區 */
     .feed {
       flex: 1;
       padding: 14px;
@@ -157,69 +134,104 @@
       flex-direction: column;
       gap: 10px;
     }
-    .empty {
-      margin: auto;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.7;
-    }
     .msg {
       max-width: 86%;
-      padding: 12px 14px;
-      border-radius: 14px;
-      font-size: 17px;
-      line-height: 1.5;
+      padding: 11px 14px;
+      border-radius: 16px;
+      font-size: 16px;
+      line-height: 1.45;
       word-break: break-word;
     }
-    .msg.driver {
-      align-self: flex-start;
-      background: var(--blue);
-      border-bottom-left-radius: 4px;
-    }
-    .msg.admin {
-      align-self: flex-end;
-      background: var(--green);
-      border-bottom-right-radius: 4px;
-    }
-    .msg.system {
+    .msg.driver { align-self: flex-start; background: var(--blue); border-bottom-left-radius: 4px; }
+    .msg.admin { align-self: flex-end; background: var(--green); border-bottom-right-radius: 4px; }
+    .msg-meta { font-size: 11px; opacity: 0.85; margin-bottom: 3px; }
+    .closed-pill {
       align-self: center;
-      max-width: 95%;
-      background: #334155;
-      color: #f8fafc;
-      font-size: 14px;
-      padding: 8px 14px;
-    }
-    .meta {
-      font-size: 12px;
-      opacity: 0.85;
-      margin-bottom: 4px;
+      background: #17253b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
     }
 
-    .composer {
-      padding: 12px;
+    /* 快捷鍵區塊 */
+    .quick-wrap {
+      padding: 12px 14px;
+      background: #0d1628;
       border-top: 1px solid var(--border);
+    }
+    .quick-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tile-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 12px;
+      border-radius: 14px;
       background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 16px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+    }
+    .tile-btn.assist { background: #2b1d0e; border-color: #92400e; color: #fef3c7; }
+    .tile-btn.gate { background: #0b2e1e; border-color: #15803d; color: #dcfce7; }
+    .tile-icon { font-size: 22px; flex: 0 0 auto; }
+    .leave-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 13px;
+      border-radius: 14px;
+      background: #0c2b24;
+      border: 1px solid #14b8a6;
+      color: #99f6e4;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* 輸入列 */
+    .composer {
       display: flex;
       gap: 8px;
+      padding: 12px 14px 14px;
+      background: var(--shell);
+      border-top: 1px solid var(--border);
       align-items: center;
     }
-    .composer input { flex: 1; font-size: 16px; padding: 12px; }
-    .voice-status {
-      padding: 0 14px 10px;
-      font-size: 13px;
-      color: #fde68a;
-      background: var(--card);
-      display: none;
+    .composer input { flex: 1; padding: 13px 14px; font-size: 15px; border-radius: 14px; }
+    .icon-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      font-size: 20px;
+      cursor: pointer;
+      flex: 0 0 auto;
     }
-    .voice-status.show { display: block; }
+    .icon-btn.listening { background: var(--red); border-color: #fca5a5; }
+    .send-btn {
+      padding: 0 18px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--blue);
+      border-color: #3b82f6;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .send-btn.admin { background: var(--green); border-color: #22c55e; }
 
+    /* QR Modal */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 60;
       background: rgba(2, 6, 23, 0.78);
+      z-index: 60;
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -227,410 +239,260 @@
     .modal.open { display: flex; }
     .modal-card {
       width: 100%;
-      max-width: 440px;
-      background: var(--panel);
+      max-width: 380px;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 20px;
       text-align: center;
     }
-    .modal-card img {
-      display: block;
-      margin: 14px auto;
-      background: #fff;
-      padding: 10px;
-      border-radius: 12px;
-    }
-    .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-    @media print {
-      .topbar, .grid, .gate-banner, .modal-actions { display: none !important; }
-      .modal { position: static; display: block; background: #fff; }
-      .modal-card { border: none; color: #000; box-shadow: none; }
-    }
+    .modal-card img { display: block; margin: 12px auto; background: #fff; padding: 8px; border-radius: 12px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-wrap">
-      <div class="brand">🚗 國雲停車無障礙即時溝通</div>
-      <span id="statusPill" class="pill warn">連線中...</span>
+  <div class="app">
+    <div class="hero">
+      <div class="hero-top">
+        <div class="app-icon">🤟</div>
+        <div>
+          <div class="hero-title">停車場即時文字溝通系統</div>
+          <div class="hero-sub">
+            <span id="statusDot" class="dot warn"></span>
+            <span id="statusText">聽語障友善無障礙 · 連線中...</span>
+          </div>
+        </div>
+      </div>
+      <div class="tabs">
+        <button id="tabDriver" class="tab-btn active" onclick="setRole('driver')">📱 駕駛手機端</button>
+        <button id="tabAdmin" class="tab-btn" onclick="setRole('admin')">🖥️ 管理室後台</button>
+      </div>
     </div>
-    <div class="controls">
+
+    <div class="meta-bar">
       <select id="siteSelect" aria-label="場站"></select>
-      <input id="laneInput" value="出口1" style="width:96px" aria-label="車道或位置" />
-      <select id="roleSelect" aria-label="檢視模式">
-        <option value="both">雙視角並排</option>
-        <option value="driver">駕駛手機端</option>
-        <option value="admin">管理室後台端</option>
-      </select>
-      <button id="soundBtn" class="amber">開啟音效/通知</button>
-      <button id="qrBtn" class="ghost">場站 QR Code</button>
+      <input id="laneInput" value="出口1" aria-label="車道" />
+      <button id="soundBtn" class="mini-btn amber" onclick="enableAlert()">🔔 音效</button>
+      <button class="mini-btn" onclick="openQr()">QR</button>
     </div>
-  </header>
 
-  <div id="gateBanner" class="gate-banner">✅ 管理室已執行遠端開閘指令，請留意柵欄狀態並緩慢通行</div>
+    <div id="feed" class="feed"></div>
 
-  <main class="grid">
-    <section class="card driver" id="driverCard">
-      <div class="card-head">
-        <div>
-          <div class="card-title">駕駛端（聽語障大字版）</div>
-          <div class="sub" id="driverSub"></div>
-        </div>
-        <button class="ghost" onclick="sendSystemAction('driver', '【狀態回報】已確認畫面，等待管理室處理')">確認在場</button>
-      </div>
+    <div id="driverQuick" class="quick-wrap">
+      <div class="quick-label">⚡ 點擊一鍵發送（不用打字）</div>
       <div class="quick-grid">
-        <button class="quick-btn" onclick="sendMsg('driver', '柵欄未開啟，請協助遠端開閘')">🚧 柵欄未開</button>
-        <button class="quick-btn" onclick="sendMsg('driver', '繳費機無法辨識車牌或票卡')">💳 繳費異常</button>
-        <button class="quick-btn" onclick="sendMsg('driver', '車牌辨識失敗，請協助確認或開閘')">📷 辨識失敗</button>
-        <button class="quick-btn" onclick="sendMsg('driver', '需要人員到場協助')">🙋 需到場協助</button>
+        <button class="tile-btn" onclick="sendMsg('driver', '柵欄沒開，請協助遠端開閘')"><span class="tile-icon">🚧</span><span>柵欄沒開</span></button>
+        <button class="tile-btn" onclick="sendMsg('driver', '繳費機異常，無法完成扣款')"><span class="tile-icon">💳</span><span>繳費機異常</span></button>
+        <button class="tile-btn" onclick="sendMsg('driver', '遺失票卡，請協助處理')"><span class="tile-icon">🎫</span><span>遺失票卡</span></button>
+        <button class="tile-btn assist" onclick="sendMsg('driver', '需要人員到場協助')"><span class="tile-icon">🙋</span><span>需要人員協助</span></button>
       </div>
-      <div class="feed" id="driverFeed">
-        <div class="empty">尚無訊息。<br/>可點上方大按鈕或輸入文字呼叫管理室。</div>
-      </div>
-      <div class="voice-status" id="driverVoiceStatus"></div>
-      <div class="composer">
-        <button id="driverVoiceBtn" onclick="toggleVoice('driver')" title="語音轉文字">🎤</button>
-        <input id="driverInput" placeholder="輸入要傳給管理室的文字..." onkeydown="if(event.key==='Enter') sendInput('driver')" />
-        <button class="primary" onclick="sendInput('driver')">送出</button>
-      </div>
-    </section>
+      <button class="leave-btn" onclick="sendMsg('driver', '✅ 我已離場，感謝協助')">✅ 我已離場</button>
+    </div>
 
-    <section class="card admin" id="adminCard">
-      <div class="card-head">
-        <div>
-          <div class="card-title">管理室後台端</div>
-          <div class="sub" id="adminSub"></div>
-        </div>
-        <button class="success" onclick="triggerRemoteGate()">🔓 遠端開閘</button>
-      </div>
+    <div id="adminQuick" class="quick-wrap" style="display:none;">
+      <div class="quick-label">⚡ 管理室快捷回覆</div>
       <div class="quick-grid">
-        <button class="quick-btn" onclick="triggerRemoteGate()">✅ 已遠端開閘</button>
-        <button class="quick-btn" onclick="sendMsg('admin', '已派員前往現場協助，請稍候')">🚶 已派員前往</button>
-        <button class="quick-btn" onclick="sendMsg('admin', '請將車輛稍微後退至黃線後再重新辨識')">↩️ 請退後重刷</button>
-        <button class="quick-btn" onclick="sendMsg('admin', '已核對資料完成，請依指示通行')">✔️ 核對完成</button>
+        <button class="tile-btn gate" onclick="sendMsg('admin', '已遠端開閘，請緩慢通行')"><span class="tile-icon">🔓</span><span>已遠端開閘</span></button>
+        <button class="tile-btn" onclick="sendMsg('admin', '已派員前往現場協助，請稍候')"><span class="tile-icon">🚶</span><span>已派員前往</span></button>
+        <button class="tile-btn" onclick="sendMsg('admin', '請退後至黃線後重新辨識')"><span class="tile-icon">↩️</span><span>請退後重刷</span></button>
+        <button class="tile-btn assist" onclick="sendMsg('admin', '此通話案件已標記為【已結案】。')"><span class="tile-icon">✔️</span><span>標記已結案</span></button>
       </div>
-      <div class="feed" id="adminFeed">
-        <div class="empty">等待場站呼叫中...<br/>收到訊息會自動響鈴、閃爍與推播通知。</div>
-      </div>
-      <div class="voice-status" id="adminVoiceStatus"></div>
-      <div class="composer">
-        <button id="adminVoiceBtn" onclick="toggleVoice('admin')" title="語音轉文字">🎤</button>
-        <input id="adminInput" placeholder="輸入回覆內容（或按麥克風說話轉文字）..." onkeydown="if(event.key==='Enter') sendInput('admin')" />
-        <button class="success" onclick="sendInput('admin')">回覆</button>
-      </div>
-    </section>
-  </main>
+    </div>
 
-  <div class="modal" id="qrModal" onclick="if(event.target===this) closeQr()">
+    <div class="composer">
+      <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
+      <input id="msgInput" placeholder="輸入文字訊息..." onkeydown="if(event.key==='Enter') sendInput()" />
+      <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
+    </div>
+  </div>
+
+  <div id="qrModal" class="modal" onclick="if(event.target===this) closeQr()">
     <div class="modal-card">
-      <h3 id="qrTitle" style="margin:0 0 6px;">場站專屬 QR Code</h3>
-      <div class="sub" id="qrHint">掃描後直接帶入此場站與車道進入駕駛端</div>
-      <img id="qrImg" width="230" height="230" alt="QR Code" />
-      <div id="qrUrl" class="sub" style="word-break:break-all;margin-bottom:14px;"></div>
-      <div class="modal-actions">
-        <button class="primary" onclick="window.print()">列印張貼</button>
-        <button onclick="closeQr()">關閉</button>
-      </div>
+      <div id="qrTitle" style="font-weight:800;font-size:17px;"></div>
+      <img id="qrImg" width="210" height="210" alt="QR Code" />
+      <div id="qrUrl" style="font-size:11px;color:#93a6c7;word-break:break-all;margin-bottom:12px;"></div>
+      <button class="mini-btn" onclick="closeQr()">關閉</button>
     </div>
   </div>
 
   <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbzSjAQaTOWRQZWwBdY8qZ84aerkvmCWxMVeLk_Ye-vXo0Z6G4mwPK7COHHN1e00u6yITQ/exec';
-    const SITES = [
-      '桃園文化公園地下',
-      '明光街停車場',
-      '永豐路停車場',
-      '瑞祥停車場',
-      '平鎮文化停車場',
-      '建德停車場',
-      '廣興停車場'
-    ];
+    const SITES = ['桃園文化公園地下', '明光街停車場', '永豐路停車場', '瑞祥停車場', '平鎮文化停車場', '建德停車場', '廣興停車場'];
 
-    const params = new URLSearchParams(location.search);
-    let currentSite = params.get('site') || SITES[0];
-    let currentLane = params.get('lane') || '出口1';
-    let currentRole = params.get('role') || 'both';
-
+    const qs = new URLSearchParams(location.search);
+    let site = qs.get('site') || SITES[0];
+    let lane = qs.get('lane') || '出口1';
+    let role = qs.get('role') === 'admin' ? 'admin' : 'driver';
     let lastId = 0;
-    let isInitialLoad = true;
-    let unreadCount = 0;
-    let titleTimer = null;
+    let isInitial = true;
     let audioCtx = null;
-    let recognizer = null;
-    let activeVoiceRole = null;
-    const renderedIds = new Set();
+    let rec = null;
+    const seen = new Set();
 
-    const siteSelect = document.getElementById('siteSelect');
-    const laneInput = document.getElementById('laneInput');
-    const roleSelect = document.getElementById('roleSelect');
-    const statusPill = document.getElementById('statusPill');
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const shortTime = t => {
+      const m = String(t || '').match(/(\d{2}:\d{2}:\d{2})/);
+      return m ? m[1] : '';
+    };
 
-    function esc(s) {
-      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function init() {
+      const sel = document.getElementById('siteSelect');
+      const list = SITES.includes(site) ? SITES : [site, ...SITES];
+      sel.innerHTML = list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      sel.value = site;
+      document.getElementById('laneInput').value = lane;
+
+      sel.onchange = () => { site = sel.value; resetFeed(); };
+      document.getElementById('laneInput').onchange = e => { lane = e.target.value.trim() || '出口1'; };
+      applyRole();
     }
 
-    function initUI() {
-      const list = SITES.includes(currentSite) ? SITES : [currentSite, ...SITES];
-      siteSelect.innerHTML = list.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-      siteSelect.value = currentSite;
-      laneInput.value = currentLane;
-      roleSelect.value = currentRole;
-
+    function setRole(next) {
+      role = next;
       applyRole();
-      updateSubtitles();
-
-      siteSelect.onchange = () => { currentSite = siteSelect.value; resetFeed(); updateSubtitles(); };
-      laneInput.onchange = () => { currentLane = laneInput.value.trim() || '出口1'; updateSubtitles(); };
-      roleSelect.onchange = () => { currentRole = roleSelect.value; applyRole(); };
     }
 
     function applyRole() {
-      document.getElementById('driverCard').style.display = currentRole === 'admin' ? 'none' : 'flex';
-      document.getElementById('adminCard').style.display = currentRole === 'driver' ? 'none' : 'flex';
-    }
-
-    function updateSubtitles() {
-      const txt = `${currentSite}｜${currentLane}`;
-      document.getElementById('driverSub').textContent = txt;
-      document.getElementById('adminSub').textContent = txt;
-    }
-
-    function clearEmpty(feedEl) {
-      const empty = feedEl.querySelector('.empty');
-      if (empty) empty.remove();
+      const isAdmin = role === 'admin';
+      document.getElementById('tabDriver').classList.toggle('active', !isAdmin);
+      document.getElementById('tabAdmin').classList.toggle('active', isAdmin);
+      document.getElementById('driverQuick').style.display = isAdmin ? 'none' : 'block';
+      document.getElementById('adminQuick').style.display = isAdmin ? 'block' : 'none';
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.textContent = isAdmin ? '➤ 回覆' : '➤ 發送';
+      sendBtn.classList.toggle('admin', isAdmin);
     }
 
     function resetFeed() {
       lastId = 0;
-      isInitialLoad = true;
-      renderedIds.clear();
-      document.getElementById('driverFeed').innerHTML = '<div class="empty">切換場站中...</div>';
-      document.getElementById('adminFeed').innerHTML = '<div class="empty">切換場站中...</div>';
-      pollMessages();
+      isInitial = true;
+      seen.clear();
+      document.getElementById('feed').innerHTML = '';
+      poll();
     }
 
-    function playBeep() {
+    function beep() {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const t = audioCtx.currentTime;
-        [880, 1174.66].forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, t + i * 0.14);
-          gain.gain.setValueAtTime(0.2, t + i * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.14 + 0.28);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(t + i * 0.14);
-          osc.stop(t + i * 0.14 + 0.3);
+        const now = audioCtx.currentTime;
+        [880, 1174.66].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.frequency.setValueAtTime(f, now + i * 0.14);
+          g.gain.setValueAtTime(0.18, now + i * 0.14);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+          o.connect(g).connect(audioCtx.destination);
+          o.start(now + i * 0.14);
+          o.stop(now + i * 0.14 + 0.26);
         });
       } catch (_) {}
     }
 
-    function triggerAlert(msg) {
-      playBeep();
-      if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
-      document.body.classList.add('alert-flash');
-      setTimeout(() => document.body.classList.remove('alert-flash'), 1200);
+    async function enableAlert() {
+      beep();
+      if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+      const btn = document.getElementById('soundBtn');
+      btn.textContent = '🔔 已開';
+      btn.classList.remove('amber');
+      btn.classList.add('on');
+    }
 
-      if (document.hidden || currentRole === 'admin') {
-        unreadCount += 1;
-        startTitleFlash(`(${unreadCount}) 新呼叫 - ${msg.site}`);
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(`無障礙呼叫｜${msg.site} (${msg.lane})`, { body: msg.text });
-        }
+    function renderMsg(m) {
+      if (seen.has(m.id)) return;
+      seen.add(m.id);
+      const feed = document.getElementById('feed');
+      if (String(m.text).includes('已結案')) {
+        feed.insertAdjacentHTML('beforeend', `<div class="closed-pill">✅ ${esc(m.text)}</div>`);
+      } else {
+        const who = m.sender === 'admin' ? '管理室' : '駕駛';
+        feed.insertAdjacentHTML('beforeend', `
+          <div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}">
+            <div class="msg-meta">${who} · ${shortTime(m.time)} · ${esc(m.lane || '')}</div>
+            <div>${esc(m.text)}</div>
+          </div>`);
       }
+      feed.scrollTop = feed.scrollHeight;
     }
 
-    function startTitleFlash(alertText) {
-      if (titleTimer) clearInterval(titleTimer);
-      const base = '國雲停車無障礙即時溝通系統';
-      let flip = false;
-      titleTimer = setInterval(() => {
-        if (!document.hidden) {
-          clearInterval(titleTimer);
-          titleTimer = null;
-          unreadCount = 0;
-          document.title = base;
-          return;
-        }
-        document.title = flip ? alertText : base;
-        flip = !flip;
-      }, 900);
-    }
-
-    document.getElementById('soundBtn').onclick = async () => {
-      playBeep();
-      if ('Notification' in window && Notification.permission === 'default') {
-        await Notification.requestPermission();
-      }
-      document.getElementById('soundBtn').textContent = '音效/通知已啟用';
-    };
-
-    function showGateBanner() {
-      const banner = document.getElementById('gateBanner');
-      banner.classList.add('show');
-      setTimeout(() => banner.classList.remove('show'), 8000);
-    }
-
-    function appendMessage(msg) {
-      if (renderedIds.has(msg.id)) return;
-      renderedIds.add(msg.id);
-
-      const isGate = msg.text.includes('遠端開閘');
-      if (isGate && msg.sender === 'admin') showGateBanner();
-
-      const cls = msg.sender === 'system' ? 'system' : (msg.sender === 'admin' ? 'admin' : 'driver');
-      const who = msg.sender === 'system' ? '系統' : (msg.sender === 'admin' ? '管理室' : '駕駛');
-      const html = `
-        <div class="msg ${cls}">
-          <div class="meta">${esc(msg.site)}・${esc(msg.lane)}｜${who}｜${esc(msg.time || '')}</div>
-          <div>${esc(msg.text)}</div>
-        </div>`;
-
-      ['driverFeed', 'adminFeed'].forEach(id => {
-        const el = document.getElementById(id);
-        clearEmpty(el);
-        el.insertAdjacentHTML('beforeend', html);
-        el.scrollTop = el.scrollHeight;
-      });
-    }
-
-    async function pollMessages() {
+    async function poll() {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
       try {
-        const url = `${GAS_URL}?site=${encodeURIComponent(currentSite)}&sinceId=${lastId}`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const r = await fetch(`${GAS_URL}?site=${encodeURIComponent(site)}&sinceId=${lastId}`);
+        const data = await r.json();
         if (data.status === 'ok' && Array.isArray(data.messages)) {
           let latestDriver = null;
           for (const m of data.messages) {
-            appendMessage(m);
-            const idNum = Number(m.id) || 0;
-            if (idNum > lastId) lastId = idNum;
+            renderMsg(m);
+            const id = Number(m.id) || 0;
+            if (id > lastId) lastId = id;
             if (m.sender === 'driver') latestDriver = m;
           }
-          if (!isInitialLoad && latestDriver) {
-            triggerAlert(latestDriver);
+          if (!isInitial && latestDriver && role === 'admin') {
+            beep();
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            document.body.classList.add('alert-flash');
+            setTimeout(() => document.body.classList.remove('alert-flash'), 1000);
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(`無障礙呼叫｜${site}`, { body: latestDriver.text });
+            }
           }
-          isInitialLoad = false;
-          statusPill.textContent = '已同步';
-          statusPill.className = 'pill ok';
-        } else {
-          throw new Error(data.message || '回傳異常');
+          isInitial = false;
+          dot.className = 'dot';
+          txt.textContent = `聽語障友善無障礙 · 已同步（${site}）`;
         }
       } catch (_) {
-        statusPill.textContent = '同步重試中';
-        statusPill.className = 'pill warn';
+        dot.className = 'dot warn';
+        txt.textContent = '聽語障友善無障礙 · 同步重試中';
       }
     }
 
-    function sendInput(sender) {
-      const input = document.getElementById(sender === 'driver' ? 'driverInput' : 'adminInput');
-      const text = input.value.trim();
+    function sendInput() {
+      const inp = document.getElementById('msgInput');
+      const text = inp.value.trim();
       if (!text) return;
-      input.value = '';
-      sendMsg(sender, text);
-    }
-
-    function sendSystemAction(sender, text) {
-      sendMsg(sender, text);
-    }
-
-    function triggerRemoteGate() {
-      showGateBanner();
-      sendMsg('admin', '已收到，已為您遠端開閘，請緩慢通行');
+      inp.value = '';
+      sendMsg(role, text);
     }
 
     async function sendMsg(sender, text) {
-      const payload = { site: currentSite, lane: currentLane, sender, text };
-      try {
-        await fetch(GAS_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        setTimeout(pollMessages, 700);
-      } catch (_) {
-        alert('傳送失敗，請確認網路連線');
-      }
+      await fetch(GAS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ site, lane, sender, text })
+      });
+      setTimeout(poll, 700);
     }
 
-    function toggleVoice(role) {
+    function toggleVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        alert('此瀏覽器不支援語音轉文字，建議使用 Chrome 或改用快捷按鈕。');
-        return;
-      }
-      if (recognizer && activeVoiceRole === role) {
-        recognizer.stop();
-        return;
-      }
-      if (recognizer) recognizer.stop();
-
-      const rec = new SR();
+      if (!SR) return alert('此瀏覽器不支援語音轉文字');
+      if (rec) { rec.stop(); return; }
+      rec = new SR();
       rec.lang = 'zh-TW';
-      rec.interimResults = true;
-      activeVoiceRole = role;
-      recognizer = rec;
-
-      const btn = document.getElementById(role === 'driver' ? 'driverVoiceBtn' : 'adminVoiceBtn');
-      const statusEl = document.getElementById(role === 'driver' ? 'driverVoiceStatus' : 'adminVoiceStatus');
-      const inputEl = document.getElementById(role === 'driver' ? 'driverInput' : 'adminInput');
-
+      const btn = document.getElementById('voiceBtn');
       btn.classList.add('listening');
-      statusEl.textContent = '🎙️ 聆聽中（zh-TW）... 說完會自動填入輸入框';
-      statusEl.classList.add('show');
-
-      rec.onresult = (e) => {
-        let finalText = '';
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const t = e.results[i][0].transcript;
-          if (e.results[i].isFinal) finalText += t;
-          else interim += t;
-        }
-        if (finalText) {
-          inputEl.value = (inputEl.value ? inputEl.value + ' ' : '') + finalText.trim();
-        }
-        statusEl.textContent = interim ? `🎙️ 辨識中：${interim}` : '🎙️ 聆聽中...';
+      rec.onresult = e => {
+        const t = e.results[0][0].transcript;
+        const inp = document.getElementById('msgInput');
+        inp.value = (inp.value ? inp.value + ' ' : '') + t;
       };
-
-      rec.onend = () => {
-        btn.classList.remove('listening');
-        statusEl.classList.remove('show');
-        recognizer = null;
-        activeVoiceRole = null;
-      };
-
-      rec.onerror = () => {
-        btn.classList.remove('listening');
-        statusEl.textContent = '⚠️ 語音辨識中斷，請確認麥克風權限';
-        setTimeout(() => statusEl.classList.remove('show'), 2500);
-        recognizer = null;
-        activeVoiceRole = null;
-      };
-
+      rec.onend = () => { btn.classList.remove('listening'); rec = null; };
       rec.start();
     }
 
-    document.getElementById('qrBtn').onclick = () => {
-      const base = `${location.origin}${location.pathname}`;
-      const url = `${base}?site=${encodeURIComponent(currentSite)}&lane=${encodeURIComponent(currentLane)}&role=driver`;
-      document.getElementById('qrTitle').textContent = `${currentSite}（${currentLane}）`;
+    function openQr() {
+      const url = `${location.origin}${location.pathname}?site=${encodeURIComponent(site)}&lane=${encodeURIComponent(lane)}&role=driver`;
+      document.getElementById('qrTitle').textContent = `${site}（${lane}）`;
       document.getElementById('qrUrl').textContent = url;
-      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=230x230&data=${encodeURIComponent(url)}`;
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=${encodeURIComponent(url)}`;
       document.getElementById('qrModal').classList.add('open');
-    };
-
-    function closeQr() {
-      document.getElementById('qrModal').classList.remove('open');
     }
+    function closeQr() { document.getElementById('qrModal').classList.remove('open'); }
 
-    initUI();
-    pollMessages();
-    setInterval(pollMessages, 4000);
+    init();
+    poll();
+    setInterval(poll, 4000);
   </script>
 </body>
 </html>
