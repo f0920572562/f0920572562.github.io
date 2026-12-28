@@ -963,6 +963,7 @@ function startCamera(locId) {
   if (!STATE.currentLoc) return;
   STATE.capturedPhotos = [];
   STATE.capturedDataUrl = '';
+  STATE.retakeIndex = -1;
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
 }
 function addMorePhoto() {
@@ -971,15 +972,23 @@ function addMorePhoto() {
     alert('每個打卡地點最多拍攝 ' + MAX_CHECKIN_PHOTOS + ' 張照片。');
     return;
   }
+  STATE.retakeIndex = -1;
+  var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
+}
+function retakeSinglePhoto(idx) {
+  if (!STATE.capturedPhotos || idx < 0 || idx >= STATE.capturedPhotos.length) return;
+  STATE.retakeIndex = idx;
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
 }
 function retakePhoto() {
   STATE.capturedPhotos = [];
   STATE.capturedDataUrl = '';
+  STATE.retakeIndex = -1;
   var inp = document.getElementById('cameraInput'); inp.value = ''; inp.click();
 }
 function removeCapturedPhoto(idx) {
   if (!STATE.capturedPhotos) return;
+  STATE.retakeIndex = -1;
   STATE.capturedPhotos.splice(idx, 1);
   STATE.capturedDataUrl = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].dataUrl : '';
   STATE.capturedAt = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].capturedAt : '';
@@ -1001,7 +1010,8 @@ function renderCapturedPhotos() {
       return '<div style="position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0f172a;">' +
         '<img src="' + p.dataUrl + '" alt="照片 ' + (i + 1) + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;" />' +
         '<span style="position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (i + 1) + ' 張</span>' +
-        '<button type="button" onclick="removeCapturedPhoto(' + i + ')" style="position:absolute;right:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:99px;width:22px;height:22px;font-size:13px;line-height:1;cursor:pointer;">×</button>' +
+        '<button type="button" onclick="removeCapturedPhoto(' + i + ')" title="移除此張" style="position:absolute;right:6px;top:6px;background:rgba(220,38,38,.9);color:#fff;border:none;border-radius:99px;width:22px;height:22px;font-size:13px;line-height:1;cursor:pointer;">×</button>' +
+        '<button type="button" onclick="retakeSinglePhoto(' + i + ')" style="position:absolute;left:6px;right:6px;bottom:6px;background:rgba(15,23,42,.78);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 6px;font-size:12px;cursor:pointer;">重拍此張</button>' +
       '</div>';
     }).join('');
   }
@@ -1025,13 +1035,15 @@ function renderCapturedPhotos() {
 function cancelPreview() {
   STATE.capturedPhotos = [];
   STATE.capturedDataUrl = '';
+  STATE.retakeIndex = -1;
   showView('viewLocations');
 }
 function onPhotoCaptured(e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
   if (!STATE.capturedPhotos) STATE.capturedPhotos = [];
-  if (STATE.capturedPhotos.length >= MAX_CHECKIN_PHOTOS) {
+  var isRetake = (typeof STATE.retakeIndex === 'number' && STATE.retakeIndex >= 0 && STATE.retakeIndex < STATE.capturedPhotos.length);
+  if (!isRetake && STATE.capturedPhotos.length >= MAX_CHECKIN_PHOTOS) {
     alert('每個打卡地點最多拍攝 ' + MAX_CHECKIN_PHOTOS + ' 張照片。');
     return;
   }
@@ -1067,7 +1079,13 @@ function onPhotoCaptured(e) {
       ctx.fillText(capturedAt, bx + padX, by + boxH / 2 + 1);
       var dataUrl = canvas.toDataURL('image/jpeg', 0.7);
       var bytes = Math.round((dataUrl.length * 3) / 4);
-      STATE.capturedPhotos.push({ dataUrl: dataUrl, capturedAt: capturedAt, bytes: bytes });
+      var photoObj = { dataUrl: dataUrl, capturedAt: capturedAt, bytes: bytes };
+      if (isRetake) {
+        STATE.capturedPhotos[STATE.retakeIndex] = photoObj;
+        STATE.retakeIndex = -1;
+      } else {
+        STATE.capturedPhotos.push(photoObj);
+      }
       STATE.capturedDataUrl = STATE.capturedPhotos[0].dataUrl;
       STATE.capturedAt = STATE.capturedPhotos[0].capturedAt;
       STATE.capturedBytes = bytes;
