@@ -1002,6 +1002,38 @@ function openLocationPhotos(locId) {
   STATE.selectedPhotoIdx = -1;
   renderCapturedPhotos();
   showView('viewPreview');
+  var done = STATE.todayStatus && STATE.todayStatus[key];
+  if (!existing.length && done && STATE.empCreds && STATE.empCreds.empCode && STATE.currentSite) {
+    var reqLocId = locId;
+    var reqKey = key;
+    setLoading(true, '載入已上傳的打卡照片…');
+    callApi('ciGetMyTodayPhotos', {
+      empCode: STATE.empCreds.empCode,
+      siteId: STATE.currentSite.siteId,
+      locId: reqLocId
+    })
+      .then(function(res) {
+        if (!STATE.currentLoc || STATE.currentLoc.locId !== reqLocId) return;
+        var loaded = (res && Array.isArray(res.photos) ? res.photos : []).map(function(p) {
+          return {
+            dataUrl: p.dataUrl,
+            capturedAt: p.checkedAt || res.checkedAt || '',
+            bytes: Math.round((String(p.dataUrl || '').length * 3) / 4)
+          };
+        });
+        if (!loaded.length) return;
+        if (!STATE.locPhotosCache) STATE.locPhotosCache = {};
+        STATE.locPhotosCache[reqKey] = loaded.slice();
+        if (!STATE.capturedPhotos || !STATE.capturedPhotos.length) {
+          STATE.capturedPhotos = loaded;
+          STATE.capturedDataUrl = loaded[0].dataUrl;
+          STATE.capturedAt = loaded[0].capturedAt;
+          renderCapturedPhotos();
+        }
+      })
+      .catch(function() {})
+      .finally(function() { setLoading(false); });
+  }
 }
 function startCamera(locId) {
   STATE.currentLoc = STATE.locations.filter(function(l) { return l.locId === locId; })[0];
