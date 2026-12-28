@@ -193,6 +193,25 @@
     }
     .send-btn.admin { background: var(--green); border-color: #22c55e; }
 
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sending-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.45);
+      z-index: 80; align-items: center; justify-content: center;
+    }
+    .sending-overlay.show { display: flex; }
+    .sending-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      padding: 12px 20px; border-radius: 999px; font-size: 15px; font-weight: 800;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .spinner {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #38bdf8;
+      animation: spin 0.75s linear infinite;
+    }
+
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
       z-index: 60; align-items: center; justify-content: center; padding: 16px;
@@ -297,6 +316,10 @@
       <div id="qrUrl" style="display:none;"></div>
       <button class="mini-btn" onclick="closeQr()">關閉</button>
     </div>
+  </div>
+
+  <div id="sendingOverlay" class="sending-overlay">
+    <div class="sending-pill"><span class="spinner"></span><span id="sendingText">傳送中…</span></div>
   </div>
 
   <script>
@@ -575,12 +598,21 @@
       aFeed.scrollTop = aFeed.scrollHeight;
     }
 
+    let isSending = false;
+    function setSending(show, text) {
+      isSending = !!show;
+      const el = document.getElementById('sendingOverlay');
+      const txt = document.getElementById('sendingText');
+      if (txt) txt.textContent = text || '傳送中…';
+      if (el) el.classList.toggle('show', !!show);
+    }
+
     async function poll() {
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
       const targets = site === ALL_SITES ? SITES : [site];
       try {
-        const results = await Promise.all(targets.map(async s => {
+        const settled = await Promise.allSettled(targets.map(async s => {
           const since = lastIdBySite[s] || 0;
           const r = await fetch(`${GAS_URL}?site=${encodeURIComponent(s)}&sinceId=${since}`);
           const data = await r.json();
@@ -588,7 +620,9 @@
         }));
         let latestIncoming = null;
         let okCount = 0;
-        for (const { s, data } of results) {
+        for (const item of settled) {
+          if (item.status !== 'fulfilled') continue;
+          const { s, data } = item.value;
           if (data && data.status === 'ok' && Array.isArray(data.messages)) {
             okCount++;
             for (const m of data.messages) {
@@ -607,6 +641,7 @@
               const sess = driverSessions.get(key);
               if (m._lane) sess.lane = m._lane;
               sess.msgs.push(m);
+              sess.msgs.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
               const id = Number(m.id) || 0;
               if (id > (lastIdBySite[s] || 0)) lastIdBySite[s] = id;
               if (id > lastId) lastId = id;
@@ -630,6 +665,7 @@
     }
 
     function sendInput() {
+      if (isSending) return;
       const inp = document.getElementById('msgInput');
       const text = inp.value.trim();
       if (!text) return;
@@ -641,19 +677,26 @@
     function sendCloseCase(key) { sendMsg('admin', '此通話案件已標記為【已結案】。', key); }
 
     async function sendMsg(sender, text, explicitKey) {
+      if (isSending) return;
       const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
       const sess = sessKey ? driverSessions.get(sessKey) : null;
       const targetSite = sess ? sess.site : (site === ALL_SITES ? SITES[0] : site);
       const targetSid = sender === 'admin' ? (sess ? sess.sid : mySid) : mySid;
       const targetLane = sess ? sess.lane : lane;
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
-      await fetch(GAS_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ site: targetSite, lane: taggedLane, sender, text })
-      });
-      setTimeout(poll, 700);
+      setSending(true, '傳送中…');
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ site: targetSite, lane: taggedLane, sender, text })
+        });
+        await new Promise(r => setTimeout(r, 900));
+        await poll();
+      } finally {
+        setSending(false);
+      }
     }
 
     function toggleVoice() {
