@@ -512,7 +512,7 @@
       const myMsgs = messages.filter(m => m._sid === mySid);
       const isClosed = isSessionClosed(myMsgs);
       const tag = document.getElementById('driverStateTag');
-      tag.textContent = isClosed ? '已結案' : '處理中';
+      tag.textContent = isClosed ? '已完成' : '處理中';
       tag.classList.toggle('open', !isClosed);
 
       const dFeed = document.getElementById('driverFeed');
@@ -679,7 +679,11 @@
     }
 
     function sendGate(key) { sendMsg('admin', '已為您遠端開啟柵欄，請慢行離場！', key); }
-    function sendCloseCase(key) { sendMsg('admin', '此通話案件已標記為【已結案】。', key); }
+    async function sendCloseCase(key) {
+      await sendMsg('admin', '此通話案件已標記為【已結案】。', key);
+      toggleAdminChat(false);
+      renderViews();
+    }
 
     async function sendMsg(sender, text, explicitKey) {
       if (isSending) return;
