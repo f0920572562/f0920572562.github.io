@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>停車場即時文字溝通系統</title>
+  <title>聽語友善服務</title>
   <style>
     :root {
       --bg: #070d19;
@@ -211,7 +211,7 @@
       <div class="hero-top">
         <div class="logo">🤟</div>
         <div>
-          <div class="hero-title">停車場即時文字溝通系統</div>
+          <div class="hero-title">聽語友善服務</div>
           <div class="hero-sub">
             <span id="statusDot" class="dot warn"></span>
             <span id="statusText">聽語障友善無障礙 · 連線中...</span>
@@ -226,7 +226,7 @@
 
     <div class="meta-bar">
       <select id="siteSelect" aria-label="場站"></select>
-      <input id="laneInput" value="出口1" aria-label="車道" />
+      <input id="laneInput" value="即時" aria-label="車道" />
       <button id="soundBtn" class="mini-btn amber" onclick="enableAlert()">🔔 音效</button>
       <button id="qrBtn" class="mini-btn" onclick="openQr()">QR</button>
     </div>
@@ -305,7 +305,7 @@
 
     const qs = new URLSearchParams(location.search);
     let site = qs.get('site') || ALL_SITES;
-    let lane = qs.get('lane') || '出口1';
+    let lane = qs.get('lane') || '即時';
     let role = qs.get('role') === 'admin' ? 'admin' : (qs.get('role') === 'driver' ? 'driver' : (window.innerWidth >= 768 ? 'admin' : 'driver'));
     let lastId = 0;
     const lastIdBySite = {};
@@ -337,8 +337,8 @@
     function parseLaneMeta(rawLane) {
       const s = String(rawLane || '');
       const m = s.match(/^(.*?)\s*\[([A-Za-z0-9_-]+)\]\s*$/);
-      if (m) return { lane: m[1].trim() || '出口1', sid: m[2].trim() };
-      return { lane: s.trim() || '出口1', sid: '' };
+      if (m) return { lane: m[1].trim() || '即時', sid: m[2].trim() };
+      return { lane: s.trim() || '即時', sid: '' };
     }
 
     const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -355,7 +355,7 @@
       sel.value = site;
       document.getElementById('laneInput').value = lane;
       sel.onchange = () => { site = sel.value; resetFeed(); };
-      document.getElementById('laneInput').onchange = e => { lane = e.target.value.trim() || '出口1'; syncLabels(); };
+      document.getElementById('laneInput').onchange = e => { lane = e.target.value.trim() || '即時'; syncLabels(); };
       syncLabels();
       applyRole();
     }
@@ -471,15 +471,23 @@
       tag.classList.toggle('open', !isClosed);
 
       const dFeed = document.getElementById('driverFeed');
-      const items = [
-        '<div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>',
-        ...myMsgs.map(m => {
-          if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
-          if (String(m.text).includes('遠端開啟柵欄')) return `<div class="gate-card">🔓 ${esc(m.text)}</div>`;
-          const who = m.sender === 'admin' ? '管理室' : '您';
-          return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}"><div class="msg-meta">${who} · ${shortTime(m.time)}</div><div>${esc(m.text)}</div></div>`;
-        })
-      ];
+      let items;
+      if (isClosed) {
+        items = [
+          '<div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>',
+          '<div class="closed-pill">✅ 此通話案件已標記為【已結案】。</div>'
+        ];
+      } else {
+        items = [
+          '<div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>',
+          ...myMsgs.map(m => {
+            if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
+            if (String(m.text).includes('遠端開啟柵欄')) return `<div class="gate-card">🔓 ${esc(m.text)}</div>`;
+            const who = m.sender === 'admin' ? '管理室' : '您';
+            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}"><div class="msg-meta">${who} · ${shortTime(m.time)}</div><div>${esc(m.text)}</div></div>`;
+          })
+        ];
+      }
       dFeed.innerHTML = items.join('');
       dFeed.scrollTop = dFeed.scrollHeight;
 
