@@ -542,7 +542,10 @@
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="view-head">
         <strong id="modalTitle">打卡照片</strong>
-        <button class="btn btn-sm btn-ghost" onclick="closePhotoModal()">關閉</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm btn-danger hidden" id="btnModalDeletePhoto" onclick="deleteCurrentModalPhoto()">刪除此張</button>
+          <button class="btn btn-sm btn-ghost" onclick="closePhotoModal()">關閉</button>
+        </div>
       </div>
       <img id="modalImg" alt="放大照片" />
     </div>
@@ -1353,13 +1356,13 @@ function loadAdminRecords() {
         if (!fids.length) {
           thumbsHtml = '<div class="rec-thumb-wrap" data-file-id=""><span class="rec-thumb-msg">無照片</span></div>';
         } else if (fids.length === 1) {
-          thumbsHtml = '<div class="rec-thumb-wrap" data-file-id="' + esc(fids[0]) + '" onclick="loadAndShowPhoto(\'' + esc(fids[0]) + '\', \'' + esc(titleText) + '\', this)">' +
+          thumbsHtml = '<div class="rec-thumb-wrap" data-file-id="' + esc(fids[0]) + '" onclick="loadAndShowPhoto(\'' + esc(fids[0]) + '\', \'' + esc(titleText) + '\', this, \'' + esc(r.recordId) + '\')">' +
             '<span class="rec-thumb-msg">載入縮圖中…</span></div>';
         } else {
           thumbsHtml = '<div style="display:grid;grid-template-columns:repeat(' + fids.length + ',1fr);gap:2px;">' +
             fids.map(function(fid, i) {
               var subTitle = titleText + ' (' + (i + 1) + '/' + fids.length + ')';
-              return '<div class="rec-thumb-wrap" style="min-height:84px;" data-file-id="' + esc(fid) + '" onclick="loadAndShowPhoto(\'' + esc(fid) + '\', \'' + esc(subTitle) + '\', this)">' +
+              return '<div class="rec-thumb-wrap" style="min-height:84px;" data-file-id="' + esc(fid) + '" onclick="loadAndShowPhoto(\'' + esc(fid) + '\', \'' + esc(subTitle) + '\', this, \'' + esc(r.recordId) + '\')">' +
                 '<span class="rec-thumb-msg">載入中</span></div>';
             }).join('') + '</div>';
         }
@@ -1405,8 +1408,11 @@ function autoLoadRecordThumbnails(mySeq) {
   for (var c = 0; c < Math.min(concurrency, wraps.length); c++) next();
 }
 
-function loadAndShowPhoto(fileId, title, wrapEl) {
+function loadAndShowPhoto(fileId, title, wrapEl, recordId) {
   if (!fileId) { alert('此紀錄沒有照片檔案'); return; }
+  STATE.modalPhoto = { recordId: recordId || '', fileId: fileId };
+  var delBtn = document.getElementById('btnModalDeletePhoto');
+  if (delBtn) delBtn.classList.toggle('hidden', !recordId || !STATE.adminToken);
   var existingImg = wrapEl && wrapEl.querySelector('img');
   if (existingImg && existingImg.src) {
     document.getElementById('modalTitle').textContent = title;
@@ -1425,7 +1431,28 @@ function loadAndShowPhoto(fileId, title, wrapEl) {
     .catch(function(err) { alert(err.message || '讀取照片失敗'); })
     .finally(function() { setLoading(false); });
 }
-function closePhotoModal() { document.getElementById('photoModal').classList.remove('show'); }
+function closePhotoModal() {
+  STATE.modalPhoto = null;
+  document.getElementById('photoModal').classList.remove('show');
+}
+function deleteCurrentModalPhoto() {
+  var mp = STATE.modalPhoto;
+  if (!mp || !mp.recordId || !mp.fileId) return;
+  if (!confirm('確定要單獨刪除這張照片嗎？（若為該筆紀錄最後一張，將一併刪除紀錄）')) return;
+  setLoading(true, '刪除照片中…');
+  callApi('ciAdminDeleteSinglePhoto', {
+    adminToken: STATE.adminToken,
+    recordId: mp.recordId,
+    fileId: mp.fileId
+  })
+    .then(function(res) {
+      closePhotoModal();
+      showToast(res.recordDeleted ? '已刪除最後一張照片並移除紀錄' : '已刪除單張照片');
+      loadAdminRecords();
+    })
+    .catch(function(err) { alert(err.message || '刪除照片失敗'); })
+    .finally(function() { setLoading(false); });
+}
 
 function deleteSingleRecord(recordId) {
   if (!confirm('確定刪除此筆打卡紀錄，並同時將雲端硬碟的照片移至垃圾桶嗎？')) return;
