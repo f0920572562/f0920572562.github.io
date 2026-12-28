@@ -406,7 +406,7 @@
           <h2 style="margin:0;">確認打卡照片</h2>
           <span class="badge" id="previewCountBadge">0 / 3</span>
         </div>
-        <div id="previewGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:10px;"></div>
+        <div id="previewGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;"></div>
         <div class="preview-box hidden"><img id="previewImg" alt="打卡照片預覽" /></div>
         <p class="muted" id="previewMeta" style="margin:0 0 12px;"></p>
         <div class="grid-2">
@@ -1079,7 +1079,32 @@ function renderCapturedPhotos() {
         );
       }
     }
+    var refFileId = (STATE.currentLoc && STATE.currentLoc.refPhotoFileId) ? String(STATE.currentLoc.refPhotoFileId).trim() : '';
+    var refCached = refFileId && STATE.refPhotoCache && STATE.refPhotoCache[refFileId];
+    if (refFileId) {
+      html.push(
+        '<div style="display:flex;flex-direction:column;gap:6px;">' +
+          '<div id="previewRefSlot" onclick="showRefPhotoModal(\'' + esc(refFileId) + '\')" style="position:relative;border-radius:10px;overflow:hidden;border:2px solid #0ea5e9;background:#0f172a;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;cursor:pointer;">' +
+            (refCached
+              ? '<img src="' + refCached + '" alt="參考照片" style="width:100%;height:100%;object-fit:cover;display:block;" />'
+              : '<span style="color:#e2e8f0;font-size:12px;">載入參考照…</span>') +
+            '<span style="position:absolute;left:6px;top:6px;background:rgba(14,165,233,.9);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">參考位置</span>' +
+          '</div>' +
+        '</div>'
+      );
+    } else {
+      html.push(
+        '<div style="display:flex;flex-direction:column;gap:6px;">' +
+          '<div style="position:relative;border-radius:10px;border:2px dashed #bae6fd;background:#f0f9ff;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#0369a1;padding:8px;text-align:center;">' +
+            '<span style="position:absolute;left:6px;top:6px;background:#e0f2fe;color:#0369a1;font-size:11px;padding:2px 6px;border-radius:99px;">參考位置</span>' +
+            '<span style="font-size:12px;font-weight:600;">無參考照片</span>' +
+            '<span style="font-size:11px;color:#0284c7;">管理者可上傳</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }
     grid.innerHTML = html.join('');
+    if (refFileId && !refCached) loadPreviewRefPhoto(refFileId);
   }
   var totalBytes = list.reduce(function(sum, p) { return sum + (p.bytes || 0); }, 0);
   var firstAt = list[0] ? list[0].capturedAt : '';
@@ -1088,6 +1113,49 @@ function renderCapturedPhotos() {
     : '尚無本機照片，請點選上方格子拍照。';
   var confirmBtn = document.getElementById('btnConfirmUpload');
   if (confirmBtn) confirmBtn.disabled = !list.length;
+}
+function loadPreviewRefPhoto(fileId) {
+  if (!fileId) return;
+  if (!STATE.refPhotoCache) STATE.refPhotoCache = {};
+  if (STATE.refPhotoCache[fileId]) return;
+  callApi('ciGetRefPhotoDataUrl', { fileId: fileId })
+    .then(function(res) {
+      STATE.refPhotoCache[fileId] = res.dataUrl;
+      var slot = document.getElementById('previewRefSlot');
+      if (slot && STATE.currentLoc && STATE.currentLoc.refPhotoFileId === fileId) {
+        slot.innerHTML =
+          '<img src="' + res.dataUrl + '" alt="參考照片" style="width:100%;height:100%;object-fit:cover;display:block;" />' +
+          '<span style="position:absolute;left:6px;top:6px;background:rgba(14,165,233,.9);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">參考位置</span>';
+      }
+    })
+    .catch(function() {
+      var slot = document.getElementById('previewRefSlot');
+      if (slot) slot.innerHTML = '<span style="color:#e2e8f0;font-size:12px;">參考照載入失敗</span>';
+    });
+}
+function showRefPhotoModal(fileId) {
+  if (!fileId) return;
+  STATE.modalPhoto = null;
+  var delBtn = document.getElementById('btnModalDeletePhoto');
+  if (delBtn) delBtn.classList.add('hidden');
+  var title = (STATE.currentLoc ? STATE.currentLoc.locName : '') + ' - 參考位置照片';
+  if (STATE.refPhotoCache && STATE.refPhotoCache[fileId]) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalImg').src = STATE.refPhotoCache[fileId];
+    document.getElementById('photoModal').classList.add('show');
+    return;
+  }
+  setLoading(true, '讀取參考照片中…');
+  callApi('ciGetRefPhotoDataUrl', { fileId: fileId })
+    .then(function(res) {
+      if (!STATE.refPhotoCache) STATE.refPhotoCache = {};
+      STATE.refPhotoCache[fileId] = res.dataUrl;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalImg').src = res.dataUrl;
+      document.getElementById('photoModal').classList.add('show');
+    })
+    .catch(function(err) { alert(err.message || '讀取參考照片失敗'); })
+    .finally(function() { setLoading(false); });
 }
 function cancelPreview() {
   STATE.capturedPhotos = [];
@@ -1675,6 +1743,10 @@ function openLocEditor(locId) {
       '<div class="field"><label>所屬場別</label><select id="edLocSite" class="input">' + opts + '</select></div>' +
       '<div class="field"><label>打卡地點名稱</label><input id="edLocName" class="input" value="' + esc(l.locName) + '" /></div>' +
       '<div class="field"><label>排序數字</label><input id="edLocSort" type="number" class="input" value="' + l.sort + '" /></div>' +
+      '<div class="field"><label>參考照片（顯示於前端右下角第 4 格）</label>' +
+        '<input id="edLocRefPhoto" type="file" accept="image/*" class="input" />' +
+        (l.refPhotoFileId ? '<label style="margin-top:6px;display:block;font-weight:normal;font-size:12px;"><input id="edLocClearRef" type="checkbox" /> 清除目前參考照片</label>' : '') +
+      '</div>' +
       '<div class="field"><label><input id="edLocActive" type="checkbox" ' + (l.active ? 'checked' : '') + ' /> 啟用</label></div>' +
       '<button class="btn btn-primary btn-block" onclick="saveLoc(\'' + esc(locId) + '\')">儲存</button>';
   } else {
@@ -1738,15 +1810,39 @@ function saveLocBatch() {
     .finally(function() { setLoading(false); });
 }
 function saveLoc(locId) {
-  setLoading(true, '儲存打卡地點…');
-  callApi('ciAdminSaveLocation', {
-    adminToken: STATE.adminToken, locId: locId,
-    siteId: document.getElementById('edLocSite').value,
-    locName: document.getElementById('edLocName').value.trim(),
-    sort: Number(document.getElementById('edLocSort').value) || 0,
-    active: document.getElementById('edLocActive').checked
-  }).then(function() { closeEditModal(); showToast('已儲存打卡地點'); return loadAdminMeta(); })
-    .catch(function(err) { alert(err.message || '儲存失敗'); }).finally(function() { setLoading(false); });
+  var refInp = document.getElementById('edLocRefPhoto');
+  var refFile = refInp && refInp.files && refInp.files[0];
+  var clearEl = document.getElementById('edLocClearRef');
+  var clearRefPhoto = !!(clearEl && clearEl.checked);
+  function doSave(refDataUrl) {
+    setLoading(true, refDataUrl ? '上傳參考照片並儲存地點…' : '儲存打卡地點…');
+    callApi('ciAdminSaveLocation', {
+      adminToken: STATE.adminToken, locId: locId,
+      siteId: document.getElementById('edLocSite').value,
+      locName: document.getElementById('edLocName').value.trim(),
+      sort: Number(document.getElementById('edLocSort').value) || 0,
+      active: document.getElementById('edLocActive').checked,
+      refPhotoDataUrl: refDataUrl || '',
+      clearRefPhoto: clearRefPhoto
+    }).then(function() { closeEditModal(); showToast('已儲存打卡地點'); return loadAdminMeta(); })
+      .catch(function(err) { alert(err.message || '儲存失敗'); }).finally(function() { setLoading(false); });
+  }
+  if (!refFile) { doSave(''); return; }
+  setLoading(true, '壓縮參考照片…');
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var maxW = 1280, scale = img.width > maxW ? (maxW / img.width) : 1;
+      var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      var canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      doSave(canvas.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = function() { setLoading(false); alert('讀取參考照片失敗'); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(refFile);
 }
 function deleteLoc(locId) {
   if (!confirm('確定刪除此打卡地點？')) return;
