@@ -312,6 +312,8 @@
     </div>
     <div class="topbar-right">
       <button id="btnTopRefresh" type="button" class="btn-top-refresh hidden" onclick="refreshCurrentViewData()">↻ 刷新</button>
+      <span class="user-chip hidden" id="locSiteBadge"></span>
+      <span class="user-chip hidden" id="previewLocBadge"></span>
       <button id="queuePill" class="queue-pill" onclick="manualSyncQueue()">
         <span>待補傳</span><span id="queueCount">0</span>
       </button>
@@ -389,10 +391,6 @@
 
     <!-- 畫面 3：員工選擇打卡地點 -->
     <section id="viewLocations" class="hidden">
-      <div class="view-head">
-        <button class="btn btn-sm btn-ghost" onclick="goSitesView()">← 返回場別</button>
-        <span class="user-chip" id="locSiteBadge"></span>
-      </div>
       <div class="card">
         <h2 style="margin-bottom:4px;">選擇打卡地點</h2>
         <p class="muted" style="margin:0 0 12px;">同員工同日同地點僅保留一筆，重拍重新上傳會自動覆蓋並刪除舊照片。</p>
@@ -403,10 +401,6 @@
 
     <!-- 畫面 4：拍照預覽 -->
     <section id="viewPreview" class="hidden">
-      <div class="view-head">
-        <button class="btn btn-sm btn-ghost" onclick="cancelPreview()">← 取消</button>
-        <span class="user-chip" id="previewLocBadge"></span>
-      </div>
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <h2 style="margin:0;">確認打卡照片</h2>
@@ -805,6 +799,22 @@ function showView(id) {
   document.body.classList.toggle('admin-wide', id === 'viewAdmin');
   var refBtn = document.getElementById('btnTopRefresh');
   if (refBtn) refBtn.classList.toggle('hidden', id === 'viewLogin' || id === 'viewPreview');
+  var locSiteBadge = document.getElementById('locSiteBadge');
+  if (locSiteBadge) locSiteBadge.classList.toggle('hidden', id !== 'viewLocations');
+  var locBadge = document.getElementById('previewLocBadge');
+  if (locBadge) locBadge.classList.toggle('hidden', id !== 'viewPreview');
+  var backBtn = document.getElementById('btnPortalBack');
+  if (backBtn) {
+    if (id === 'viewLocations') {
+      backBtn.textContent = '← 返回場別';
+      backBtn.onclick = goSitesView;
+      backBtn.classList.remove('hidden');
+    } else {
+      backBtn.textContent = '← 返回站點首頁';
+      backBtn.onclick = goPortalHome;
+      backBtn.classList.toggle('hidden', !IS_EMBEDDED);
+    }
+  }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function refreshCurrentViewData() {
