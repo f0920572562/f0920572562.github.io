@@ -239,6 +239,7 @@
           <div class="monitor-sub">無障礙文字呼叫即時接待台</div>
         </div>
         <div class="monitor-actions">
+          <button id="historyBtn" class="mini-btn" onclick="toggleHistoryMode()">📋 歷史紀錄</button>
           <button class="mini-btn" onclick="poll()">↻ 重新整理資料</button>
           <span id="caseCount" class="count-badge">0 件</span>
         </div>
@@ -293,15 +294,30 @@
     <div class="modal-card">
       <div id="qrTitle" style="font-weight:800;font-size:17px;"></div>
       <img id="qrImg" width="210" height="210" alt="QR Code" />
-      <div id="qrUrl" style="font-size:11px;color:#94a8c9;word-break:break-all;margin-bottom:12px;"></div>
+      <div id="qrUrl" style="display:none;"></div>
       <button class="mini-btn" onclick="closeQr()">關閉</button>
     </div>
   </div>
 
   <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbzSjAQaTOWRQZWwBdY8qZ84aerkvmCWxMVeLk_Ye-vXo0Z6G4mwPK7COHHN1e00u6yITQ/exec';
-    const ALL_SITES = '全場';
-    const SITES = ['桃園文化公園地下', '明光街停車場', '永豐路停車場', '瑞祥停車場', '平鎮文化停車場', '建德停車場', '廣興停車場'];
+    const ALL_SITES = '全部';
+    const SITES = [
+      '中壢文化公園',
+      '平鎮文化公園',
+      '明光停車場',
+      '永豐停車場',
+      '瑞祥停車場',
+      '建德停車場',
+      '廣興停車場',
+      '豐田停車場',
+      '華安停車場',
+      '霄裡停車場',
+      '長沙停車場',
+      '監理站停車場',
+      '世貿財星停車場',
+      '南門市場停車場'
+    ];
 
     const qs = new URLSearchParams(location.search);
     let site = qs.get('site') || ALL_SITES;
@@ -313,7 +329,13 @@
     let audioCtx = null;
     let rec = null;
     let adminChatOpen = false;
+    let showHistory = false;
     let selectedSid = '';
+    function toggleHistoryMode() {
+      showHistory = !showHistory;
+      toggleAdminChat(false);
+      renderViews();
+    }
     const messages = [];
     const seen = new Set();
     const driverSessions = new Map(); // key -> { key, site, sid, lane, msgs: [] }
@@ -491,43 +513,50 @@
       dFeed.innerHTML = items.join('');
       dFeed.scrollTop = dFeed.scrollHeight;
 
-      const openEntries = Array.from(driverSessions.values()).filter(s => !isSessionClosed(s.msgs));
-      if (openEntries.length && (!selectedSid || !openEntries.some(e => e.key === selectedSid))) {
-        selectedSid = openEntries[openEntries.length - 1].key;
-      } else if (!openEntries.length) {
+      const allEntries = Array.from(driverSessions.values());
+      const listEntries = showHistory ? allEntries : allEntries.filter(s => !isSessionClosed(s.msgs));
+      if (listEntries.length && (!selectedSid || !listEntries.some(e => e.key === selectedSid))) {
+        selectedSid = listEntries[listEntries.length - 1].key;
+      } else if (!listEntries.length) {
         selectedSid = '';
       }
-      document.getElementById('caseCount').textContent = `${openEntries.length} 件`;
-      if (!openEntries.length) {
+      document.getElementById('caseCount').textContent = `${listEntries.length} 件`;
+      const hBtn = document.getElementById('historyBtn');
+      if (hBtn) {
+        hBtn.textContent = showHistory ? '← 返回未結案' : '📋 歷史紀錄';
+        hBtn.classList.toggle('on', showHistory);
+      }
+      if (!listEntries.length) {
         document.getElementById('caseList').innerHTML = `
           <div class="case-card">
             <div class="case-top">
               <div class="case-name">${esc(site)}</div>
               <span class="status-tag">待機中</span>
             </div>
-            <div class="case-preview">目前無未結案的駕駛呼叫</div>
+            <div class="case-preview">${showHistory ? '尚無任何對話歷史紀錄' : '目前無未結案的駕駛呼叫'}</div>
           </div>`;
       } else {
-        document.getElementById('caseList').innerHTML = openEntries.map(s => {
+        document.getElementById('caseList').innerHTML = listEntries.map(s => {
           const latest = s.msgs[s.msgs.length - 1];
+          const sClosed = isSessionClosed(s.msgs);
           const actCls = s.key === selectedSid ? 'active' : '';
           return `
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
-                <div class="case-name">${esc(s.site)} · ${esc(s.lane)} (${esc(s.sid)})</div>
-                <span class="status-tag open">待處理</span>
+                <div class="case-name">${esc(s.site)} · 即時</div>
+                <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已結案' : '待處理'}</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${esc(latest.text)}` : '尚無訊息'}</div>
               <div class="case-btns" onclick="event.stopPropagation()">
                 <button class="btn-gate" onclick="sendGate('${esc(s.key)}')">🔓 模擬遠端開閘</button>
-                <button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>
+                ${sClosed ? '' : `<button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>`}
               </div>
             </div>`;
         }).join('');
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
-        document.getElementById('adminActiveLabel').textContent = `${cur.site} · ${cur.lane} (${cur.sid})`;
+        document.getElementById('adminActiveLabel').textContent = `${cur.site} · 即時`;
       } else {
         document.getElementById('adminActiveLabel').textContent = `${site} · 待機中`;
       }
