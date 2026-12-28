@@ -556,7 +556,14 @@
     </div>
   </div>
 
-  <div id="loadingBg" class="loading-bg"><div class="loading-pill" id="loadingText">處理中…</div></div>
+  <div id="loadingBg" class="loading-bg">
+    <div class="loading-pill" style="min-width:240px;text-align:center;">
+      <div id="loadingText">處理中…</div>
+      <div id="loadingProgressWrap" class="hidden" style="margin-top:8px;width:100%;height:8px;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;">
+        <div id="loadingProgressBar" style="height:100%;width:0%;background:#22c55e;border-radius:99px;transition:width .25s ease;"></div>
+      </div>
+    </div>
+  </div>
   <div id="toast" class="toast"></div>
 
 <script>
@@ -854,6 +861,23 @@ function refreshCurrentViewData() {
 function setLoading(show, text) {
   document.getElementById('loadingText').textContent = text || '處理中…';
   document.getElementById('loadingBg').classList.toggle('show', !!show);
+  var pw = document.getElementById('loadingProgressWrap');
+  var pb = document.getElementById('loadingProgressBar');
+  if (pw && pb && !show) {
+    pw.classList.add('hidden');
+    pb.style.width = '0%';
+  }
+}
+function setLoadingProgress(pct, text) {
+  var p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  document.getElementById('loadingText').textContent = text || ('上傳中… ' + p + '%');
+  document.getElementById('loadingBg').classList.add('show');
+  var pw = document.getElementById('loadingProgressWrap');
+  var pb = document.getElementById('loadingProgressBar');
+  if (pw && pb) {
+    pw.classList.remove('hidden');
+    pb.style.width = p + '%';
+  }
 }
 var _toastTimer = null;
 function showToast(msg) {
@@ -1284,13 +1308,26 @@ function confirmUploadPhoto() {
   var urls = list.map(function(p) { return p.dataUrl; });
   if (!urls.length || !STATE.empCreds || !STATE.currentSite || !STATE.currentLoc) return;
   if (!navigator.onLine) { saveToOfflineQueue(); return; }
-  setLoading(true, '上傳打卡照片中（共 ' + urls.length + ' 張）…');
+  var totalBytes = list.reduce(function(sum, p) { return sum + (p.bytes || 0); }, 0);
+  var estSec = Math.max(3, Math.round(urls.length * 2.2 + totalBytes / 180000));
+  var startMs = Date.now();
+  var pct = 5;
+  setLoadingProgress(pct, '上傳打卡照片中（共 ' + urls.length + ' 張）… 5%（剩餘約 ' + estSec + ' 秒）');
+  var progTimer = setInterval(function() {
+    var elapsed = (Date.now() - startMs) / 1000;
+    var ratio = Math.min(0.92, elapsed / estSec);
+    pct = Math.max(pct, Math.round(ratio * 100));
+    var leftSec = Math.max(1, Math.ceil(estSec - elapsed));
+    setLoadingProgress(pct, '上傳打卡照片中（共 ' + urls.length + ' 張）… ' + pct + '%（剩餘約 ' + leftSec + ' 秒）');
+  }, 250);
   callApi('ciSubmitCheckin', {
     empCode: STATE.empCreds.empCode, password: STATE.empCreds.password,
     siteId: STATE.currentSite.siteId, locId: STATE.currentLoc.locId,
     imageDataUrl: urls[0], imageDataUrls: urls,
     capturedAt: list[0].capturedAt || STATE.capturedAt, source: 'live'
   }).then(function(res) {
+    clearInterval(progTimer);
+    setLoadingProgress(100, '上傳完成！100%（共 ' + urls.length + ' 張）');
     var locKey = STATE.currentSite.siteId + '::' + STATE.currentLoc.locId;
     if (!STATE.locPhotosCache) STATE.locPhotosCache = {};
     STATE.locPhotosCache[locKey] = list.slice();
@@ -1306,6 +1343,7 @@ function confirmUploadPhoto() {
       STATE.capturedPhotos = []; STATE.capturedDataUrl = ''; renderLocationsList(); showView('viewLocations');
     });
   }).catch(function(err) {
+    clearInterval(progTimer);
     if (!navigator.onLine || /網路|逾時|Failed to fetch|NetworkError/i.test(err.message || '')) saveToOfflineQueue();
     else alert(err.message || '上傳失敗，請稍後再試');
   }).finally(function() { setLoading(false); });
