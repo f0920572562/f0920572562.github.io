@@ -181,15 +181,15 @@
       font-size: 16px; font-weight: 800; cursor: pointer;
     }
     .composer {
-      display: flex; gap: 8px; padding: 12px 14px 14px;
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 14px;
       background: var(--shell); border-top: 1px solid var(--border); align-items: center;
     }
-    .composer input { flex: 1; padding: 13px 14px; font-size: 15px; border-radius: 14px; }
-    .icon-btn { width: 48px; height: 48px; border-radius: 14px; font-size: 20px; cursor: pointer; flex: 0 0 auto; }
+    .composer input { flex: 1 1 0; min-width: 0; padding: 13px 14px; font-size: 15px; border-radius: 14px; }
+    .icon-btn { width: 48px; height: 48px; border-radius: 14px; font-size: 20px; cursor: pointer; flex: 0 0 48px; }
     .icon-btn.listening { background: var(--red); border-color: #fca5a5; }
     .send-btn {
-      padding: 0 18px; height: 48px; border-radius: 14px; background: var(--blue);
-      border-color: #3b82f6; font-size: 15px; font-weight: 800; cursor: pointer; flex: 0 0 auto;
+      width: 100%; flex: 1 1 100%; height: 48px; border-radius: 14px; background: var(--blue);
+      border-color: #3b82f6; font-size: 16px; font-weight: 800; cursor: pointer;
     }
     .send-btn.admin { background: var(--green); border-color: #22c55e; }
 
@@ -228,7 +228,7 @@
       <select id="siteSelect" aria-label="場站"></select>
       <input id="laneInput" value="出口1" aria-label="車道" />
       <button id="soundBtn" class="mini-btn amber" onclick="enableAlert()">🔔 音效</button>
-      <button class="mini-btn" onclick="openQr()">QR</button>
+      <button id="qrBtn" class="mini-btn" onclick="openQr()">QR</button>
     </div>
 
     <!-- 管理室監控中心視角 -->
@@ -374,8 +374,15 @@
 
     function applyRole() {
       const isAdmin = role === 'admin';
-      document.getElementById('tabDriver').classList.toggle('active', !isAdmin);
-      document.getElementById('tabAdmin').classList.toggle('active', isAdmin);
+      const tabDriver = document.getElementById('tabDriver');
+      const tabAdmin = document.getElementById('tabAdmin');
+      const qrBtn = document.getElementById('qrBtn');
+      const tabsEl = document.querySelector('.tabs');
+      tabDriver.classList.toggle('active', !isAdmin);
+      tabAdmin.classList.toggle('active', isAdmin);
+      tabAdmin.style.display = isAdmin ? '' : 'none';
+      if (qrBtn) qrBtn.style.display = isAdmin ? '' : 'none';
+      if (tabsEl) tabsEl.style.gridTemplateColumns = isAdmin ? '' : '1fr';
       document.getElementById('driverView').style.display = isAdmin ? 'none' : 'flex';
       document.getElementById('adminView').style.display = isAdmin ? 'flex' : 'none';
       const sendBtn = document.getElementById('sendBtn');
