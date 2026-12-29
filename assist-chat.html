@@ -765,7 +765,7 @@
                 <div class="case-name">${esc(displaySite)} · 即時</div>
                 <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已完成' : '待處理'}</span>
               </div>
-              <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${esc(latest.text)}` : '尚無訊息'}</div>
+              <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${/^\[IMG:/.test(String(latest.text || '')) ? '📷 [照片]' : esc(latest.text)}` : '尚無訊息'}</div>
               ${showHistory ? '' : `
               <div class="case-btns" onclick="event.stopPropagation()">
                 <button class="btn-gate" onclick="sendGate('${esc(s.key)}')">🔓 模擬遠端開閘</button>
