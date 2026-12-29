@@ -752,7 +752,15 @@ function pushHistoryState(navState, replace = false) {
   const p = VALID_PAGES.includes(navState.view) ? navState.view : "sites";
   const hash = (navState.view === "other" && navState.city) ? `city=${encodeURIComponent(navState.city)}` : "";
   try {
-    const fb = hash ? `?page=${p}#${hash}` : `?page=${p}`;
+    let extra = "";
+    if (p === "assist-chat") {
+      const curQs = new URLSearchParams(window.location.search);
+      ["role", "site", "lane", "sid"].forEach(k => {
+        const val = curQs.get(k);
+        if (val) extra += `&${k}=${encodeURIComponent(val)}`;
+      });
+    }
+    const fb = hash ? `?page=${p}${extra}#${hash}` : `?page=${p}${extra}`;
     if (replace) window.history.replaceState(navState, "", fb);
     else window.history.pushState(navState, "", fb);
   } catch (e) {}
