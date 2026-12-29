@@ -1028,12 +1028,23 @@
               m._site = s;
               m._lane = meta.lane;
               m._sid = meta.sid;
+              const isRealImg = /^\[IMG:/.test(String(m.text || ''));
+              const matchOpt = (arr) => arr.findIndex(x =>
+                x && x._optimistic &&
+                x.sender === m.sender &&
+                (x._sid || '') === (m._sid || '') &&
+                (x.text === m.text || (isRealImg && x.text === '[IMG:pending]'))
+              );
+              const optIdx = matchOpt(messages);
+              if (optIdx !== -1) messages.splice(optIdx, 1);
               messages.push(m);
               const key = `${s}::${m._sid || 'LEGACY'}`;
               if (!driverSessions.has(key)) {
                 driverSessions.set(key, { key, site: s, sid: m._sid || 'LEGACY', lane: m._lane, msgs: [] });
               }
               const sess = driverSessions.get(key);
+              const sessOptIdx = matchOpt(sess.msgs);
+              if (sessOptIdx !== -1) sess.msgs.splice(sessOptIdx, 1);
               if (m._lane) sess.lane = m._lane;
               sess.msgs.push(m);
               sess.msgs.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
