@@ -736,8 +736,7 @@
           const latest = s.msgs[s.msgs.length - 1];
           const sClosed = isSessionClosed(s.msgs);
           const actCls = s.key === selectedSid ? 'active' : '';
-          const isAdminOnly = s.msgs.length > 0 && s.msgs.every(m => m.sender === 'admin');
-          const displaySite = (isAdminOnly && s.site === '未選擇場別' && s.lane) ? s.lane : s.site;
+          const displaySite = (s.site === '未選擇場別' && s.lane && s.lane !== '即時') ? s.lane : s.site;
           return `
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
