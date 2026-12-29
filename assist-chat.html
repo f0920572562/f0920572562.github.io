@@ -435,7 +435,11 @@
       '南門市場停車場'
     ];
 
-    const qs = new URLSearchParams(location.search);
+    let _searchStr = location.search;
+    if (!_searchStr && window.parent && window.parent !== window) {
+      try { _searchStr = window.parent.location.search || ''; } catch (_) {}
+    }
+    const qs = new URLSearchParams(_searchStr);
     let site = qs.get('site') || ALL_SITES;
     let lane = qs.get('lane') || '即時';
     let role = qs.get('role') === 'admin' ? 'admin' : (qs.get('role') === 'driver' ? 'driver' : (window.innerWidth >= 768 ? 'admin' : 'driver'));
