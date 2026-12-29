@@ -315,9 +315,9 @@
         <span id="verifiedBadge" class="verified-pill">已驗證</span>
       </div>
     </div>
-    <div class="sync-strip">
+    <div class="sync-strip" style="display:none;">
       <span id="statusDot" class="dot" style="display:none;"></span>
-      <span id="statusText">✓ 已即時連動友善服務 (連線中…)</span>
+      <span id="statusText">✓ 已即時連動友善服務</span>
     </div>
     <div class="subnav-strip">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -1269,7 +1269,10 @@
     async function checkAppUpdate() {
       try {
         if (!/^https?:/.test(location.protocol)) return;
-        const target = `${location.pathname.endsWith('assist-chat.html') ? location.pathname : 'assist-chat.html'}?_vcheck=${Date.now()}`;
+        const baseUrl = (location.pathname && location.pathname.endsWith('assist-chat.html'))
+          ? location.pathname
+          : 'assist-chat.html';
+        const target = `${baseUrl}?_vcheck=${Date.now()}`;
         const r = await fetch(target, { cache: 'no-store' });
         if (!r.ok) return;
         const text = await r.text();
