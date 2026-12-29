@@ -113,12 +113,13 @@
 
     /* 管理室監控中心 */
     .monitor-head {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
       padding: 14px 16px; border-bottom: 1px solid var(--border); background: #0e192e;
     }
     .monitor-title { font-size: 17px; font-weight: 800; }
     .monitor-sub { font-size: 12px; color: var(--muted); }
-    .monitor-actions { display: flex; gap: 6px; align-items: center; }
+    .monitor-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .monitor-actions .mini-btn, .count-badge { white-space: nowrap; flex-shrink: 0; }
     .count-badge {
       background: #1d4ed8; color: #dbeafe; font-size: 12px; font-weight: 800;
       padding: 4px 10px; border-radius: 999px;
