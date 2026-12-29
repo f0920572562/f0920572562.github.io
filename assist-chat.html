@@ -406,7 +406,7 @@
           <button class="tile-btn" onclick="sendMsg('driver', '遺失票卡，請協助處理')">🎫 遺失票卡</button>
           <button class="tile-btn assist" onclick="sendMsg('driver', '需要人員協助')">🙋 需要人員協助</button>
         </div>
-        <button class="leave-btn" onclick="sendMsg('driver', '✅ 我已離場')">✅ 我已離場</button>
+        <button class="leave-btn" onclick="sendDriverLeave()">✅ 我已離場</button>
       </div>
     </div>
 
@@ -929,6 +929,12 @@
       if (sess) sess.closedAtLocal = Date.now();
       await sendMsg('admin', '此通話案件已標記為【已結案】。', targetKey);
       toggleAdminChat(false);
+      renderViews();
+    }
+
+    async function sendDriverLeave() {
+      await sendMsg('driver', '✅ 我已離場');
+      await sendMsg('driver', '此通話案件已標記為【已結案】。');
       renderViews();
     }
 
