@@ -532,6 +532,8 @@
       const lockedAdmin = isAdmin && !adminSessionToken;
       if (loginBox) loginBox.style.display = lockedAdmin ? 'flex' : 'none';
       if (mainWrap) mainWrap.style.display = (isAdmin && adminSessionToken) ? 'flex' : 'none';
+      const subnav = document.querySelector('.subnav-strip');
+      if (subnav) subnav.style.display = isAdmin ? '' : 'none';
       const metaBar = document.querySelector('.meta-bar');
       const composer = document.querySelector('.composer');
       if (metaBar) metaBar.style.display = lockedAdmin ? 'none' : '';
