@@ -896,8 +896,11 @@
       const targetSid = sender === 'admin' ? (sess ? sess.sid : adminAgentId) : mySid;
       const targetLane = sess ? sess.lane : (sender === 'admin' ? (adminAgentName || '管理員') : lane);
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
+      const _now = new Date();
+      const _pad = n => String(n).padStart(2, '0');
+      const localTime = `${_pad(_now.getHours())}:${_pad(_now.getMinutes())}:${_pad(_now.getSeconds())}`;
       const optMsg = {
-        time: new Date().toISOString(),
+        time: localTime,
         sender,
         text: '[IMG:pending]',
         _localImg: dataUrl,
@@ -1117,8 +1120,11 @@
       const targetSid = sender === 'admin' ? (sess ? sess.sid : adminAgentId) : mySid;
       const targetLane = sess ? sess.lane : (sender === 'admin' ? (adminAgentName || '管理員') : lane);
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
+      const _now = new Date();
+      const _pad = n => String(n).padStart(2, '0');
+      const localTime = `${_pad(_now.getHours())}:${_pad(_now.getMinutes())}:${_pad(_now.getSeconds())}`;
       const optMsg = {
-        time: new Date().toISOString(),
+        time: localTime,
         sender,
         text,
         _sid: targetSid,
