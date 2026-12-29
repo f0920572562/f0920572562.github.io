@@ -1111,6 +1111,11 @@ function renderCapturedPhotos() {
     (STATE.currentSite ? STATE.currentSite.siteName + ' / ' : '') + (STATE.currentLoc ? STATE.currentLoc.locName : '');
   var grid = document.getElementById('previewGrid');
   if (grid) {
+    var refFileIds = (STATE.currentLoc && Array.isArray(STATE.currentLoc.refPhotoFileIds) && STATE.currentLoc.refPhotoFileIds.length)
+      ? STATE.currentLoc.refPhotoFileIds.slice(0, MAX_CHECKIN_PHOTOS)
+      : ((STATE.currentLoc && STATE.currentLoc.refPhotoFileId)
+          ? String(STATE.currentLoc.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, MAX_CHECKIN_PHOTOS)
+          : []);
     var html = [];
     for (var i = 0; i < MAX_CHECKIN_PHOTOS; i++) {
       var p = list[i];
@@ -1128,57 +1133,45 @@ function renderCapturedPhotos() {
           '</div>'
         );
       } else {
-        html.push(
-          '<div style="display:flex;flex-direction:column;gap:6px;">' +
-            '<div onclick="addMorePhoto()" style="position:relative;border-radius:10px;border:2px dashed #cbd5e1;background:#f8fafc;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#64748b;cursor:pointer;padding:8px;text-align:center;">' +
-              '<span style="position:absolute;left:6px;top:6px;background:#e2e8f0;color:#475569;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (i + 1) + ' 張</span>' +
-              '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 21"/><line x1="2" y1="2" x2="22" y2="22"/></svg>' +
-              '<span style="font-size:12px;font-weight:600;">無照片</span>' +
-              '<span style="font-size:11px;color:#94a3b8;">點此拍照</span>' +
-            '</div>' +
-          '</div>'
-        );
+        var slotRefId = refFileIds[i] || '';
+        var slotRefCached = slotRefId && STATE.refPhotoCache && STATE.refPhotoCache[slotRefId];
+        var bgSlotId = 'previewRefBg_' + i;
+        if (slotRefId) {
+          html.push(
+            '<div style="display:flex;flex-direction:column;gap:6px;">' +
+              '<div onclick="addMorePhoto()" style="position:relative;border-radius:10px;overflow:hidden;border:2px dashed #0ea5e9;background:#0f172a;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:8px;text-align:center;">' +
+                '<div id="' + bgSlotId + '" style="position:absolute;inset:0;z-index:0;">' +
+                  (slotRefCached
+                    ? '<img src="' + slotRefCached + '" alt="參考照片" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.68;" />'
+                    : '') +
+                '</div>' +
+                '<div style="position:absolute;inset:0;z-index:1;background:rgba(15,23,42,.28);"></div>' +
+                '<span style="position:absolute;left:6px;top:6px;z-index:2;background:rgba(14,165,233,.92);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">參考照片</span>' +
+                '<button type="button" onclick="event.stopPropagation();addMorePhoto()" class="btn btn-sm btn-primary" style="position:relative;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.35);">立即拍照</button>' +
+              '</div>' +
+            '</div>'
+          );
+        } else {
+          html.push(
+            '<div style="display:flex;flex-direction:column;gap:6px;">' +
+              '<div onclick="addMorePhoto()" style="position:relative;border-radius:10px;border:2px dashed #cbd5e1;background:#f8fafc;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#64748b;cursor:pointer;padding:8px;text-align:center;">' +
+                '<span style="position:absolute;left:6px;top:6px;background:#e2e8f0;color:#475569;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (i + 1) + ' 張</span>' +
+                '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 21"/><line x1="2" y1="2" x2="22" y2="22"/></svg>' +
+                '<span style="font-size:12px;font-weight:600;">無照片</span>' +
+                '<button type="button" onclick="event.stopPropagation();addMorePhoto()" class="btn btn-sm btn-primary" style="margin-top:2px;">立即拍照</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }
       }
-    }
-    var refFileIds = (STATE.currentLoc && Array.isArray(STATE.currentLoc.refPhotoFileIds) && STATE.currentLoc.refPhotoFileIds.length)
-      ? STATE.currentLoc.refPhotoFileIds.slice(0, 5)
-      : ((STATE.currentLoc && STATE.currentLoc.refPhotoFileId)
-          ? String(STATE.currentLoc.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 5)
-          : []);
-    if (refFileIds.length) {
-      refFileIds.forEach(function(rfid, ri) {
-        var refCached = STATE.refPhotoCache && STATE.refPhotoCache[rfid];
-        var slotId = 'previewRefSlot_' + ri;
-        var labelText = refFileIds.length > 1 ? ('參考位置 ' + (ri + 1)) : '參考位置';
-        html.push(
-          '<div style="display:flex;flex-direction:column;gap:6px;">' +
-            '<div id="' + slotId + '" onclick="showRefPhotoModal(\'' + esc(rfid) + '\')" style="position:relative;border-radius:10px;overflow:hidden;border:2px solid #0ea5e9;background:#0f172a;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;cursor:pointer;">' +
-              (refCached
-                ? '<img src="' + refCached + '" alt="' + labelText + '" style="width:100%;height:100%;object-fit:cover;display:block;" />'
-                : '<span style="color:#e2e8f0;font-size:12px;">載入參考照…</span>') +
-              '<span style="position:absolute;left:6px;top:6px;background:rgba(14,165,233,.9);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">' + labelText + '</span>' +
-            '</div>' +
-          '</div>'
-        );
-      });
-    } else {
-      html.push(
-        '<div style="display:flex;flex-direction:column;gap:6px;">' +
-          '<div style="position:relative;border-radius:10px;border:2px dashed #bae6fd;background:#f0f9ff;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#0369a1;padding:8px;text-align:center;">' +
-            '<span style="position:absolute;left:6px;top:6px;background:#e0f2fe;color:#0369a1;font-size:11px;padding:2px 6px;border-radius:99px;">參考位置</span>' +
-            '<span style="font-size:12px;font-weight:600;">無參考照片</span>' +
-            '<span style="font-size:11px;color:#0284c7;">管理者可上傳</span>' +
-          '</div>' +
-        '</div>'
-      );
     }
     grid.innerHTML = html.join('');
-    refFileIds.forEach(function(rfid, ri) {
-      if (!(STATE.refPhotoCache && STATE.refPhotoCache[rfid])) {
-        var labelText = refFileIds.length > 1 ? ('參考位置 ' + (ri + 1)) : '參考位置';
-        loadPreviewRefPhoto(rfid, 'previewRefSlot_' + ri, labelText);
+    for (var ri = list.length; ri < MAX_CHECKIN_PHOTOS; ri++) {
+      var rfid = refFileIds[ri];
+      if (rfid && !(STATE.refPhotoCache && STATE.refPhotoCache[rfid])) {
+        loadPreviewRefPhoto(rfid, 'previewRefBg_' + ri, '參考照片');
       }
-    });
+    }
   }
   var totalBytes = list.reduce(function(sum, p) { return sum + (p.bytes || 0); }, 0);
   var firstAt = list[0] ? list[0].capturedAt : '';
@@ -1192,24 +1185,18 @@ function loadPreviewRefPhoto(fileId, slotId, labelText) {
   if (!fileId) return;
   if (!STATE.refPhotoCache) STATE.refPhotoCache = {};
   if (STATE.refPhotoCache[fileId]) return;
-  var targetId = slotId || 'previewRefSlot_0';
-  var badge = labelText || '參考位置';
+  var targetId = slotId || 'previewRefBg_0';
+  var badge = labelText || '參考照片';
   callApi('ciGetRefPhotoDataUrl', { fileId: fileId })
     .then(function(res) {
       STATE.refPhotoCache[fileId] = res.dataUrl;
       var slot = document.getElementById(targetId);
       if (slot) {
-        slot.innerHTML =
-          '<img src="' + res.dataUrl + '" alt="' + esc(badge) + '" style="width:100%;height:100%;object-fit:cover;display:block;" />' +
-          '<span style="position:absolute;left:6px;top:6px;background:rgba(14,165,233,.9);color:#fff;font-size:11px;padding:2px 6px;border-radius:99px;">' + esc(badge) + '</span>';
+        slot.innerHTML = '<img src="' + res.dataUrl + '" alt="' + esc(badge) + '" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.68;" />';
       }
     })
-    .catch(function(err) {
-      var slot = document.getElementById(targetId);
-      if (slot) {
-        var msg = (err && err.message) ? String(err.message) : '載入失敗';
-        slot.innerHTML = '<div style="color:#e2e8f0;font-size:11px;padding:8px;text-align:center;">參考照載入失敗<br><span style="color:#94a3b8;">' + esc(msg.slice(0, 40)) + '</span></div>';
-      }
+    .catch(function() {
+      // 背景載入失敗時保留底色與「立即拍照」按鈕
     });
 }
 function showRefPhotoModal(fileId, locName) {
