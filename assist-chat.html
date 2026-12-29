@@ -619,15 +619,8 @@
     }
 
     function isSessionClosed(msgs) {
-      let lastClosedIdx = -1;
-      let lastMsgAfter = -1;
-      for (let i = 0; i < msgs.length; i++) {
-        if (String(msgs[i].text).includes('已結案')) lastClosedIdx = i;
-        else if (lastClosedIdx !== -1 && i > lastClosedIdx) {
-          lastMsgAfter = i;
-        }
-      }
-      return lastClosedIdx !== -1 && lastMsgAfter === -1;
+      if (!msgs || !msgs.length) return false;
+      return String(msgs[msgs.length - 1].text || '').includes('已結案');
     }
 
     function renderViews() {
