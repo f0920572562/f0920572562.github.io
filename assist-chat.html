@@ -932,6 +932,26 @@
       renderViews();
     }
 
+    function scrollToBottomComposer() {
+      const doScroll = () => {
+        const dFeed = document.getElementById('driverFeed');
+        if (dFeed) dFeed.scrollTop = dFeed.scrollHeight;
+        const aFeed = document.getElementById('adminFeed');
+        if (aFeed) aFeed.scrollTop = aFeed.scrollHeight;
+        const composer = document.querySelector('.composer');
+        if (composer) {
+          try { composer.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (_) {}
+        }
+        try {
+          window.scrollTo({ top: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), behavior: 'smooth' });
+        } catch (_) {
+          window.scrollTo(0, Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
+        }
+      };
+      requestAnimationFrame(doScroll);
+      setTimeout(doScroll, 150);
+    }
+
     async function sendMsg(sender, text, explicitKey) {
       const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
       const sess = sessKey ? driverSessions.get(sessKey) : null;
@@ -957,7 +977,7 @@
       if (sendBtn && sender === role) {
         sendBtn.disabled = true;
         sendBtn.textContent = '傳送中...';
-        try { sendBtn.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (_) {}
+        scrollToBottomComposer();
         waitTimer = setTimeout(() => {
           if (sendBtn.disabled) sendBtn.textContent = '請稍等...';
         }, 600);
