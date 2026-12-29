@@ -252,6 +252,15 @@
 
     <!-- 管理室監控中心視角 -->
     <div id="adminView" style="display:none; flex:1; flex-direction:column;">
+      <div id="adminLoginBox" style="padding:20px 16px; display:flex; flex-direction:column; gap:12px; max-width:380px; width:100%; margin:24px auto; background:var(--card); border:1px solid var(--border); border-radius:18px;">
+        <div style="font-size:18px;font-weight:800;">🔐 管理室 2FA 登入驗證</div>
+        <div style="font-size:13px;color:var(--muted);">請輸入員工編號與 Google Authenticator 6 位數驗證碼（共用薪資系統「2FA金鑰」）。</div>
+        <input id="adm2faEmpId" type="text" placeholder="員工編號" style="padding:12px;font-size:15px;" autocomplete="username" />
+        <input id="adm2faCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 位數驗證碼" style="padding:12px;font-size:18px;letter-spacing:4px;text-align:center;" onkeydown="if(event.key==='Enter') verifyAdmin2FA()" />
+        <div id="adm2faErr" style="color:#f87171;font-size:13px;display:none;"></div>
+        <button id="adm2faBtn" class="send-btn" style="margin-top:4px;" onclick="verifyAdmin2FA()">驗證並登入管理室</button>
+      </div>
+      <div id="adminMainWrap" style="display:none; flex:1; flex-direction:column;">
       <div class="monitor-head">
         <div>
           <div class="monitor-title">管理室監控中心</div>
@@ -261,6 +270,7 @@
           <button id="onlineBadge" class="mini-btn on" onclick="editAgentName()" title="點擊修改您的客服顯示名稱">🟢 連線中…</button>
           <button id="historyBtn" class="mini-btn" onclick="toggleHistoryMode()">📋 歷史紀錄</button>
           <button class="mini-btn" onclick="poll()">↻ 重新整理資料</button>
+          <button class="mini-btn" onclick="logoutAdmin2FA()">登出</button>
           <span id="caseCount" class="count-badge">0 件</span>
         </div>
       </div>
@@ -279,6 +289,7 @@
             <button class="tile-btn assist" onclick="sendCloseCase()">✔️ 標記已結案</button>
           </div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -418,6 +429,9 @@
       renderViews();
     }
 
+    let adminSessionToken = '';
+    try { adminSessionToken = localStorage.getItem('assist_admin_token') || ''; } catch (_) {}
+
     function applyRole() {
       const isAdmin = role === 'admin';
       const tabDriver = document.getElementById('tabDriver');
@@ -427,13 +441,61 @@
       tabDriver.classList.toggle('active', !isAdmin);
       tabAdmin.classList.toggle('active', isAdmin);
       tabAdmin.style.display = isAdmin ? '' : 'none';
-      if (qrBtn) qrBtn.style.display = isAdmin ? '' : 'none';
+      if (qrBtn) qrBtn.style.display = (isAdmin && adminSessionToken) ? '' : 'none';
       if (tabsEl) tabsEl.style.gridTemplateColumns = isAdmin ? '' : '1fr';
       document.getElementById('driverView').style.display = isAdmin ? 'none' : 'flex';
       document.getElementById('adminView').style.display = isAdmin ? 'flex' : 'none';
+      const loginBox = document.getElementById('adminLoginBox');
+      const mainWrap = document.getElementById('adminMainWrap');
+      if (loginBox) loginBox.style.display = (isAdmin && !adminSessionToken) ? 'flex' : 'none';
+      if (mainWrap) mainWrap.style.display = (isAdmin && adminSessionToken) ? 'flex' : 'none';
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.textContent = isAdmin ? '➤ 回覆' : '➤ 發送';
       sendBtn.classList.toggle('admin', isAdmin);
+    }
+
+    async function verifyAdmin2FA() {
+      const empId = (document.getElementById('adm2faEmpId').value || '').trim();
+      const code = (document.getElementById('adm2faCode').value || '').replace(/\D/g, '');
+      const errEl = document.getElementById('adm2faErr');
+      const btn = document.getElementById('adm2faBtn');
+      errEl.style.display = 'none';
+      if (!empId || code.length !== 6) {
+        errEl.textContent = '請輸入員工編號與 6 位數驗證碼。';
+        errEl.style.display = 'block';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '驗證中…';
+      try {
+        const url = `${GAS_URL}?action=verifyAdmin2FA&empId=${encodeURIComponent(empId)}&code=${encodeURIComponent(code)}`;
+        const r = await fetch(url);
+        const data = await r.json();
+        if (data.status !== 'ok' || !data.token) {
+          throw new Error(data.message || '驗證失敗');
+        }
+        adminSessionToken = data.token;
+        adminAgentName = data.empName || data.empId || adminAgentName;
+        try {
+          localStorage.setItem('assist_admin_token', adminSessionToken);
+          localStorage.setItem('assist_admin_name', adminAgentName);
+        } catch (_) {}
+        document.getElementById('adm2faCode').value = '';
+        applyRole();
+        poll();
+      } catch (e) {
+        errEl.textContent = e.message || '驗證失敗，請稍後再試。';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '驗證並登入管理室';
+      }
+    }
+
+    function logoutAdmin2FA() {
+      adminSessionToken = '';
+      try { localStorage.removeItem('assist_admin_token'); } catch (_) {}
+      applyRole();
     }
 
     function toggleAdminChat(open) {
@@ -656,7 +718,7 @@
         const settled = await Promise.allSettled(targets.map(async (s, idx) => {
           const since = lastIdBySite[s] || 0;
           let url = `${GAS_URL}?site=${encodeURIComponent(s)}&sinceId=${since}`;
-          if (idx === 0 && role === 'admin') {
+          if (idx === 0 && role === 'admin' && adminSessionToken) {
             url += `&agentId=${encodeURIComponent(adminAgentId)}&agentName=${encodeURIComponent(adminAgentName)}`;
           }
           const r = await fetch(url);
