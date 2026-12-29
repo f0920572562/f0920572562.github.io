@@ -754,7 +754,9 @@ function pushHistoryState(navState, replace = false) {
   try {
     let extra = "";
     if (p === "assist-chat") {
-      const curQs = new URLSearchParams(window.location.search);
+      const srcSearch = window.__PENDING_SEARCH__ || window.location.search || "";
+      window.__PENDING_SEARCH__ = "";
+      const curQs = new URLSearchParams(srcSearch);
       ["role", "site", "lane", "sid"].forEach(k => {
         const val = curQs.get(k);
         if (val) extra += `&${k}=${encodeURIComponent(val)}`;
@@ -1438,7 +1440,7 @@ function copyActiveLot() {
   copyText(lines.join("\n"), "已複製完整費率資訊！", true);
 }
 
-document.addEventListener("click",e=>{const link=e.target.closest("a[data-spa-view]");if(!link||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();navigateTo(link.dataset.spaView,link.dataset.spaCity||null,true);});
+document.addEventListener("click",e=>{const link=e.target.closest("a[data-spa-view]");if(!link||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();try{const u=new URL(link.href,location.href);window.__PENDING_SEARCH__=u.search||"";}catch(_){window.__PENDING_SEARCH__="";}navigateTo(link.dataset.spaView,link.dataset.spaCity||null,true);});
 document.getElementById("searchInput").addEventListener("input",e=>{appState[appState.view].search=e.target.value;document.getElementById("clearSearch").hidden=!e.target.value;renderCurrentView(false);});
 document.getElementById("clearSearch").addEventListener("click",()=>{document.getElementById("searchInput").value="";appState[appState.view].search="";renderCurrentView(false);});
 document.getElementById("refreshBtn").addEventListener("click",()=>{dataCache[appState.view].loaded=false;navigateTo(appState.view,appState.other.city,false);});
