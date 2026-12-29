@@ -1835,18 +1835,18 @@ function openLocEditor(locId) {
   modalEl.classList.remove('modal-wide');
   if (l) {
     STATE.editingRefFileIds = (l.refPhotoFileIds && l.refPhotoFileIds.length)
-      ? l.refPhotoFileIds.slice(0, 5)
-      : (l.refPhotoFileId ? String(l.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 5) : []);
+      ? l.refPhotoFileIds.slice(0, 15)
+      : (l.refPhotoFileId ? String(l.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 15) : []);
     STATE.editingRefLocName = l.locName || '';
     document.getElementById('editModalTitle').textContent = '編輯打卡地點';
     document.getElementById('editModalBody').innerHTML =
       '<div class="field"><label>所屬場別</label><select id="edLocSite" class="input">' + opts + '</select></div>' +
       '<div class="field"><label>打卡地點名稱</label><input id="edLocName" class="input" value="' + esc(l.locName) + '" /></div>' +
       '<div class="field"><label>排序數字</label><input id="edLocSort" type="number" class="input" value="' + l.sort + '" /></div>' +
-      '<div class="field"><label>參考照片（最多 5 張，顯示於前端對照）</label>' +
+      '<div class="field"><label>參考照片（最多 15 張，顯示於前端對照）</label>' +
         '<div id="edLocRefPreviewWrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;"></div>' +
         '<input id="edLocRefPhoto" type="file" accept="image/*" multiple class="input" />' +
-        '<div class="muted" style="font-size:11px;margin-top:4px;">可一次選擇多張圖片（目前保留 + 新選上限 5 張）</div>' +
+        '<div class="muted" style="font-size:11px;margin-top:4px;">可一次選擇多張圖片（目前保留 + 新選上限 15 張）</div>' +
         (STATE.editingRefFileIds.length ? '<label style="margin-top:6px;display:block;font-weight:normal;font-size:12px;"><input id="edLocClearRef" type="checkbox" /> 清除全部目前參考照片</label>' : '') +
       '</div>' +
       '<div class="field"><label><input id="edLocActive" type="checkbox" ' + (l.active ? 'checked' : '') + ' /> 啟用</label></div>' +
@@ -1977,13 +1977,13 @@ function saveLoc(locId) {
   var refInp = document.getElementById('edLocRefPhoto');
   var clearEl = document.getElementById('edLocClearRef');
   var clearRefPhoto = !!(clearEl && clearEl.checked);
-  var keepIds = clearRefPhoto ? [] : (STATE.editingRefFileIds || []).slice(0, 5);
-  var maxNew = Math.max(0, 5 - keepIds.length);
+  var keepIds = clearRefPhoto ? [] : (STATE.editingRefFileIds || []).slice(0, 15);
+  var maxNew = Math.max(0, 15 - keepIds.length);
   var selectedFiles = (refInp && refInp.files && refInp.files.length)
     ? Array.prototype.slice.call(refInp.files, 0, maxNew)
     : [];
   if (refInp && refInp.files && refInp.files.length > maxNew && maxNew >= 0) {
-    showToast('參考照片上限 5 張，已自動截取前 ' + maxNew + ' 張');
+    showToast('參考照片上限 15 張，已自動截取前 ' + maxNew + ' 張');
   }
   function doSave(refDataUrls) {
     setLoading(true, refDataUrls.length ? ('上傳 ' + refDataUrls.length + ' 張參考照片並儲存地點…') : '儲存打卡地點…');
