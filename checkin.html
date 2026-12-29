@@ -1103,6 +1103,10 @@ function removeCapturedPhoto(idx) {
   STATE.capturedAt = STATE.capturedPhotos[0] ? STATE.capturedPhotos[0].capturedAt : '';
   renderCapturedPhotos();
 }
+function addExtraPhotoSlot() {
+  STATE.extraPhotoSlots = (STATE.extraPhotoSlots || 0) + 1;
+  renderCapturedPhotos();
+}
 function renderCapturedPhotos() {
   var list = STATE.capturedPhotos || [];
   var countEl = document.getElementById('previewCountBadge');
@@ -1116,8 +1120,9 @@ function renderCapturedPhotos() {
       : ((STATE.currentLoc && STATE.currentLoc.refPhotoFileId)
           ? String(STATE.currentLoc.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, MAX_CHECKIN_PHOTOS)
           : []);
+    var visibleCount = Math.min(MAX_CHECKIN_PHOTOS, Math.max(list.length, refFileIds.length, 1) + (STATE.extraPhotoSlots || 0));
     var html = [];
-    for (var i = 0; i < MAX_CHECKIN_PHOTOS; i++) {
+    for (var i = 0; i < visibleCount; i++) {
       var p = list[i];
       if (p) {
         var isSel = STATE.selectedPhotoIdx === i;
@@ -1165,8 +1170,19 @@ function renderCapturedPhotos() {
         }
       }
     }
+    if (visibleCount < MAX_CHECKIN_PHOTOS) {
+      html.push(
+        '<div style="display:flex;flex-direction:column;gap:6px;">' +
+          '<div onclick="addExtraPhotoSlot()" style="position:relative;border-radius:10px;border:2px dashed #94a3b8;background:#f8fafc;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#475569;cursor:pointer;padding:8px;text-align:center;">' +
+            '<span style="position:absolute;left:6px;top:6px;background:#e2e8f0;color:#475569;font-size:11px;padding:2px 6px;border-radius:99px;">第 ' + (visibleCount + 1) + ' 張</span>' +
+            '<span style="font-size:32px;line-height:1;font-weight:300;color:#64748b;">+</span>' +
+            '<span style="font-size:13px;font-weight:600;">增加照片</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }
     grid.innerHTML = html.join('');
-    for (var ri = list.length; ri < MAX_CHECKIN_PHOTOS; ri++) {
+    for (var ri = list.length; ri < visibleCount; ri++) {
       var rfid = refFileIds[ri];
       if (rfid && !(STATE.refPhotoCache && STATE.refPhotoCache[rfid])) {
         loadPreviewRefPhoto(rfid, 'previewRefBg_' + ri, '參考照片');
