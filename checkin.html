@@ -1877,13 +1877,45 @@ function executeMergeLocs(targetLocId) {
   var sort = Number(document.getElementById('mergeLocSort').value) || 0;
   if (!locName) { alert('請輸入合併後的地點名稱。'); return; }
   if (!sourceLocIds.length) { alert('沒有可合併的其他地點。'); return; }
+  var locMap = {};
+  (STATE.adminMeta.locations || []).forEach(function(l) { locMap[l.locId] = l; });
+  var targetLoc = locMap[targetLocId];
+  if (!targetLoc) { alert('找不到主打卡地點。'); return; }
+  var mergedRefs = [];
+  function pushRefs(l) {
+    if (!l) return;
+    var ids = (l.refPhotoFileIds && l.refPhotoFileIds.length)
+      ? l.refPhotoFileIds
+      : (l.refPhotoFileId ? String(l.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
+    ids.forEach(function(fid) {
+      if (fid && mergedRefs.indexOf(fid) === -1 && mergedRefs.length < 15) mergedRefs.push(fid);
+    });
+  }
+  pushRefs(targetLoc);
+  sourceLocIds.forEach(function(id) { pushRefs(locMap[id]); });
   setLoading(true, '正在合併打卡地點…');
-  callApi('ciAdminMergeLocations', {
+  callApi('ciAdminSaveLocation', {
     adminToken: STATE.adminToken,
-    targetLocId: targetLocId,
-    sourceLocIds: sourceLocIds,
+    locId: targetLocId,
+    siteId: targetLoc.siteId,
     locName: locName,
-    sort: sort
+    sort: sort,
+    active: targetLoc.active !== false,
+    keepRefFileIds: mergedRefs,
+    refPhotoDataUrls: [],
+    clearRefPhoto: false
+  }).then(function() {
+    var idx = 0;
+    function delNext() {
+      if (idx >= sourceLocIds.length) return Promise.resolve();
+      var sid = sourceLocIds[idx++];
+      setLoading(true, '正在刪除舊地點 ' + idx + ' / ' + sourceLocIds.length + '…');
+      return callApi('ciAdminDeleteLocation', {
+        adminToken: STATE.adminToken,
+        locId: sid
+      }).then(delNext);
+    }
+    return delNext();
   }).then(function() {
     STATE.selectedMergeLocIds = [];
     closeEditModal();
