@@ -448,8 +448,13 @@
       document.getElementById('adminView').style.display = isAdmin ? 'flex' : 'none';
       const loginBox = document.getElementById('adminLoginBox');
       const mainWrap = document.getElementById('adminMainWrap');
-      if (loginBox) loginBox.style.display = (isAdmin && !adminSessionToken) ? 'flex' : 'none';
+      const lockedAdmin = isAdmin && !adminSessionToken;
+      if (loginBox) loginBox.style.display = lockedAdmin ? 'flex' : 'none';
       if (mainWrap) mainWrap.style.display = (isAdmin && adminSessionToken) ? 'flex' : 'none';
+      const metaBar = document.querySelector('.meta-bar');
+      const composer = document.querySelector('.composer');
+      if (metaBar) metaBar.style.display = lockedAdmin ? 'none' : '';
+      if (composer) composer.style.display = lockedAdmin ? 'none' : '';
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.textContent = isAdmin ? '➤ 回覆' : '➤ 發送';
       sendBtn.classList.toggle('admin', isAdmin);
