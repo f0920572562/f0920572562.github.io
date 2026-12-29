@@ -320,7 +320,10 @@
       <span id="statusText">✓ 已即時連動友善服務 (連線中…)</span>
     </div>
     <div class="subnav-strip">
-      <button type="button" class="back-home-btn" onclick="goPortalHome()">← 返回站點首頁</button>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button type="button" class="back-home-btn" onclick="goPortalHome()">← 返回站點首頁</button>
+        <span id="updateTimeInline" style="font-size:12px;color:#cbd5e1;white-space:nowrap;font-weight:600;">更新時間 --:--</span>
+      </div>
       <button id="soundBtn" class="mini-btn on" onclick="enableAlert()">🔔 已開</button>
     </div>
     <div class="tabs" style="display:none;">
