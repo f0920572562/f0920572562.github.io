@@ -322,7 +322,7 @@
     <div class="subnav-strip">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
         <button type="button" class="back-home-btn" onclick="goPortalHome()">← 返回站點首頁</button>
-        <span id="updateTimeInline" style="font-size:12px;color:#cbd5e1;white-space:nowrap;font-weight:600;">更新時間 --:--</span>
+        <span id="updateTimeInline" style="font-size:12px;color:#cbd5e1;white-space:nowrap;font-weight:600;">更新時間 --:--:--</span>
       </div>
       <button id="soundBtn" class="mini-btn on" onclick="enableAlert()">🔔 已開</button>
     </div>
@@ -1071,14 +1071,19 @@
           renderViews();
           if (!isInitial && latestIncoming) triggerNeonAlert(latestIncoming.text);
           isInitial = false;
-          dot.className = 'dot';
+          if (dot) dot.className = 'dot';
           const now = new Date();
-          const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-          txt.textContent = `✓ 已即時連動友善服務 (更新時間 ${hhmm})`;
+          const pad = n => String(n).padStart(2, '0');
+          const hhmmss = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+          if (txt) txt.textContent = `✓ 已即時連動友善服務 (更新時間 ${hhmmss})`;
+          const utEl = document.getElementById('updateTimeInline');
+          if (utEl) utEl.textContent = `更新時間 ${hhmmss}`;
         }
       } catch (_) {
-        dot.className = 'dot warn';
-        txt.textContent = '⚠ 同步重試中…';
+        if (dot) dot.className = 'dot warn';
+        if (txt) txt.textContent = '⚠ 同步重試中…';
+        const utEl = document.getElementById('updateTimeInline');
+        if (utEl) utEl.textContent = '同步重試中…';
       }
     }
 
