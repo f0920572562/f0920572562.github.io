@@ -282,17 +282,18 @@
     }
     .subnav-strip {
       padding: 9px 16px;
-      background: #ffffff; border-bottom: 1px solid #e2e8f0;
+      background: linear-gradient(180deg, #1b3453 0%, #162b47 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       display: flex; align-items: center; justify-content: space-between;
     }
     .back-home-btn {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 6px 14px; border-radius: 999px;
-      background: #eff6ff; border: 1px solid #bfdbfe;
-      color: #1e3a5f; font-size: 13px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc; font-size: 13px; font-weight: 700;
       text-decoration: none; cursor: pointer;
     }
-    .protect-note { font-size: 12.5px; color: #64748b; font-weight: 600; }
+    .protect-note { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -301,13 +302,13 @@
       <div class="top-bar-title">聽語友善服務</div>
       <span id="verifiedBadge" class="verified-pill">已驗證</span>
     </div>
-    <div class="sync-strip">
-      <span id="statusDot" class="dot" style="display:none;"></span>
-      <span id="statusText">✓ 已即時連動試算表 (連線中…)</span>
-    </div>
     <div class="subnav-strip">
       <button type="button" class="back-home-btn" onclick="goPortalHome()">← 返回站點首頁</button>
       <span class="protect-note">(2FA 保護)</span>
+    </div>
+    <div class="sync-strip">
+      <span id="statusDot" class="dot" style="display:none;"></span>
+      <span id="statusText">✓ 已即時連動試算表 (連線中…)</span>
     </div>
     <div class="tabs" style="display:none;">
       <button id="tabDriver" class="tab-btn active" onclick="setRole('driver')">📱 駕駛手機端</button>
