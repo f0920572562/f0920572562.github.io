@@ -411,6 +411,8 @@
     </div>
 
     <div class="composer">
+      <button id="camBtn" class="icon-btn" onclick="document.getElementById('camInput').click()" title="拍照上傳（自動加日期時間浮水印）">📷</button>
+      <input id="camInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDriverPhoto(this)" />
       <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
       <input id="msgInput" placeholder="輸入文字訊息..." onkeydown="if(event.key==='Enter') sendInput()" />
       <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
@@ -722,7 +724,7 @@
             const who = m.sender === 'admin' ? '管理室' : '您';
             const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
             const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
-            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${esc(m.text)}</div></div>`;
+            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${renderMsgBody(m)}</div></div>`;
           })
         ];
       }
@@ -781,6 +783,118 @@
       renderAdminChat();
     }
 
+    function renderMsgBody(m) {
+      if (m._localImg) {
+        return `<img src="${m._localImg}" alt="現場照片" onclick="openChatImg(this.src)" style="max-width:220px;width:100%;border-radius:10px;display:block;cursor:pointer;margin-top:4px;" />`;
+      }
+      const txt = String(m.text || '');
+      const imgMatch = txt.match(/^\[IMG:([a-zA-Z0-9_-]+)\]/);
+      if (imgMatch && imgMatch[1]) {
+        const thumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(imgMatch[1])}&sz=w1000`;
+        return `<img src="${thumbUrl}" alt="現場照片" onclick="openChatImg('${thumbUrl}')" style="max-width:220px;width:100%;border-radius:10px;display:block;cursor:pointer;margin-top:4px;" />`;
+      }
+      return esc(txt);
+    }
+
+    function openChatImg(src) {
+      let modal = document.getElementById('imgZoomModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'imgZoomModal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer;';
+        modal.onclick = () => { modal.style.display = 'none'; };
+        modal.innerHTML = '<img id="imgZoomTarget" style="max-width:95vw;max-height:90vh;border-radius:10px;object-fit:contain;" />';
+        document.body.appendChild(modal);
+      }
+      document.getElementById('imgZoomTarget').src = src;
+      modal.style.display = 'flex';
+    }
+
+    function handleDriverPhoto(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      input.value = '';
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1024;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // 自動日期時間＋場別浮水印
+          const now = new Date();
+          const pad = n => String(n).padStart(2, '0');
+          const stamp = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+          const siteLabel = (site === ALL_SITES ? '未選擇場別' : site);
+          const wmText = `${siteLabel}  ${stamp}`;
+          const fontSize = Math.max(14, Math.round(w * 0.032));
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          const tw = ctx.measureText(wmText).width;
+          const px = 12, py = 8;
+          const rx = w - tw - px * 2 - 10;
+          const ry = h - fontSize - py * 2 - 10;
+          ctx.fillStyle = 'rgba(0,0,0,0.58)';
+          ctx.fillRect(Math.max(8, rx), Math.max(8, ry), Math.min(tw + px * 2, w - 16), fontSize + py * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'top';
+          ctx.fillText(wmText, Math.max(8, rx) + px, Math.max(8, ry) + py);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+          sendPhotoMsg(dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function sendPhotoMsg(dataUrl) {
+      const targetSite = site === ALL_SITES ? '未選擇場別' : site;
+      const targetSid = mySid;
+      const targetLane = lane;
+      const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
+      const optMsg = {
+        time: new Date().toISOString(),
+        sender: 'driver',
+        text: '[IMG:pending]',
+        _localImg: dataUrl,
+        _sid: targetSid,
+        _lane: targetLane,
+        _pending: true,
+        _optimistic: true
+      };
+      messages.push(optMsg);
+      renderViews();
+      scrollToBottomComposer();
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            site: targetSite,
+            lane: taggedLane,
+            sender: 'driver',
+            text: '[IMG]',
+            imageDataUrl: dataUrl
+          })
+        });
+        optMsg._pending = false;
+        renderViews();
+        poll();
+      } catch (_) {
+        optMsg._pending = false;
+        optMsg._failed = true;
+        renderViews();
+      }
+    }
+
     function isQuickAmberText(text) {
       const t = String(text || '');
       return t.includes('請提供車牌號碼或票卡編號')
@@ -797,7 +911,7 @@
         const who = m.sender === 'admin' ? '管理室' : `駕駛 (${esc(m._sid || m._lane || '')})`;
         const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
         const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
-        return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${esc(m.text)}</div></div>`;
+        return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${renderMsgBody(m)}</div></div>`;
       }).join('');
       aFeed.scrollTop = aFeed.scrollHeight;
     }
