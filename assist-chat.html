@@ -413,6 +413,7 @@
       <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
       <input id="msgInput" placeholder="輸入文字訊息..." onkeydown="if(event.key==='Enter') sendInput()" />
       <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
+      <button id="composerBackBtn" class="send-btn mobile-only-back" style="background:#1e3a5f;display:none;" onclick="toggleAdminChat(false)">← 返回監控中心</button>
     </div>
   </div>
 
@@ -949,6 +950,16 @@
       messages.push(optMsg);
       if (sess && Array.isArray(sess.msgs)) sess.msgs.push(optMsg);
       renderViews();
+      const sendBtn = document.getElementById('sendBtn');
+      const isAdminSend = role === 'admin';
+      let waitTimer = null;
+      if (sendBtn && sender === role) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = '傳送中...';
+        waitTimer = setTimeout(() => {
+          if (sendBtn.disabled) sendBtn.textContent = '請稍等...';
+        }, 600);
+      }
       try {
         await fetch(GAS_URL, {
           method: 'POST',
@@ -959,10 +970,23 @@
         optMsg._pending = false;
         renderViews();
         poll();
+        if (sendBtn && sender === role) {
+          if (waitTimer) clearTimeout(waitTimer);
+          sendBtn.textContent = '已完成！';
+          setTimeout(() => {
+            sendBtn.disabled = false;
+            sendBtn.textContent = isAdminSend ? '➤ 回覆' : '➤ 發送';
+          }, 1000);
+        }
       } catch (_) {
         optMsg._pending = false;
         optMsg._failed = true;
         renderViews();
+        if (sendBtn && sender === role) {
+          if (waitTimer) clearTimeout(waitTimer);
+          sendBtn.disabled = false;
+          sendBtn.textContent = isAdminSend ? '➤ 回覆' : '➤ 發送';
+        }
       }
     }
 
