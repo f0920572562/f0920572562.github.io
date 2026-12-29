@@ -697,19 +697,22 @@
           const latest = s.msgs[s.msgs.length - 1];
           const sClosed = isSessionClosed(s.msgs);
           const actCls = s.key === selectedSid ? 'active' : '';
+          const isAdminOnly = s.msgs.length > 0 && s.msgs.every(m => m.sender === 'admin');
+          const displaySite = (isAdminOnly && s.site === '未選擇場別' && s.lane) ? s.lane : s.site;
           return `
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
-                <div class="case-name">${esc(s.site)} · 即時</div>
+                <div class="case-name">${esc(displaySite)} · 即時</div>
                 <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已完成' : '待處理'}</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${esc(latest.text)}` : '尚無訊息'}</div>
+              ${showHistory ? '' : `
               <div class="case-btns" onclick="event.stopPropagation()">
                 <button class="btn-gate" onclick="sendGate('${esc(s.key)}')">🔓 模擬遠端開閘</button>
                 ${sClosed ? '' : `<button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>`}
-              </div>
+              </div>`}
             </div>`;
-        }).join('');
+        }).join('') + (showHistory ? `<button class="send-btn" style="margin-top:6px;background:#1e3a5f;" onclick="toggleHistoryMode()">← 返回監控中心</button>` : '');
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
@@ -862,8 +865,8 @@
       const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
       const sess = sessKey ? driverSessions.get(sessKey) : null;
       const targetSite = sess ? sess.site : (site === ALL_SITES ? '未選擇場別' : site);
-      const targetSid = sender === 'admin' ? (sess ? sess.sid : mySid) : mySid;
-      const targetLane = sess ? sess.lane : lane;
+      const targetSid = sender === 'admin' ? (sess ? sess.sid : adminAgentId) : mySid;
+      const targetLane = sess ? sess.lane : (sender === 'admin' ? (adminAgentName || '管理員') : lane);
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
       setSending(true, '傳送中…');
       try {
