@@ -308,7 +308,7 @@
     </div>
     <div class="sync-strip">
       <span id="statusDot" class="dot" style="display:none;"></span>
-      <span id="statusText">✓ 已即時連動試算表 (連線中…)</span>
+      <span id="statusText">✓ 已即時連動友善服務 (連線中…)</span>
     </div>
     <div class="tabs" style="display:none;">
       <button id="tabDriver" class="tab-btn active" onclick="setRole('driver')">📱 駕駛手機端</button>
@@ -865,7 +865,7 @@
           dot.className = 'dot';
           const now = new Date();
           const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-          txt.textContent = `✓ 已即時連動試算表 (更新時間 ${hhmm})`;
+          txt.textContent = `✓ 已即時連動友善服務 (更新時間 ${hhmm})`;
         }
       } catch (_) {
         dot.className = 'dot warn';

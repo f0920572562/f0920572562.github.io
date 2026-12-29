@@ -152,10 +152,11 @@ let IS_GITHUB_PAGES_MODE = false;
   .view-fade { animation: viewFadeIn 0.18s ease-out; }
   @keyframes viewFadeIn { from { opacity: 0.35; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Embedded iframe views (dutylog & checkin) */
-  body.view-dutylog, body.view-checkin { padding-bottom: 0 !important; overflow: hidden; background: #f3f6fa; }
+  /* Embedded iframe views (dutylog, checkin & assist-chat) */
+  body.view-dutylog, body.view-checkin, body.view-assist-chat { padding-bottom: 0 !important; overflow: hidden; background: #f3f6fa; }
   body.view-dutylog .header, body.view-dutylog .sync-bar, body.view-dutylog .controls,
-  body.view-checkin .header, body.view-checkin .sync-bar, body.view-checkin .controls { display: none !important; }
+  body.view-checkin .header, body.view-checkin .sync-bar, body.view-checkin .controls,
+  body.view-assist-chat .header, body.view-assist-chat .sync-bar, body.view-assist-chat .controls { display: none !important; }
   .container.embed-scope { max-width: none !important; padding: 0 !important; margin: 0 !important; width: 100%; }
   .embed-iframe { width: 100%; height: 100vh; height: 100dvh; border: 0; display: block; background: #f3f6fa; }
 
@@ -430,7 +431,7 @@ let IS_GITHUB_PAGES_MODE = false;
 
 <script>
 const APP_BASE_URL = (window.location.origin && window.location.origin !== "null") ? (window.location.origin + window.location.pathname) : GAS_API_URL;
-const VALID_PAGES = ["sites", "rates", "other", "salary", "dutylog", "checkin"];
+const VALID_PAGES = ["sites", "rates", "other", "salary", "dutylog", "checkin", "assist-chat"];
 const INITIAL_PAGE = (function(){
   try {
     const p = (new URLSearchParams(window.location.search).get("page") || "sites").trim().toLowerCase();
@@ -444,7 +445,8 @@ const VIEW_META = {
   other:   { title: "其它縣市停車場費率查詢", placeholder: "搜尋縣市、區域、場別、里別或備註", loadingLabel: "正在載入其它縣市費率..." },
   salary:  { title: "員工薪資查詢系統", placeholder: "", loadingLabel: "正在開啟員工薪資查詢..." },
   dutylog: { title: "留駐服務日誌系統", placeholder: "", loadingLabel: "正在開啟留駐服務日誌..." },
-  checkin: { title: "巡邏打卡系統", placeholder: "", loadingLabel: "正在開啟巡邏打卡系統..." }
+  checkin: { title: "巡邏打卡系統", placeholder: "", loadingLabel: "正在開啟巡邏打卡系統..." },
+  "assist-chat": { title: "聽語友善服務", placeholder: "", loadingLabel: "正在開啟聽語友善服務..." }
 };
 
 const DUTY_ALLOWED_RPC = new Set([
@@ -479,7 +481,8 @@ const dataCache = {
   rates:   { loaded: false, items: [], updatedAt: "" },
   other:   { loaded: false, items: [], updatedAt: "", fallbackCount: 0 },
   dutylog: { loaded: false, html: "" },
-  checkin: { loaded: false, html: "" }
+  checkin: { loaded: false, html: "" },
+  "assist-chat": { loaded: false, html: "" }
 };
 
 const appState = {
@@ -491,7 +494,8 @@ const appState = {
   other:   { city: null, area: "全部", search: "", filters: new Set(), sort: "default" },
   salary:  { search: "" },
   dutylog: { search: "" },
-  checkin: { search: "" }
+  checkin: { search: "" },
+  "assist-chat": { search: "" }
 };
 
 const salState = { loggedIn: false, sessionToken: "", loginEmpId: "", currentEmpId: "", currentEmpName: "", latestYm: "", specialLeaveHours: null, specialLeaveUpdatedAt: "", selfData: null, roleLevel: 0, currentLaborFee: 955, currentNhiFee: 592, history: [], pendingSecret: "", activeTab: "calc", copyBtnTimer: null };
@@ -553,7 +557,7 @@ function formatSegmentedHtml(raw) {
 function normalizeUrl(raw) {
   const s = String(raw || "").trim();
   if (!s) return "";
-  if (/^\?page=(rates|other|salary|dutylog|checkin|sites)(?:&.*)?(?:#.*)?$/i.test(s)) return APP_BASE_URL + s;
+  if (/^\?page=(rates|other|salary|dutylog|checkin|assist-chat|sites)(?:&.*)?(?:#.*)?$/i.test(s)) return APP_BASE_URL + s;
   if (/^https?:\/\//i.test(s)) return s;
   return "";
 }
@@ -656,8 +660,8 @@ function mapParkingPayload(payload, isOther) {
 function fetchViewData(view) {
   return new Promise((resolve, reject) => {
     if (view === "salary") return resolve({ loaded: true });
-    if ((view === "dutylog" || view === "checkin") && IS_GITHUB_PAGES_MODE) {
-      const file = view === "dutylog" ? "dutylog.html" : "checkin.html";
+    if ((view === "dutylog" || view === "checkin" || view === "assist-chat") && IS_GITHUB_PAGES_MODE) {
+      const file = view === "dutylog" ? "dutylog.html" : (view === "checkin" ? "checkin.html" : "assist-chat.html");
       const fallbackMethod = view === "dutylog" ? "getDutyLogHtml" : "getCheckinHtml";
       fetch(file + "?t=" + Date.now(), { cache: "no-store" })
         .then(res => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
@@ -676,6 +680,7 @@ function fetchViewData(view) {
       else if (view === "other") { const items = mapParkingPayload(payload, true); dataCache.other = { loaded: true, items, updatedAt, fallbackCount: items.filter(d => d.city === FALLBACK_CITY).length }; }
       else if (view === "dutylog") dataCache.dutylog = { loaded: true, html: String(payload || "") };
       else if (view === "checkin") dataCache.checkin = { loaded: true, html: String(payload || "") };
+      else if (view === "assist-chat") dataCache["assist-chat"] = { loaded: true, html: String(payload || "") };
       resolve(dataCache[view]);
     }).withFailureHandler(reject);
     if (view === "sites") runner.getSitesData();
@@ -758,7 +763,7 @@ function syncShellUI() {
   document.title = m.title;
   document.getElementById("pageTitle").textContent = m.title;
   VALID_PAGES.forEach(p => document.body.classList.toggle("view-" + p, v === p));
-  const hideSearch = (v === "salary" || v === "dutylog" || v === "checkin");
+  const hideSearch = (v === "salary" || v === "dutylog" || v === "checkin" || v === "assist-chat");
   document.getElementById("headerSearchWrap").hidden = hideSearch;
   document.getElementById("refreshBtn").hidden = hideSearch;
   if (!hideSearch) {
@@ -783,7 +788,7 @@ async function navigateTo(targetView, targetCity = null, pushHistory = true) {
   showPageLoader(VIEW_META[validView].loadingLabel);
   syncShellUI();
 
-  if (validView === "dutylog" || validView === "checkin") {
+  if (validView === "dutylog" || validView === "checkin" || validView === "assist-chat") {
     if (!dataCache[validView].loaded) {
       try { await fetchViewData(validView); } catch (err) {
         if (token !== navToken) return;
@@ -1441,7 +1446,7 @@ window.addEventListener("beforeunload",()=>{if(activeDutyAdminToken)try{google.s
   const startView=appState.view;
   pushHistoryState({view:startView,city:null},true);
   navigateTo(startView,null,false).then(()=>{
-    setTimeout(()=>{["sites","rates","other","dutylog","checkin"].forEach(v=>{if(!dataCache[v].loaded)fetchViewData(v).catch(()=>{});});},800);
+    setTimeout(()=>{["sites","rates","other","dutylog","checkin","assist-chat"].forEach(v=>{if(!dataCache[v].loaded)fetchViewData(v).catch(()=>{});});},800);
   });
 })();
 </script>
