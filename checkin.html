@@ -1925,7 +1925,8 @@ function renderEditingRefPhotos() {
     return (
       '<div style="position:relative;width:64px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;background:#0f172a;flex-shrink:0;">' +
         '<div id="edLocRefThumb_' + idx + '" onclick="showRefPhotoModal(\'' + esc(fid) + '\', \'' + esc(locName) + '\')" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#e2e8f0;font-size:10px;text-align:center;">載入…</div>' +
-        '<button type="button" onclick="removeEditingRefPhoto(\'' + esc(fid) + '\')" title="移除此張參考照片" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(15,23,42,.82);color:#fff;font-size:12px;line-height:20px;text-align:center;cursor:pointer;padding:0;">×</button>' +
+        '<button type="button" onclick="event.stopPropagation();reorderEditingRefPhoto(' + idx + ')" title="點擊修改順序" style="position:absolute;top:2px;left:2px;min-width:20px;height:20px;border-radius:99px;border:none;background:rgba(14,165,233,.95);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;cursor:pointer;padding:0 5px;">' + (idx + 1) + '</button>' +
+        '<button type="button" onclick="event.stopPropagation();removeEditingRefPhoto(\'' + esc(fid) + '\')" title="移除此張參考照片" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(15,23,42,.82);color:#fff;font-size:12px;line-height:20px;text-align:center;cursor:pointer;padding:0;">×</button>' +
       '</div>'
     );
   }).join('');
@@ -1948,6 +1949,23 @@ function renderEditingRefPhotos() {
         });
     }
   });
+}
+function reorderEditingRefPhoto(fromIdx) {
+  var ids = STATE.editingRefFileIds || [];
+  if (ids.length < 2) return;
+  var input = prompt('請輸入第 ' + (fromIdx + 1) + ' 張參考照片的新順序（1～' + ids.length + '）：', String(fromIdx + 1));
+  if (input === null) return;
+  var toNum = parseInt(String(input).trim(), 10);
+  if (isNaN(toNum) || toNum < 1 || toNum > ids.length) {
+    alert('請輸入 1 到 ' + ids.length + ' 之間的數字。');
+    return;
+  }
+  var toIdx = toNum - 1;
+  if (toIdx === fromIdx) return;
+  var moved = ids.splice(fromIdx, 1)[0];
+  ids.splice(toIdx, 0, moved);
+  STATE.editingRefFileIds = ids;
+  renderEditingRefPhotos();
 }
 function removeEditingRefPhoto(fid) {
   if (!STATE.editingRefFileIds) STATE.editingRefFileIds = [];
