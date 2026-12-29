@@ -212,6 +212,42 @@
       animation: spin 0.75s linear infinite;
     }
 
+    /* 2FA 登入驗證畫面（與 page=dutylog 一致） */
+    .duty-auth-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 100%);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; overflow-y: auto;
+    }
+    .duty-auth-card {
+      width: 100%; max-width: 390px; background: #fff; color: #0f172a;
+      border-radius: 16px; padding: 24px 20px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .duty-auth-card h2 { margin: 0 0 8px; font-size: 20px; color: #1e3a5f; }
+    .duty-auth-desc { font-size: 13px; color: #64748b; margin: 0 0 16px; line-height: 1.5; }
+    .duty-auth-field { text-align: left; margin-bottom: 12px; }
+    .duty-auth-field label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    .duty-auth-input {
+      width: 100%; padding: 11px 12px; font-size: 15px; color: #0f172a;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+      outline: none;
+    }
+    .duty-auth-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+    .duty-auth-totp { text-align: center; font-size: 20px; letter-spacing: 6px; font-weight: 700; }
+    .duty-auth-err {
+      font-size: 13px; color: #b91c1c; background: #fee2e2;
+      padding: 8px 10px; border-radius: 8px; margin-top: 10px; display: none;
+    }
+    .duty-auth-btn {
+      width: 100%; padding: 12px; margin-top: 6px;
+      border: none; border-radius: 10px;
+      background: #1e3a5f; color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer;
+    }
+    .duty-auth-btn:hover { background: #162d4a; }
+    .duty-auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
       z-index: 60; align-items: center; justify-content: center; padding: 16px;
@@ -252,13 +288,21 @@
 
     <!-- 管理室監控中心視角 -->
     <div id="adminView" style="display:none; flex:1; flex-direction:column;">
-      <div id="adminLoginBox" style="padding:20px 16px; display:flex; flex-direction:column; gap:12px; max-width:380px; width:100%; margin:24px auto; background:var(--card); border:1px solid var(--border); border-radius:18px;">
-        <div style="font-size:18px;font-weight:800;">🔐 管理室 2FA 登入驗證</div>
-        <div style="font-size:13px;color:var(--muted);">請輸入員工編號與 Google Authenticator 6 位數驗證碼（共用薪資系統「2FA金鑰」）。</div>
-        <input id="adm2faEmpId" type="text" placeholder="員工編號" style="padding:12px;font-size:15px;" autocomplete="username" />
-        <input id="adm2faCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 位數驗證碼" style="padding:12px;font-size:18px;letter-spacing:4px;text-align:center;" onkeydown="if(event.key==='Enter') verifyAdmin2FA()" />
-        <div id="adm2faErr" style="color:#f87171;font-size:13px;display:none;"></div>
-        <button id="adm2faBtn" class="send-btn" style="margin-top:4px;" onclick="verifyAdmin2FA()">驗證並登入管理室</button>
+      <div id="adminLoginBox" class="duty-auth-overlay">
+        <div class="duty-auth-card">
+          <h2>🔐 2FA 登入驗證</h2>
+          <p class="duty-auth-desc">請輸入員工編號與 Google Authenticator 6 位數驗證碼<br>（共用薪資系統「2FA金鑰」）</p>
+          <div class="duty-auth-field">
+            <label for="adm2faEmpId">員工編號</label>
+            <input id="adm2faEmpId" class="duty-auth-input" type="text" placeholder="請輸入員工編號" autocomplete="username" />
+          </div>
+          <div class="duty-auth-field">
+            <label for="adm2faCode">驗證碼（6 位數字）</label>
+            <input id="adm2faCode" class="duty-auth-input duty-auth-totp" type="text" inputmode="numeric" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyAdmin2FA()" />
+          </div>
+          <button id="adm2faBtn" class="duty-auth-btn" onclick="verifyAdmin2FA()">驗證並登入管理室</button>
+          <div id="adm2faErr" class="duty-auth-err"></div>
+        </div>
       </div>
       <div id="adminMainWrap" style="display:none; flex:1; flex-direction:column;">
       <div class="monitor-head">
