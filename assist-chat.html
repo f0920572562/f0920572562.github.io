@@ -553,6 +553,13 @@
       adminChatOpen = open;
       document.getElementById('caseList').style.display = open ? 'none' : 'flex';
       document.getElementById('adminChatPanel').style.display = open ? 'flex' : 'none';
+      const isReadOnlyHistory = !!(open && showHistory);
+      const adminQuick = document.querySelector('#adminChatPanel .quick-wrap');
+      if (adminQuick) adminQuick.style.display = isReadOnlyHistory ? 'none' : '';
+      const composer = document.querySelector('.composer');
+      if (composer && role === 'admin' && adminSessionToken) {
+        composer.style.display = isReadOnlyHistory ? 'none' : '';
+      }
       renderAdminChat();
     }
 
@@ -770,7 +777,8 @@
           const since = lastIdBySite[s] || 0;
           let url = `${GAS_URL}?site=${encodeURIComponent(s)}&sinceId=${since}`;
           if (idx === 0 && role === 'admin' && adminSessionToken) {
-            url += `&agentId=${encodeURIComponent(adminAgentId)}&agentName=${encodeURIComponent(adminAgentName)}`;
+            const devLabel = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '手機' : '電腦';
+            url += `&agentId=${encodeURIComponent(adminAgentId)}&agentName=${encodeURIComponent(adminAgentName + '(' + devLabel + ')')}`;
           }
           const r = await fetch(url);
           const data = await r.json();
