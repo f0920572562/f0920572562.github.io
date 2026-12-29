@@ -383,6 +383,7 @@
             <button class="tile-btn" onclick="sendMsg('admin', '請提供車牌號碼或票卡編號')">🎫 請提供車牌號碼</button>
             <button class="tile-btn assist" onclick="sendCloseCase()">✔️ 標記已結案</button>
           </div>
+          <button class="send-btn mobile-only-back" style="width:100%;margin-top:10px;background:#1e3a5f;" onclick="toggleAdminChat(false)">← 返回監控中心</button>
         </div>
       </div>
       </div>
@@ -956,6 +957,7 @@
       if (sendBtn && sender === role) {
         sendBtn.disabled = true;
         sendBtn.textContent = '傳送中...';
+        try { sendBtn.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (_) {}
         waitTimer = setTimeout(() => {
           if (sendBtn.disabled) sendBtn.textContent = '請稍等...';
         }, 600);
