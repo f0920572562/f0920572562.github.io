@@ -300,7 +300,10 @@
   <div id="appShell" class="app">
     <div class="top-bar">
       <div class="top-bar-title">聽語友善服務</div>
-      <span id="verifiedBadge" class="verified-pill">已驗證</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="protect-note">(2FA 保護)</span>
+        <span id="verifiedBadge" class="verified-pill">已驗證</span>
+      </div>
     </div>
     <div class="sync-strip">
       <span id="statusDot" class="dot" style="display:none;"></span>
@@ -308,7 +311,6 @@
     </div>
     <div class="subnav-strip">
       <button type="button" class="back-home-btn" onclick="goPortalHome()">← 返回站點首頁</button>
-      <span class="protect-note">(2FA 保護)</span>
     </div>
     <div class="tabs" style="display:none;">
       <button id="tabDriver" class="tab-btn active" onclick="setRole('driver')">📱 駕駛手機端</button>
