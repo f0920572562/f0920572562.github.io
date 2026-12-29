@@ -73,6 +73,9 @@
       #tabDriver {
         display: none;
       }
+      .mobile-only-back {
+        display: none;
+      }
     }
 
     .hero {
@@ -314,7 +317,6 @@
         <div class="monitor-actions">
           <button id="onlineBadge" class="mini-btn on" onclick="editAgentName()" title="點擊修改您的客服顯示名稱">🟢 連線中…</button>
           <button id="historyBtn" class="mini-btn" onclick="toggleHistoryMode()">📋 歷史紀錄</button>
-          <button class="mini-btn" onclick="poll()">↻ 重新整理資料</button>
           <button class="mini-btn" onclick="logoutAdmin2FA()">登出</button>
           <span id="caseCount" class="count-badge">0 件</span>
         </div>
@@ -712,7 +714,7 @@
                 ${sClosed ? '' : `<button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>`}
               </div>`}
             </div>`;
-        }).join('') + (showHistory ? `<button class="send-btn" style="margin-top:6px;background:#1e3a5f;" onclick="toggleHistoryMode()">← 返回監控中心</button>` : '');
+        }).join('') + (showHistory ? `<button class="send-btn mobile-only-back" style="margin-top:6px;background:#1e3a5f;" onclick="toggleHistoryMode()">← 返回監控中心</button>` : '');
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
