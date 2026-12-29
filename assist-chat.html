@@ -662,9 +662,15 @@
       renderViews();
     }
 
-    function isSessionClosed(msgs) {
+    function isSessionClosed(msgs, sess) {
       if (!msgs || !msgs.length) return false;
-      return String(msgs[msgs.length - 1].text || '').includes('已結案');
+      const last = msgs[msgs.length - 1];
+      if (String(last.text || '').includes('已結案')) return true;
+      if (sess && sess.closedAtLocal) {
+        if ((Number(last.id) || 0) <= sess.closedAtLocal) return true;
+        sess.closedAtLocal = 0;
+      }
+      return false;
     }
 
     function renderViews() {
@@ -710,7 +716,7 @@
       dFeed.scrollTop = dFeed.scrollHeight;
 
       const allEntries = Array.from(driverSessions.values());
-      const listEntries = showHistory ? allEntries : allEntries.filter(s => !isSessionClosed(s.msgs));
+      const listEntries = showHistory ? allEntries : allEntries.filter(s => !isSessionClosed(s.msgs, s));
       if (listEntries.length && (!selectedSid || !listEntries.some(e => e.key === selectedSid))) {
         selectedSid = listEntries[listEntries.length - 1].key;
       } else if (!listEntries.length) {
@@ -734,7 +740,7 @@
       } else {
         document.getElementById('caseList').innerHTML = listEntries.map(s => {
           const latest = s.msgs[s.msgs.length - 1];
-          const sClosed = isSessionClosed(s.msgs);
+          const sClosed = isSessionClosed(s.msgs, s);
           const actCls = s.key === selectedSid ? 'active' : '';
           const displaySite = (s.site === '未選擇場別' && s.lane && s.lane !== '即時') ? s.lane : s.site;
           return `
@@ -895,7 +901,10 @@
 
     function sendGate(key) { sendMsg('admin', '已為您遠端開啟柵欄，請慢行離場！', key); }
     async function sendCloseCase(key) {
-      await sendMsg('admin', '此通話案件已標記為【已結案】。', key);
+      const targetKey = key || selectedSid;
+      const sess = targetKey ? driverSessions.get(targetKey) : null;
+      if (sess) sess.closedAtLocal = Date.now();
+      await sendMsg('admin', '此通話案件已標記為【已結案】。', targetKey);
       toggleAdminChat(false);
       renderViews();
     }
