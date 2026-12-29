@@ -620,14 +620,14 @@
 
     function isSessionClosed(msgs) {
       let lastClosedIdx = -1;
-      let lastDriverAfter = -1;
+      let lastMsgAfter = -1;
       for (let i = 0; i < msgs.length; i++) {
         if (String(msgs[i].text).includes('已結案')) lastClosedIdx = i;
-        else if (msgs[i].sender === 'driver' && lastClosedIdx !== -1 && i > lastClosedIdx) {
-          lastDriverAfter = i;
+        else if (lastClosedIdx !== -1 && i > lastClosedIdx) {
+          lastMsgAfter = i;
         }
       }
-      return lastClosedIdx !== -1 && lastDriverAfter === -1;
+      return lastClosedIdx !== -1 && lastMsgAfter === -1;
     }
 
     function renderViews() {
