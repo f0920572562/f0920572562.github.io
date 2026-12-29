@@ -440,9 +440,10 @@
       const tabsEl = document.querySelector('.tabs');
       tabDriver.classList.toggle('active', !isAdmin);
       tabAdmin.classList.toggle('active', isAdmin);
+      tabDriver.style.display = isAdmin ? 'none' : '';
       tabAdmin.style.display = isAdmin ? '' : 'none';
       if (qrBtn) qrBtn.style.display = (isAdmin && adminSessionToken) ? '' : 'none';
-      if (tabsEl) tabsEl.style.gridTemplateColumns = isAdmin ? '' : '1fr';
+      if (tabsEl) tabsEl.style.gridTemplateColumns = '1fr';
       document.getElementById('driverView').style.display = isAdmin ? 'none' : 'flex';
       document.getElementById('adminView').style.display = isAdmin ? 'flex' : 'none';
       const loginBox = document.getElementById('adminLoginBox');
