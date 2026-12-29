@@ -285,7 +285,7 @@
     <div id="driverView" style="display:flex; flex:1; flex-direction:column;">
       <div class="lane-strip">
         <div><strong id="driverSiteLabel"></strong> · <span id="driverLaneLabel" style="color:#86efac;">已連線</span></div>
-        <span id="driverStateTag" class="status-tag">處理中</span>
+        <span id="driverStateTag" class="status-tag">待機中</span>
       </div>
       <div id="driverFeed" class="feed">
         <div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>
@@ -512,8 +512,16 @@
       const myMsgs = messages.filter(m => m._sid === mySid);
       const isClosed = isSessionClosed(myMsgs);
       const tag = document.getElementById('driverStateTag');
-      tag.textContent = isClosed ? '已完成' : '處理中';
-      tag.classList.toggle('open', !isClosed);
+      if (isClosed) {
+        tag.textContent = '已完成';
+        tag.classList.remove('open');
+      } else if (!myMsgs.length) {
+        tag.textContent = '待機中';
+        tag.classList.remove('open');
+      } else {
+        tag.textContent = '處理中';
+        tag.classList.add('open');
+      }
 
       const dFeed = document.getElementById('driverFeed');
       let items;
@@ -572,7 +580,7 @@
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
                 <div class="case-name">${esc(s.site)} · 即時</div>
-                <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已結案' : '待處理'}</span>
+                <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已完成' : '待處理'}</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${esc(latest.text)}` : '尚無訊息'}</div>
               <div class="case-btns" onclick="event.stopPropagation()">
