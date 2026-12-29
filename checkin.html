@@ -1787,21 +1787,113 @@ function renderAdminLocations() {
   var filter = document.getElementById('admLocSiteFilter').value;
   var box = document.getElementById('adminLocsList');
   if (!filter) {
+    STATE.selectedMergeLocIds = [];
     box.innerHTML = '<p class="muted">請點選上方場別卡片，或於下拉選單選擇場別以檢視打卡地點。</p>';
     return;
   }
   var list = STATE.adminMeta.locations.filter(function(l) { return l.siteId === filter; });
-  if (!list.length) { box.innerHTML = '<p class="muted">此場別尚無打卡地點</p>'; return; }
+  if (!list.length) {
+    STATE.selectedMergeLocIds = [];
+    box.innerHTML = '<p class="muted">此場別尚無打卡地點</p>';
+    return;
+  }
+  var validIds = {};
+  list.forEach(function(l) { validIds[l.locId] = true; });
+  STATE.selectedMergeLocIds = (STATE.selectedMergeLocIds || []).filter(function(id) { return !!validIds[id]; });
+  var selCount = STATE.selectedMergeLocIds.length;
   var siteMap = {}; STATE.adminMeta.sites.forEach(function(s) { siteMap[s.siteId] = s.siteName; });
-  box.innerHTML = list.map(function(l) {
-    return '<div class="list-item"><div class="list-main">' +
-      '<div class="list-title">' + esc(l.locName) + (l.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
-      '<div class="list-sub">場別：' + esc(siteMap[l.siteId] || '(未指定)') + ' ｜ 排序：' + l.sort + '</div></div>' +
+  var barHtml = selCount >= 2
+    ? '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin-bottom:10px;">' +
+        '<span style="font-size:13px;font-weight:700;color:#1d4ed8;">已勾選 ' + selCount + ' 個打卡點</span>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button type="button" class="btn btn-sm btn-ghost" onclick="clearMergeLocSelection()">取消勾選</button>' +
+          '<button type="button" class="btn btn-sm btn-primary" onclick="openMergeLocModal()">合併所選打卡點（' + selCount + '）</button>' +
+        '</div>' +
+      '</div>'
+    : (selCount === 1
+      ? '<div style="font-size:12px;color:#64748b;margin-bottom:8px;">已勾選 1 個，再勾選 1 個以上即可合併（舊地點將直接刪除）。</div>'
+      : '');
+  box.innerHTML = barHtml + list.map(function(l) {
+    var checked = STATE.selectedMergeLocIds.indexOf(l.locId) !== -1;
+    return '<div class="list-item" style="align-items:center;">' +
+      '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleMergeLocSelect(\'' + esc(l.locId) + '\', this.checked)" style="width:18px;height:18px;margin-right:10px;flex-shrink:0;cursor:pointer;" />' +
+      '<div class="list-main">' +
+        '<div class="list-title">' + esc(l.locName) + (l.active ? '' : ' <span class="badge badge-off">停用</span>') + '</div>' +
+        '<div class="list-sub">場別：' + esc(siteMap[l.siteId] || '(未指定)') + ' ｜ 排序：' + l.sort + '</div>' +
+      '</div>' +
       '<div class="row-actions">' +
         '<button class="btn btn-sm btn-ghost" onclick="openLocEditor(\'' + esc(l.locId) + '\')">編輯</button>' +
         '<button class="btn btn-sm btn-danger" onclick="deleteLoc(\'' + esc(l.locId) + '\')">刪除</button>' +
       '</div></div>';
   }).join('');
+}
+function toggleMergeLocSelect(locId, checked) {
+  var arr = (STATE.selectedMergeLocIds || []).slice();
+  var idx = arr.indexOf(locId);
+  if (checked && idx === -1) arr.push(locId);
+  if (!checked && idx !== -1) arr.splice(idx, 1);
+  STATE.selectedMergeLocIds = arr;
+  renderAdminLocations();
+}
+function clearMergeLocSelection() {
+  STATE.selectedMergeLocIds = [];
+  renderAdminLocations();
+}
+function openMergeLocModal() {
+  var selIds = (STATE.selectedMergeLocIds || []).slice();
+  if (selIds.length < 2) { alert('請至少勾選 2 個打卡地點。'); return; }
+  var locMap = {};
+  (STATE.adminMeta.locations || []).forEach(function(l) { locMap[l.locId] = l; });
+  var selLocs = selIds.map(function(id) { return locMap[id]; }).filter(Boolean);
+  if (selLocs.length < 2) { alert('找不到所選的打卡地點。'); return; }
+  var primary = selLocs[0];
+  var mergedRefs = [];
+  selLocs.forEach(function(l) {
+    var ids = (l.refPhotoFileIds && l.refPhotoFileIds.length)
+      ? l.refPhotoFileIds
+      : (l.refPhotoFileId ? String(l.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
+    ids.forEach(function(fid) {
+      if (fid && mergedRefs.indexOf(fid) === -1 && mergedRefs.length < 15) mergedRefs.push(fid);
+    });
+  });
+  var namesList = selLocs.map(function(l, i) {
+    return '<div style="font-size:13px;padding:3px 0;">' + (i + 1) + '. ' + esc(l.locName) + (i === 0 ? ' <span class="badge" style="background:#dbeafe;color:#1d4ed8;">保留主地點</span>' : ' <span class="badge badge-off">合併後刪除</span>') + '</div>';
+  }).join('');
+  var modalEl = document.getElementById('editModal');
+  modalEl.classList.remove('modal-wide');
+  document.getElementById('editModalTitle').textContent = '合併打卡地點（' + selLocs.length + ' → 1）';
+  document.getElementById('editModalBody').innerHTML =
+    '<div class="field"><label>將合併的地點：</label>' + namesList + '</div>' +
+    '<div class="field"><label>合併後的地點名稱</label><input id="mergeLocName" class="input" value="' + esc(primary.locName) + '" /></div>' +
+    '<div class="field"><label>合併後的排序數字</label><input id="mergeLocSort" type="number" class="input" value="' + (Number(primary.sort) || 0) + '" /></div>' +
+    '<div class="muted" style="font-size:12px;margin-bottom:12px;">將自動合併參考照片共 <strong>' + mergedRefs.length + '</strong> 張（上限 15 張）。確認後，其餘被合併的舊地點將<strong>直接刪除</strong>。</div>' +
+    '<button class="btn btn-primary btn-block" onclick="executeMergeLocs(\'' + esc(primary.locId) + '\')">確認合併並刪除舊地點</button>';
+  modalEl.classList.add('show');
+}
+function executeMergeLocs(targetLocId) {
+  var selIds = (STATE.selectedMergeLocIds || []).slice();
+  var sourceLocIds = selIds.filter(function(id) { return id !== targetLocId; });
+  var locName = (document.getElementById('mergeLocName').value || '').trim();
+  var sort = Number(document.getElementById('mergeLocSort').value) || 0;
+  if (!locName) { alert('請輸入合併後的地點名稱。'); return; }
+  if (!sourceLocIds.length) { alert('沒有可合併的其他地點。'); return; }
+  setLoading(true, '正在合併打卡地點…');
+  callApi('ciAdminMergeLocations', {
+    adminToken: STATE.adminToken,
+    targetLocId: targetLocId,
+    sourceLocIds: sourceLocIds,
+    locName: locName,
+    sort: sort
+  }).then(function() {
+    STATE.selectedMergeLocIds = [];
+    closeEditModal();
+    showToast('已合併打卡地點並刪除舊地點');
+    return loadAdminMeta();
+  }).catch(function(err) {
+    alert((err && err.message) || '合併失敗');
+  }).finally(function() {
+    setLoading(false);
+  });
 }
 function getNextLocSortForSite(siteId) {
   var maxSort = 0;
