@@ -258,6 +258,7 @@
           <div class="monitor-sub">無障礙文字呼叫即時接待台</div>
         </div>
         <div class="monitor-actions">
+          <button id="onlineBadge" class="mini-btn on" onclick="editAgentName()" title="點擊修改您的客服顯示名稱">🟢 連線中…</button>
           <button id="historyBtn" class="mini-btn" onclick="toggleHistoryMode()">📋 歷史紀錄</button>
           <button class="mini-btn" onclick="poll()">↻ 重新整理資料</button>
           <span id="caseCount" class="count-badge">0 件</span>
@@ -620,22 +621,57 @@
       if (el) el.classList.toggle('show', !!show);
     }
 
+    function getAdminAgentId() {
+      try {
+        let id = localStorage.getItem('assist_admin_id');
+        if (!id) {
+          id = 'A-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+          localStorage.setItem('assist_admin_id', id);
+        }
+        return id;
+      } catch (_) {
+        return 'A-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      }
+    }
+    const adminAgentId = getAdminAgentId();
+    let adminAgentName = '';
+    try { adminAgentName = localStorage.getItem('assist_admin_name') || ''; } catch (_) {}
+    if (!adminAgentName) adminAgentName = '客服-' + adminAgentId.slice(2);
+
+    function editAgentName() {
+      const next = prompt('請輸入您的客服顯示名稱：', adminAgentName);
+      if (next === null) return;
+      const trimmed = next.trim();
+      if (!trimmed) return;
+      adminAgentName = trimmed.slice(0, 20);
+      try { localStorage.setItem('assist_admin_name', adminAgentName); } catch (_) {}
+      poll();
+    }
+
     async function poll() {
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
       const targets = site === ALL_SITES ? ['未選擇場別', ...SITES] : [site];
       try {
-        const settled = await Promise.allSettled(targets.map(async s => {
+        const settled = await Promise.allSettled(targets.map(async (s, idx) => {
           const since = lastIdBySite[s] || 0;
-          const r = await fetch(`${GAS_URL}?site=${encodeURIComponent(s)}&sinceId=${since}`);
+          let url = `${GAS_URL}?site=${encodeURIComponent(s)}&sinceId=${since}`;
+          if (idx === 0 && role === 'admin') {
+            url += `&agentId=${encodeURIComponent(adminAgentId)}&agentName=${encodeURIComponent(adminAgentName)}`;
+          }
+          const r = await fetch(url);
           const data = await r.json();
           return { s, data };
         }));
         let latestIncoming = null;
         let okCount = 0;
+        let presence = null;
         for (const item of settled) {
           if (item.status !== 'fulfilled') continue;
           const { s, data } = item.value;
+          if (data && typeof data.onlineCount === 'number') {
+            presence = { count: data.onlineCount, agents: Array.isArray(data.onlineAgents) ? data.onlineAgents : [] };
+          }
           if (data && data.status === 'ok' && Array.isArray(data.messages)) {
             okCount++;
             for (const m of data.messages) {
@@ -662,6 +698,13 @@
                 latestIncoming = m;
               }
             }
+          }
+        }
+        if (presence) {
+          const ob = document.getElementById('onlineBadge');
+          if (ob) {
+            const names = presence.agents.map(a => a.name).filter(Boolean).join('、');
+            ob.textContent = `🟢 ${presence.count} 位在線${names ? '：' + names : ''}`;
           }
         }
         if (okCount > 0) {
