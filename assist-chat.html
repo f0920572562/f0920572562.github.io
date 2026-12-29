@@ -716,7 +716,8 @@
             if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
             if (String(m.text).includes('遠端開啟柵欄')) return `<div class="gate-card">🔓 ${esc(m.text)}</div>`;
             const who = m.sender === 'admin' ? '管理室' : '您';
-            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}"><div class="msg-meta">${who} · ${shortTime(m.time)}</div><div>${esc(m.text)}</div></div>`;
+            const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
+            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${esc(m.text)}</div></div>`;
           })
         ];
       }
@@ -782,7 +783,8 @@
       aFeed.innerHTML = list.map(m => {
         if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
         const who = m.sender === 'admin' ? '管理室' : `駕駛 (${esc(m._sid || m._lane || '')})`;
-        return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}"><div class="msg-meta">${who} · ${shortTime(m.time)}</div><div>${esc(m.text)}</div></div>`;
+        const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
+        return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${esc(m.text)}</div></div>`;
       }).join('');
       aFeed.scrollTop = aFeed.scrollHeight;
     }
@@ -918,14 +920,24 @@
     }
 
     async function sendMsg(sender, text, explicitKey) {
-      if (isSending) return;
       const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
       const sess = sessKey ? driverSessions.get(sessKey) : null;
       const targetSite = sess ? sess.site : (site === ALL_SITES ? '未選擇場別' : site);
       const targetSid = sender === 'admin' ? (sess ? sess.sid : adminAgentId) : mySid;
       const targetLane = sess ? sess.lane : (sender === 'admin' ? (adminAgentName || '管理員') : lane);
       const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
-      setSending(true, '傳送中…');
+      const optMsg = {
+        time: new Date().toISOString(),
+        sender,
+        text,
+        _sid: targetSid,
+        _lane: targetLane,
+        _pending: true,
+        _optimistic: true
+      };
+      messages.push(optMsg);
+      if (sess && Array.isArray(sess.msgs)) sess.msgs.push(optMsg);
+      renderViews();
       try {
         await fetch(GAS_URL, {
           method: 'POST',
@@ -933,10 +945,13 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ site: targetSite, lane: taggedLane, sender, text })
         });
-        await new Promise(r => setTimeout(r, 900));
-        await poll();
-      } finally {
-        setSending(false);
+        optMsg._pending = false;
+        renderViews();
+        poll();
+      } catch (_) {
+        optMsg._pending = false;
+        optMsg._failed = true;
+        renderViews();
       }
     }
 
