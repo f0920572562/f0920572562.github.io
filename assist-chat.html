@@ -343,15 +343,19 @@
         </div>
       </div>
       <div id="adminMainWrap" style="display:none; flex:1; flex-direction:column;">
-      <div class="monitor-head">
-        <div>
-          <div class="monitor-title">管理室監控中心</div>
-          <div class="monitor-sub">無障礙文字呼叫即時接待台</div>
+      <div class="monitor-head" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div class="monitor-title">管理室監控中心</div>
+            <div class="monitor-sub">無障礙文字呼叫即時接待台</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+            <button id="historyBtn" class="mini-btn" style="white-space:nowrap;" onclick="toggleHistoryMode()">📋 歷史紀錄</button>
+            <button class="mini-btn" style="white-space:nowrap;" onclick="logoutAdmin2FA()">登出</button>
+          </div>
         </div>
         <div class="monitor-actions">
           <button id="onlineBadge" class="mini-btn on" onclick="editAgentName()" title="點擊修改您的客服顯示名稱">🟢 連線中…</button>
-          <button id="historyBtn" class="mini-btn" onclick="toggleHistoryMode()">📋 歷史紀錄</button>
-          <button class="mini-btn" onclick="logoutAdmin2FA()">登出</button>
           <span id="caseCount" class="count-badge">0 件</span>
         </div>
       </div>
