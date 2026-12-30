@@ -453,7 +453,13 @@
           </div>
         </div>
         <div class="card">
-          <h3>打卡紀錄（<span id="recTotal">0</span> 筆）</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <h3 style="margin:0;">打卡紀錄（<span id="recTotal">0</span> 筆）</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="exportRecordsExcel()">📊 匯出 Excel</button>
+              <button type="button" class="btn btn-sm btn-ghost" onclick="exportRecordsPdf()">📄 匯出 PDF</button>
+            </div>
+          </div>
           <div id="adminRecordsList" class="rec-grid"><p class="muted">請按「查詢紀錄」載入資料。</p></div>
         </div>
       </div>
@@ -1588,6 +1594,7 @@ function loadAdminRecords() {
       if (mySeq !== STATE.recordLoadSeq) return;
       if (recUpd) recUpd.textContent = '✓ 已更新至 ' + formatNowTaiwan().substring(11, 16);
       document.getElementById('recTotal').textContent = String(res.total || 0);
+      STATE.lastAdminRecords = (res.records || []).slice();
       var box = document.getElementById('adminRecordsList');
       if (!res.records || !res.records.length) { box.innerHTML = '<p class="muted">查無符合條件的打卡紀錄。</p>'; return; }
       box.innerHTML = res.records.map(function(r) {
@@ -1632,6 +1639,77 @@ function loadAdminRecords() {
     })
     .catch(function(err) { alert(err.message || '查詢失敗'); })
     .finally(function() { setLoading(false); });
+}
+
+function exportRecordsExcel() {
+  var list = STATE.lastAdminRecords || [];
+  if (!list.length) { alert('請先按「查詢紀錄」載入要匯出的資料。'); return; }
+  function csvCell(v) {
+    var s = String(v == null ? '' : v).replace(/"/g, '""');
+    return '"' + s + '"';
+  }
+  var rows = [['場別', '打卡地點', '員編', '姓名', '打卡時間', '來源', '照片張數']];
+  list.forEach(function(r) {
+    var fids = (Array.isArray(r.photoFileIds) && r.photoFileIds.length)
+      ? r.photoFileIds
+      : (r.photoFileId ? String(r.photoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
+    rows.push([
+      r.siteName || '',
+      r.locName || '',
+      r.empCode || '',
+      r.empName || '',
+      r.checkedAt || '',
+      r.source === 'offline_sync' ? '離線補傳' : '線上打卡',
+      fids.length
+    ]);
+  });
+  var csv = '\uFEFF' + rows.map(function(row) { return row.map(csvCell).join(','); }).join('\r\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  var fromVal = (document.getElementById('fltFrom') && document.getElementById('fltFrom').value) || '';
+  var toVal = (document.getElementById('fltTo') && document.getElementById('fltTo').value) || '';
+  a.href = url;
+  a.download = '巡邏打卡紀錄_' + (fromVal || '全部') + (toVal ? '_' + toVal : '') + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function() { URL.revokeObjectURL(url); a.remove(); }, 200);
+}
+
+function exportRecordsPdf() {
+  var list = STATE.lastAdminRecords || [];
+  if (!list.length) { alert('請先按「查詢紀錄」載入要匯出的資料。'); return; }
+  var fromVal = (document.getElementById('fltFrom') && document.getElementById('fltFrom').value) || '不限';
+  var toVal = (document.getElementById('fltTo') && document.getElementById('fltTo').value) || '不限';
+  var cache = STATE.photoDataUrlCache || {};
+  var trs = list.map(function(r, idx) {
+    var fids = (Array.isArray(r.photoFileIds) && r.photoFileIds.length)
+      ? r.photoFileIds
+      : (r.photoFileId ? String(r.photoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
+    var imgs = fids.map(function(fid) {
+      return cache[fid] ? '<img src="' + cache[fid] + '" style="width:52px;height:52px;object-fit:cover;border-radius:4px;margin:2px;" />' : '';
+    }).join('');
+    return '<tr>' +
+      '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+      '<td>' + esc(r.siteName || '') + '</td>' +
+      '<td>' + esc(r.locName || '') + '</td>' +
+      '<td>' + esc((r.empCode || '') + ' ' + (r.empName || '')) + '</td>' +
+      '<td>' + esc(r.checkedAt || '') + '</td>' +
+      '<td>' + (imgs || (fids.length ? fids.length + ' 張（未預覽）' : '無')) + '</td>' +
+    '</tr>';
+  }).join('');
+  var w = window.open('', '_blank');
+  if (!w) { alert('請允許瀏覽器開啟彈出視窗以產生 PDF 列印報表。'); return; }
+  w.document.write(
+    '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8" /><title>巡邏打卡紀錄報表</title>' +
+    '<style>body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;padding:18px;color:#111;}h2{margin:0 0 6px;}p{margin:0 0 12px;font-size:12px;color:#555;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #cbd5e1;padding:6px;vertical-align:middle;}th{background:#f1f5f9;}@media print{button{display:none;}}</style>' +
+    '</head><body>' +
+    '<h2>巡邏打卡紀錄報表</h2>' +
+    '<p>日期範圍：' + esc(fromVal) + ' ～ ' + esc(toVal) + '　|　共 ' + list.length + ' 筆　|　匯出時間：' + esc(formatNowTaiwan()) + '</p>' +
+    '<table><thead><tr><th>#</th><th>場別</th><th>打卡地點</th><th>員工</th><th>打卡時間</th><th>照片</th></tr></thead><tbody>' + trs + '</tbody></table>' +
+    '<script>window.onload=function(){window.print();};<\/script></body></html>'
+  );
+  w.document.close();
 }
 
 function autoLoadRecordThumbnails(mySeq) {
