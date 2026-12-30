@@ -469,6 +469,7 @@
             <input id="adm2faCode" class="duty-auth-input duty-auth-totp" type="text" inputmode="numeric" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyAdmin2FA()" />
           </div>
           <button id="adm2faBtn" class="duty-auth-btn" onclick="verifyAdmin2FA()">驗證並登入管理室</button>
+          <button type="button" onclick="goPortalHome()" style="width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;font-size:14px;font-weight:700;cursor:pointer;">← 返回站點首頁</button>
           <div id="adm2faErr" class="duty-auth-err"></div>
         </div>
       </div>
