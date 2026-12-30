@@ -1637,14 +1637,22 @@ function loadAdminRecords() {
 function autoLoadRecordThumbnails(mySeq) {
   var wraps = Array.prototype.slice.call(document.querySelectorAll('#adminRecordsList .rec-thumb-wrap[data-file-id]'));
   if (!wraps.length) return;
-  var idx = 0, concurrency = 3;
+  if (!STATE.photoDataUrlCache) STATE.photoDataUrlCache = {};
+  var idx = 0, concurrency = isMobileDevice() ? 4 : 6;
   function next() {
     if (mySeq !== STATE.recordLoadSeq || !STATE.adminToken || idx >= wraps.length) return;
     var wrap = wraps[idx++], fileId = wrap.getAttribute('data-file-id');
     if (!fileId) { wrap.innerHTML = '<span class="rec-thumb-msg">無照片</span>'; next(); return; }
     if (wrap.querySelector('img')) { next(); return; }
+    if (STATE.photoDataUrlCache[fileId]) {
+      wrap.classList.add('no-pad');
+      wrap.innerHTML = '<img src="' + STATE.photoDataUrlCache[fileId] + '" alt="縮圖" loading="lazy" />';
+      next();
+      return;
+    }
     callApi('ciAdminGetPhotoDataUrl', { adminToken: STATE.adminToken, fileId: fileId })
       .then(function(res) {
+        if (res && res.dataUrl) STATE.photoDataUrlCache[fileId] = res.dataUrl;
         if (mySeq !== STATE.recordLoadSeq) return;
         wrap.classList.add('no-pad');
         wrap.innerHTML = '<img src="' + res.dataUrl + '" alt="縮圖" loading="lazy" />';
