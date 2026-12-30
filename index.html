@@ -740,11 +740,7 @@ function clearEmbedState(view, notify) {
     try { google.script.run.apiLogoutAdmin({ adminToken: t }); } catch (e) {}
     if (notify) showToast("已自動鎖定留駐日誌管理模式");
   }
-  if (view === "checkin" && activeCheckinAdminToken) {
-    const t = activeCheckinAdminToken; activeCheckinAdminToken = "";
-    try { google.script.run.ciAdminLogout({ adminToken: t }); } catch (e) {}
-    if (notify) showToast("已自動鎖定巡邏打卡管理模式");
-  }
+  // Keep checkin admin logged in when navigating back or returning to portal home
   activeEmbedFrame = null;
 }
 
@@ -1450,7 +1446,7 @@ document.getElementById("copyBtn").addEventListener("click",copyActiveLot);
 document.getElementById("featureChips").addEventListener("click",e=>{const btn=e.target.closest(".f-chip");if(!btn)return;const v=appState.view;if(v!=="rates"&&v!=="other")return;const f=appState[v].filters,k=btn.dataset.filter;if(f.has(k))f.delete(k);else f.add(k);renderCurrentView(false);});
 document.getElementById("sortSelect").addEventListener("change",e=>{const v=appState.view;if(v!=="rates"&&v!=="other")return;appState[v].sort=e.target.value;renderCurrentView(false);});
 window.addEventListener("popstate",e=>{if(e.state&&e.state.view)navigateTo(e.state.view,e.state.city||null,false);});
-window.addEventListener("beforeunload",()=>{if(activeDutyAdminToken)try{google.script.run.apiLogoutAdmin({adminToken:activeDutyAdminToken});}catch(e){}if(activeCheckinAdminToken)try{google.script.run.ciAdminLogout({adminToken:activeCheckinAdminToken});}catch(e){}});
+window.addEventListener("beforeunload",()=>{if(activeDutyAdminToken)try{google.script.run.apiLogoutAdmin({adminToken:activeDutyAdminToken});}catch(e){}});
 
 (function bootstrap(){
   const startView=appState.view;

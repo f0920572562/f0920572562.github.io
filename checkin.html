@@ -919,7 +919,7 @@ function handleEmpLogin(e) {
       STATE.sites = res.sites || [];
       STATE.locations = res.locations || [];
       STATE.todayStatus = res.todayStatus || {};
-      sessionStorage.setItem('ci_emp_session', JSON.stringify({ emp: STATE.emp, empCreds: STATE.empCreds }));
+      try { localStorage.setItem('ci_emp_session', JSON.stringify({ emp: STATE.emp, empCreds: STATE.empCreds })); } catch (e) {}
       document.getElementById('empBadge').textContent = STATE.emp.empCode + ' ' + STATE.emp.name;
       renderSitesList();
       showView('viewSites');
@@ -930,7 +930,8 @@ function handleEmpLogin(e) {
 }
 function handleEmpLogout() {
   STATE.emp = null; STATE.empCreds = null; STATE.todayStatus = {};
-  sessionStorage.removeItem('ci_emp_session');
+  try { localStorage.removeItem('ci_emp_session'); } catch (e) {}
+  try { sessionStorage.removeItem('ci_emp_session'); } catch (e) {}
   document.getElementById('inEmpPw').value = '';
   showView('viewLogin');
   refreshQueueBadge();
@@ -2343,14 +2344,26 @@ function closeEditModal() {
   window.addEventListener('offline', updateOnlineBanner);
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && navigator.onLine) syncQueue(false); });
   refreshQueueBadge().then(function() { if (navigator.onLine) syncQueue(false); });
+  var autoRestored = false;
   try {
-    var saved = JSON.parse(sessionStorage.getItem('ci_emp_session') || 'null');
+    var savedRaw = null;
+    try { savedRaw = localStorage.getItem('ci_emp_session'); } catch (e) {}
+    if (!savedRaw) { try { savedRaw = sessionStorage.getItem('ci_emp_session'); } catch (e) {} }
+    var saved = JSON.parse(savedRaw || 'null');
     if (saved && saved.empCreds) {
       document.getElementById('inEmpCode').value = saved.empCreds.empCode || '';
       document.getElementById('inEmpPw').value = saved.empCreds.password || '';
+      if (saved.emp && isMobileDevice()) {
+        STATE.emp = saved.emp;
+        STATE.empCreds = saved.empCreds;
+        document.getElementById('empBadge').textContent = STATE.emp.empCode + ' ' + STATE.emp.name;
+        showView('viewSites');
+        refreshEmpData();
+        autoRestored = true;
+      }
     }
   } catch (e) {}
-  showView('viewLogin');
+  if (!autoRestored) showView('viewLogin');
 })();
 
 // ===== 自動偵測新版網頁並提示重新載入 =====
