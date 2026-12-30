@@ -420,6 +420,48 @@
       cursor: pointer;
       white-space: nowrap;
     }
+
+    /* 駕駛端進入前：停車場方塊快速選擇視窗 */
+    .site-picker-overlay {
+      position: fixed; inset: 0; z-index: 95;
+      background: rgba(7, 13, 25, 0.92);
+      display: none; align-items: center; justify-content: center;
+      padding: 14px; overflow-y: auto;
+    }
+    body.theme-cream .site-picker-overlay {
+      background: rgba(253, 246, 231, 0.96);
+    }
+    .site-picker-card {
+      width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto;
+      background: var(--shell); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; color: var(--text);
+      box-shadow: 0 12px 32px rgba(0,0,0,.35);
+    }
+    .site-picker-title {
+      font-size: 20px; font-weight: 800; text-align: center; margin: 0 0 6px;
+    }
+    .site-picker-sub {
+      font-size: 13px; color: var(--muted); text-align: center; margin: 0 0 14px;
+    }
+    .site-picker-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .site-tile-btn {
+      padding: 14px 10px; border-radius: 14px; font-size: 15px; font-weight: 800;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      cursor: pointer; text-align: center; line-height: 1.3;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .site-tile-btn:active { transform: scale(0.97); }
+    body.theme-cream .site-tile-btn {
+      background: #ffffff; color: #451a03; border-color: #f3d285;
+      box-shadow: 0 2px 6px rgba(180,118,22,.08);
+    }
+    .site-skip-btn {
+      width: 100%; margin-top: 12px; padding: 11px; border-radius: 12px;
+      border: 1px dashed var(--border); background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -628,6 +670,25 @@
       return m ? m[1] : '';
     };
 
+    function renderSitePicker() {
+      const grid = document.getElementById('sitePickerGrid');
+      if (!grid) return;
+      grid.innerHTML = SITES.map(s =>
+        `<button type="button" class="site-tile-btn" onclick="selectDriverSite('${esc(s)}')">${esc(s)}</button>`
+      ).join('');
+    }
+
+    function selectDriverSite(chosen) {
+      site = chosen || ALL_SITES;
+      const sel = document.getElementById('siteSelect');
+      if (sel) sel.value = site;
+      const modal = document.getElementById('sitePickerModal');
+      if (modal) modal.style.display = 'none';
+      syncLabels();
+      resetFeed();
+      poll();
+    }
+
     function init() {
       const sel = document.getElementById('siteSelect');
       const baseList = [ALL_SITES, ...SITES];
@@ -637,8 +698,14 @@
       document.getElementById('laneInput').value = lane;
       sel.onchange = () => { site = sel.value; resetFeed(); };
       document.getElementById('laneInput').onchange = e => { lane = e.target.value.trim() || '即時'; syncLabels(); };
+      renderSitePicker();
       syncLabels();
       applyRole();
+      const hasSpecificSite = !!(qs.get('site') && qs.get('site') !== ALL_SITES);
+      if (role === 'driver' && !hasSpecificSite) {
+        const modal = document.getElementById('sitePickerModal');
+        if (modal) modal.style.display = 'flex';
+      }
     }
 
     function syncLabels() {
