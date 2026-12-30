@@ -427,7 +427,7 @@
     <div class="top-bar">
       <div class="top-bar-title">聽語友善服務</div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-        <button type="button" id="themeToggleBtn" onclick="toggleChatTheme()" title="切換深藍／暖陽奶油主題">🌙 深藍</button>
+        <button type="button" id="themeToggleBtn" onclick="toggleChatTheme()" title="切換深藍／暖陽奶油主題">🌙</button>
         <span class="protect-note">(2FA 保護)</span>
         <span id="verifiedBadge" class="verified-pill">已驗證</span>
       </div>
@@ -1420,7 +1420,7 @@
       const useCream = mode !== 'dark';
       document.body.classList.toggle('theme-cream', useCream);
       const btn = document.getElementById('themeToggleBtn');
-      if (btn) btn.textContent = useCream ? '🌙 深藍' : '☀️ 暖陽';
+      if (btn) btn.textContent = useCream ? '🌙' : '☀️';
       try { localStorage.setItem('assist_chat_theme', useCream ? 'cream' : 'dark'); } catch (_) {}
     }
     function toggleChatTheme() {
