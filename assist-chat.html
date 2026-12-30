@@ -523,7 +523,7 @@
         <div class="quick-grid">
           <button class="tile-btn" onclick="sendMsg('driver', '柵欄沒開，請協助確認')">🚧 柵欄沒開</button>
           <button class="tile-btn" onclick="sendMsg('driver', '繳費機異常，無法扣款')">💳 繳費機異常</button>
-          <button class="tile-btn" onclick="sendMsg('driver', '遺失票卡，請協助處理')">🎫 遺失票卡</button>
+          <button class="tile-btn" onclick="sendMsg('driver', '發票問題，請協助處理')">🧾 發票問題</button>
           <button class="tile-btn assist" onclick="sendMsg('driver', '需要人員協助')">🙋 需要人員協助</button>
         </div>
         <button class="leave-btn" onclick="sendDriverLeave()">✅ 我已離場</button>
@@ -1249,7 +1249,36 @@
       setTimeout(doScroll, 150);
     }
 
+    let _lastSendKey = '';
+    let _lastSendAt = 0;
+    let _waitToastTimer = null;
+    function showQuickWaitToast(msg) {
+      let el = document.getElementById('quickWaitToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'quickWaitToast';
+        el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10001;background:rgba(15,23,42,.92);color:#fff;padding:12px 20px;border-radius:12px;font-size:15px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;transition:opacity .2s;';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.opacity = '1';
+      el.style.display = 'block';
+      if (_waitToastTimer) clearTimeout(_waitToastTimer);
+      _waitToastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => { el.style.display = 'none'; }, 200);
+      }, 1500);
+    }
+
     async function sendMsg(sender, text, explicitKey) {
+      const dedupeKey = `${sender}::${text}`;
+      const nowMs = Date.now();
+      if (_lastSendKey === dedupeKey && (nowMs - _lastSendAt) < 3000) {
+        showQuickWaitToast('已傳送，請稍等！');
+        return;
+      }
+      _lastSendKey = dedupeKey;
+      _lastSendAt = nowMs;
       const sessKey = sender === 'admin' ? (explicitKey || selectedSid) : '';
       const sess = sessKey ? driverSessions.get(sessKey) : null;
       const targetSite = sess ? sess.site : (site === ALL_SITES ? '未選擇場別' : site);
