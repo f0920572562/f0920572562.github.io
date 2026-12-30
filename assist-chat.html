@@ -304,6 +304,122 @@
       text-decoration: none; cursor: pointer;
     }
     .protect-note { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
+
+    /* ===== 暖陽奶油（Warm Cream & Amber）主題（僅變更顏色，完全不改動排版與按鈕位置） ===== */
+    body.theme-cream {
+      --bg: #fdf6e7;
+      --shell: #fffdf7;
+      --card: #ffffff;
+      --card-2: #fef3c7;
+      --border: #f3d285;
+      --text: #2c1e0f;
+      --muted: #7c5c34;
+      --blue: #2563eb;
+      --green: #15803d;
+      --amber: #d97706;
+      --red: #dc2626;
+      --neon: #f59e0b;
+    }
+    body.theme-cream .app {
+      background: #fffdf7;
+      border-color: #f3d285;
+      box-shadow: 0 8px 28px rgba(180, 118, 22, 0.14);
+    }
+    body.theme-cream .top-bar {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-bottom-color: #b45309;
+    }
+    body.theme-cream .top-bar-title,
+    body.theme-cream .protect-note {
+      color: #fffdf7;
+    }
+    body.theme-cream .subnav-strip {
+      background: #fef3c7;
+      border-bottom-color: #f3d285;
+    }
+    body.theme-cream .subnav-strip .back-home-btn {
+      background: #ffffff;
+      color: #92400e;
+      border-color: #f3d285;
+    }
+    body.theme-cream #updateTimeInline {
+      color: #7c5c34 !important;
+    }
+    body.theme-cream .toolbar,
+    body.theme-cream .lane-strip,
+    body.theme-cream .monitor-head,
+    body.theme-cream .quick-wrap,
+    body.theme-cream .composer {
+      background: #fff9eb;
+      border-color: #f3d285;
+    }
+    body.theme-cream select,
+    body.theme-cream input,
+    body.theme-cream .icon-btn,
+    body.theme-cream .mini-btn,
+    body.theme-cream .tile-btn,
+    body.theme-cream .welcome-card,
+    body.theme-cream .case-card {
+      background: #ffffff;
+      color: #2c1e0f;
+      border-color: #f3d285;
+    }
+    body.theme-cream .tile-btn.assist {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    body.theme-cream .feed {
+      background: #fffdf7;
+    }
+    body.theme-cream .msg.driver {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    body.theme-cream .msg.admin {
+      background: #fef3c7;
+      color: #451a03;
+      border: 1px solid #f3d285;
+    }
+    body.theme-cream .msg.admin .msg-meta {
+      color: #92400e;
+    }
+    body.theme-cream .msg.admin.quick-amber {
+      background: #fbbf24;
+      color: #2c1e0f;
+      border: 1px solid #f59e0b;
+    }
+    body.theme-cream .closed-pill {
+      background: #fef3c7;
+      color: #78350f;
+      border-color: #f3d285;
+    }
+    body.theme-cream .leave-btn {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #16a34a;
+    }
+    body.theme-cream .status-tag {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    body.theme-cream .status-tag.open {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #16a34a;
+    }
+    #themeToggleBtn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,.35);
+      background: rgba(255,255,255,.16);
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -1289,6 +1405,23 @@
           _showUpdatePrompt();
         }
       } catch (_) {}
+    }
+
+    function applyChatTheme(mode) {
+      const useCream = mode !== 'dark';
+      document.body.classList.toggle('theme-cream', useCream);
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = useCream ? '🌙 深藍' : '☀️ 暖陽';
+      try { localStorage.setItem('assist_chat_theme', useCream ? 'cream' : 'dark'); } catch (_) {}
+    }
+    function toggleChatTheme() {
+      const isCream = document.body.classList.contains('theme-cream');
+      applyChatTheme(isCream ? 'dark' : 'cream');
+    }
+    try {
+      applyChatTheme(localStorage.getItem('assist_chat_theme') || 'cream');
+    } catch (_) {
+      applyChatTheme('cream');
     }
 
     init();
