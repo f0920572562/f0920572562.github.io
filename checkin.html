@@ -1602,10 +1602,17 @@ function loadAdminRecords() {
           thumbsHtml = '<div class="rec-thumb-wrap" data-file-id="' + esc(fids[0]) + '" onclick="loadAndShowPhoto(\'' + esc(fids[0]) + '\', \'' + esc(titleText) + '\', this, \'' + esc(r.recordId) + '\')">' +
             '<span class="rec-thumb-msg">載入縮圖中…</span></div>';
         } else {
-          thumbsHtml = '<div style="display:grid;grid-template-columns:repeat(' + fids.length + ',1fr);gap:2px;">' +
+          var gridCols = fids.length >= 4 ? 2 : fids.length;
+          var gridStyle = fids.length >= 4
+            ? 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 8px 0;'
+            : 'display:grid;grid-template-columns:repeat(' + gridCols + ',1fr);gap:2px;';
+          var thumbStyle = fids.length >= 4
+            ? 'min-height:84px;aspect-ratio:1/1;border-radius:8px;overflow:hidden;'
+            : 'min-height:84px;';
+          thumbsHtml = '<div style="' + gridStyle + '">' +
             fids.map(function(fid, i) {
               var subTitle = titleText + ' (' + (i + 1) + '/' + fids.length + ')';
-              return '<div class="rec-thumb-wrap" style="min-height:84px;" data-file-id="' + esc(fid) + '" onclick="loadAndShowPhoto(\'' + esc(fid) + '\', \'' + esc(subTitle) + '\', this, \'' + esc(r.recordId) + '\')">' +
+              return '<div class="rec-thumb-wrap" style="' + thumbStyle + '" data-file-id="' + esc(fid) + '" onclick="loadAndShowPhoto(\'' + esc(fid) + '\', \'' + esc(subTitle) + '\', this, \'' + esc(r.recordId) + '\')">' +
                 '<span class="rec-thumb-msg">載入中</span></div>';
             }).join('') + '</div>';
         }
