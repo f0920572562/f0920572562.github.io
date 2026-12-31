@@ -1054,7 +1054,9 @@
         if (selectedSid === sessKey) selectedSid = newKey;
       }
       renderViews();
-      sendMsg('admin', `已為您將場別設定為：【${newSite}】`, newKey);
+      if (!showHistory) {
+        sendMsg('admin', `已為您將場別設定為：【${newSite}】`, newKey);
+      }
     }
 
     let _driverClosedPrompted = false;
