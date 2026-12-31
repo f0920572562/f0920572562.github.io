@@ -958,6 +958,55 @@
       return false;
     }
 
+    function openAssignSiteModal(sessKey) {
+      const sess = sessKey ? driverSessions.get(sessKey) : null;
+      if (!sess) return;
+      let modal = document.getElementById('assignSiteModal');
+      if (modal) modal.remove();
+      const allowed = getSitesForRegion(adminRegion);
+      modal = document.createElement('div');
+      modal.id = 'assignSiteModal';
+      modal.className = 'site-picker-overlay';
+      modal.style.display = 'flex';
+      modal.onclick = e => { if (e.target === modal) modal.remove(); };
+      modal.innerHTML =
+        `<div class="site-picker-card">` +
+          `<h2 class="site-picker-title">🅿️ 指定駕駛場別</h2>` +
+          `<p class="site-picker-sub">請選擇要幫此駕駛切換的停車場</p>` +
+          `<div class="site-picker-grid">` +
+            allowed.map(s => `<button type="button" class="site-tile-btn" onclick="assignSessionSite('${esc(sessKey)}', '${esc(s)}')">${esc(s)}</button>`).join('') +
+          `</div>` +
+          `<button type="button" class="site-skip-btn" onclick="document.getElementById('assignSiteModal').remove()">取消</button>` +
+        `</div>`;
+      document.body.appendChild(modal);
+    }
+
+    function assignSessionSite(sessKey, newSite) {
+      const modal = document.getElementById('assignSiteModal');
+      if (modal) modal.remove();
+      const sess = sessKey ? driverSessions.get(sessKey) : null;
+      if (!sess || !newSite) return;
+      const newKey = `${newSite}::${sess.sid || 'LEGACY'}`;
+      sess.site = newSite;
+      if (Array.isArray(sess.msgs)) {
+        sess.msgs.forEach(m => { m._site = newSite; });
+      }
+      if (newKey !== sessKey) {
+        driverSessions.delete(sessKey);
+        if (driverSessions.has(newKey)) {
+          const existing = driverSessions.get(newKey);
+          existing.msgs = existing.msgs.concat(sess.msgs || []).sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+          driverSessions.set(newKey, existing);
+        } else {
+          sess.key = newKey;
+          driverSessions.set(newKey, sess);
+        }
+        if (selectedSid === sessKey) selectedSid = newKey;
+      }
+      renderViews();
+      sendMsg('admin', `已為您將場別設定為：【${newSite}】`, newKey);
+    }
+
     let _driverClosedPrompted = false;
     function showDriverClosedModal() {
       if (document.getElementById('driverClosedModal')) return;
@@ -1054,10 +1103,13 @@
           const sClosed = isSessionClosed(s.msgs, s);
           const actCls = s.key === selectedSid ? 'active' : '';
           const displaySite = (s.site === '未選擇場別' && s.lane && s.lane !== '即時') ? s.lane : s.site;
+          const siteHtml = s.site === '未選擇場別'
+            ? `<span onclick="event.stopPropagation();openAssignSiteModal('${esc(s.key)}')" title="點擊指定場別" style="text-decoration:underline;text-decoration-style:dashed;cursor:pointer;">${esc(displaySite)} ✏️</span>`
+            : esc(displaySite);
           return `
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
-                <div class="case-name">${esc(displaySite)} · 即時</div>
+                <div class="case-name">${siteHtml} · 即時</div>
                 <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已完成' : '待處理'}</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${/^\[IMG:/.test(String(latest.text || '')) ? '📷 [照片]' : esc(latest.text)}` : '尚無訊息'}</div>
@@ -1071,7 +1123,14 @@
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
-        document.getElementById('adminActiveLabel').textContent = `${cur.site} · 即時`;
+        const lblEl = document.getElementById('adminActiveLabel');
+        if (lblEl) {
+          if (cur.site === '未選擇場別') {
+            lblEl.innerHTML = `<span onclick="openAssignSiteModal('${esc(cur.key)}')" title="點擊指定場別" style="text-decoration:underline;text-decoration-style:dashed;cursor:pointer;">${esc(cur.site)} ✏️</span> · 即時`;
+          } else {
+            lblEl.textContent = `${cur.site} · 即時`;
+          }
+        }
       } else {
         document.getElementById('adminActiveLabel').textContent = `${site} · 待機中`;
       }
