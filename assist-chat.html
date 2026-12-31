@@ -1092,7 +1092,9 @@
       if (isClosed) {
         tag.textContent = '已完成';
         tag.classList.remove('open');
-        if (role === 'driver' && !_driverClosedPrompted) {
+        const pickerEl = document.getElementById('sitePickerModal');
+        const pickerOpen = !!(pickerEl && pickerEl.style.display === 'flex');
+        if (role === 'driver' && !isInitial && !pickerOpen && !_driverClosedPrompted) {
           _driverClosedPrompted = true;
           showDriverClosedModal();
         }
