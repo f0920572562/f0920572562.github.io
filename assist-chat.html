@@ -1089,8 +1089,9 @@
       syncLabels();
       const myMsgs = messages.filter(m => m._sid === mySid);
       const isClosed = isSessionClosed(myMsgs);
+      const showDriverClosed = isClosed && (role !== 'driver' || _wasDriverActiveOpen || _driverClosedPrompted);
       const tag = document.getElementById('driverStateTag');
-      if (isClosed) {
+      if (showDriverClosed) {
         tag.textContent = '已完成';
         tag.classList.remove('open');
         const pickerEl = document.getElementById('sitePickerModal');
@@ -1100,7 +1101,7 @@
           _wasDriverActiveOpen = false;
           showDriverClosedModal();
         }
-      } else if (!myMsgs.length) {
+      } else if (!myMsgs.length || isClosed) {
         _driverClosedPrompted = false;
         tag.textContent = '待機中';
         tag.classList.remove('open');
@@ -1113,10 +1114,14 @@
 
       const dFeed = document.getElementById('driverFeed');
       let items;
-      if (isClosed) {
+      if (showDriverClosed) {
         items = [
           '<div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>',
           '<div class="closed-pill">✅ 此通話案件已標記為【已結案】。</div>'
+        ];
+      } else if (isClosed) {
+        items = [
+          '<div class="welcome-card">👋 您好！我是管理室文字客服。請點擊下方大按鈕快速通知我們，或直接輸入文字。</div>'
         ];
       } else {
         let lastClosedIdx = -1;
