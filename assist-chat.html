@@ -1147,7 +1147,13 @@
       dFeed.scrollTop = dFeed.scrollHeight;
 
       const allEntries = Array.from(driverSessions.values());
-      const listEntries = showHistory ? allEntries : allEntries.filter(s => !isSessionClosed(s.msgs, s));
+      const listEntries = showHistory
+        ? allEntries.slice().sort((a, b) => {
+            const aLast = a.msgs && a.msgs.length ? (Number(a.msgs[a.msgs.length - 1].id) || 0) : 0;
+            const bLast = b.msgs && b.msgs.length ? (Number(b.msgs[b.msgs.length - 1].id) || 0) : 0;
+            return bLast - aLast;
+          })
+        : allEntries.filter(s => !isSessionClosed(s.msgs, s));
       if (listEntries.length && (!selectedSid || !listEntries.some(e => e.key === selectedSid))) {
         selectedSid = listEntries[listEntries.length - 1].key;
       } else if (!listEntries.length) {
