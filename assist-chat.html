@@ -1566,6 +1566,21 @@
     }
 
     async function sendDriverLeave() {
+      const myMsgs = messages.filter(m => m._sid === mySid);
+      const hasActive = _wasDriverActiveOpen && myMsgs.length > 0 && !isSessionClosed(myMsgs);
+      if (!hasActive) {
+        try { window.close(); } catch (_) {}
+        setTimeout(() => {
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ __ciCmd: 'goHome' }, '*');
+              return;
+            }
+          } catch (_) {}
+          document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;color:#334155;"><div><div style="font-size:24px;font-weight:800;margin-bottom:8px;">✅ 對話已結束</div><div style="font-size:15px;">感謝您的使用，您現在可以關閉此分頁。</div></div></div>';
+        }, 150);
+        return;
+      }
       await sendMsg('driver', '✅ 我已離場');
       await sendMsg('driver', '此通話案件已標記為【已結案】。');
       renderViews();
