@@ -1084,6 +1084,7 @@
       };
     }
 
+    let _wasDriverActiveOpen = false;
     function renderViews() {
       syncLabels();
       const myMsgs = messages.filter(m => m._sid === mySid);
@@ -1094,8 +1095,9 @@
         tag.classList.remove('open');
         const pickerEl = document.getElementById('sitePickerModal');
         const pickerOpen = !!(pickerEl && pickerEl.style.display === 'flex');
-        if (role === 'driver' && !isInitial && !pickerOpen && !_driverClosedPrompted) {
+        if (role === 'driver' && !isInitial && !pickerOpen && _wasDriverActiveOpen && !_driverClosedPrompted) {
           _driverClosedPrompted = true;
+          _wasDriverActiveOpen = false;
           showDriverClosedModal();
         }
       } else if (!myMsgs.length) {
@@ -1104,6 +1106,7 @@
         tag.classList.remove('open');
       } else {
         _driverClosedPrompted = false;
+        _wasDriverActiveOpen = true;
         tag.textContent = '處理中';
         tag.classList.add('open');
       }
