@@ -958,6 +958,24 @@
       return false;
     }
 
+    let _driverClosedPrompted = false;
+    function showDriverClosedModal() {
+      if (document.getElementById('driverClosedModal')) return;
+      const modal = document.createElement('div');
+      modal.id = 'driverClosedModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:10002;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:20px;';
+      modal.innerHTML =
+        '<div style="background:var(--shell);border:1px solid var(--border);border-radius:16px;padding:22px 20px;max-width:340px;width:100%;text-align:center;color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.45);">' +
+          '<div style="font-size:20px;font-weight:800;margin-bottom:10px;">✅ 對話已結束</div>' +
+          '<div style="font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:18px;">對話已結束，請關閉視窗，或是按下 返回 繼續對話。</div>' +
+          '<button type="button" id="driverClosedBackBtn" style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:800;cursor:pointer;">返回</button>' +
+        '</div>';
+      document.body.appendChild(modal);
+      document.getElementById('driverClosedBackBtn').onclick = () => {
+        modal.remove();
+      };
+    }
+
     function renderViews() {
       syncLabels();
       const myMsgs = messages.filter(m => m._sid === mySid);
@@ -966,10 +984,16 @@
       if (isClosed) {
         tag.textContent = '已完成';
         tag.classList.remove('open');
+        if (role === 'driver' && !_driverClosedPrompted) {
+          _driverClosedPrompted = true;
+          showDriverClosedModal();
+        }
       } else if (!myMsgs.length) {
+        _driverClosedPrompted = false;
         tag.textContent = '待機中';
         tag.classList.remove('open');
       } else {
+        _driverClosedPrompted = false;
         tag.textContent = '處理中';
         tag.classList.add('open');
       }
