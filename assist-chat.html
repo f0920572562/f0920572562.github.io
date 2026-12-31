@@ -1743,21 +1743,27 @@
       } catch (_) {}
     }
 
+    function _themeStorageKey() {
+      return role === 'admin' ? 'assist_chat_theme_admin' : 'assist_chat_theme_driver';
+    }
+    function _defaultThemeMode() {
+      return role === 'admin' ? 'dark' : 'cream';
+    }
     function applyChatTheme(mode) {
       const useCream = mode !== 'dark';
       document.body.classList.toggle('theme-cream', useCream);
       const btn = document.getElementById('themeToggleBtn');
       if (btn) btn.textContent = useCream ? '🌙' : '☀️';
-      try { localStorage.setItem('assist_chat_theme', useCream ? 'cream' : 'dark'); } catch (_) {}
+      try { localStorage.setItem(_themeStorageKey(), useCream ? 'cream' : 'dark'); } catch (_) {}
     }
     function toggleChatTheme() {
       const isCream = document.body.classList.contains('theme-cream');
       applyChatTheme(isCream ? 'dark' : 'cream');
     }
     try {
-      applyChatTheme(localStorage.getItem('assist_chat_theme') || 'cream');
+      applyChatTheme(localStorage.getItem(_themeStorageKey()) || _defaultThemeMode());
     } catch (_) {
-      applyChatTheme('cream');
+      applyChatTheme(_defaultThemeMode());
     }
 
     init();
