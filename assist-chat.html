@@ -826,7 +826,7 @@
       if (subnav) subnav.style.display = isAdmin ? '' : 'none';
       const metaBar = document.querySelector('.meta-bar');
       const composer = document.querySelector('.composer');
-      if (metaBar) metaBar.style.display = lockedAdmin ? 'none' : '';
+      if (metaBar) metaBar.style.display = (isAdmin && adminSessionToken) ? '' : 'none';
       if (composer) composer.style.display = lockedAdmin ? 'none' : '';
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.textContent = isAdmin ? '➤ 回覆' : '➤ 發送';
