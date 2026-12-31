@@ -965,7 +965,6 @@
       if (!sess) return;
       let modal = document.getElementById('assignSiteModal');
       if (modal) modal.remove();
-      const allowed = getSitesForRegion(adminRegion);
       modal = document.createElement('div');
       modal.id = 'assignSiteModal';
       modal.className = 'site-picker-overlay';
@@ -973,14 +972,53 @@
       modal.onclick = e => { if (e.target === modal) modal.remove(); };
       modal.innerHTML =
         `<div class="site-picker-card">` +
-          `<h2 class="site-picker-title">🅿️ 指定駕駛場別</h2>` +
-          `<p class="site-picker-sub">請選擇要幫此駕駛切換的停車場</p>` +
-          `<div class="site-picker-grid">` +
-            allowed.map(s => `<button type="button" class="site-tile-btn" onclick="assignSessionSite('${esc(sessKey)}', '${esc(s)}')">${esc(s)}</button>`).join('') +
-          `</div>` +
+          `<h2 id="assignPickerTitle" class="site-picker-title">📍 指定駕駛場別</h2>` +
+          `<p id="assignPickerSub" class="site-picker-sub"></p>` +
+          `<div id="assignPickerGrid" class="site-picker-grid"></div>` +
+          `<button type="button" id="assignPickerBackBtn" class="site-skip-btn" style="display:none;border-style:solid;" onclick="renderAssignRegionStep('${esc(sessKey)}')">← 返回選擇縣市</button>` +
           `<button type="button" class="site-skip-btn" onclick="document.getElementById('assignSiteModal').remove()">取消</button>` +
         `</div>`;
       document.body.appendChild(modal);
+      if (adminRegion && adminRegion !== ALL_SITES) {
+        renderAssignSiteStep(sessKey, adminRegion, false);
+      } else {
+        renderAssignRegionStep(sessKey);
+      }
+    }
+
+    function renderAssignRegionStep(sessKey) {
+      const title = document.getElementById('assignPickerTitle');
+      const sub = document.getElementById('assignPickerSub');
+      const grid = document.getElementById('assignPickerGrid');
+      const backBtn = document.getElementById('assignPickerBackBtn');
+      if (!grid) return;
+      if (title) title.textContent = '📍 指定駕駛場別 · 請先選縣市';
+      if (sub) sub.textContent = '點擊縣市方塊，再選擇停車場';
+      if (backBtn) backBtn.style.display = 'none';
+      grid.innerHTML = PICKER_REGIONS.map(r => {
+        const count = SITES.filter(s => SITE_REGION_MAP[s] === r).length;
+        const countLabel = count ? `${count} 座場站` : '尚未新增';
+        return `<button type="button" class="site-tile-btn" onclick="renderAssignSiteStep('${esc(sessKey)}', '${esc(r)}', true)">${esc(r)}<div style="font-size:12px;font-weight:600;opacity:.7;margin-top:4px;">${countLabel}</div></button>`;
+      }).join('');
+    }
+
+    function renderAssignSiteStep(sessKey, region, canGoBack) {
+      const title = document.getElementById('assignPickerTitle');
+      const sub = document.getElementById('assignPickerSub');
+      const grid = document.getElementById('assignPickerGrid');
+      const backBtn = document.getElementById('assignPickerBackBtn');
+      if (!grid) return;
+      if (title) title.textContent = `🅿️ ${region ? region + ' · ' : ''}選擇停車場`;
+      if (sub) sub.textContent = '點擊要幫此駕駛切換的停車場';
+      if (backBtn) backBtn.style.display = canGoBack ? '' : 'none';
+      const exactList = region ? SITES.filter(s => SITE_REGION_MAP[s] === region) : SITES.slice();
+      if (!exactList.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:18px 8px;font-size:14px;color:var(--muted);">目前「${esc(region)}」尚未設定停車場，請返回選擇其他縣市。</div>`;
+        return;
+      }
+      grid.innerHTML = exactList.map(s =>
+        `<button type="button" class="site-tile-btn" onclick="assignSessionSite('${esc(sessKey)}', '${esc(s)}')">${esc(s)}</button>`
+      ).join('');
     }
 
     function assignSessionSite(sessKey, newSite) {
