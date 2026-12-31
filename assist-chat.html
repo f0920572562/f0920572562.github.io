@@ -1183,7 +1183,7 @@
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${/^\[IMG:/.test(String(latest.text || '')) ? '📷 [照片]' : esc(latest.text)}` : '尚無訊息'}</div>
               ${(showHistory && latest && Number(latest.id))
-                ? `<div class="auto-del-countdown" data-expire-at="${Number(latest.id) + 24 * 60 * 60 * 1000}" style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px;">${formatAutoDeleteCountdown(Number(latest.id) + 24 * 60 * 60 * 1000)}</div>`
+                ? `<div class="auto-del-countdown" data-expire-at="${Number(latest.id) + 12 * 60 * 60 * 1000}" style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px;">${formatAutoDeleteCountdown(Number(latest.id) + 12 * 60 * 60 * 1000)}</div>`
                 : ''}
               ${showHistory ? '' : `
               <div class="case-btns" onclick="event.stopPropagation()">
@@ -1392,7 +1392,7 @@
       aFeed.innerHTML = list.map(m => {
         if (String(m.text).includes('已結案')) {
           const tsMs = Number(m.id) || 0;
-          const expireAt = tsMs ? (tsMs + 24 * 60 * 60 * 1000) : 0;
+          const expireAt = tsMs ? (tsMs + 12 * 60 * 60 * 1000) : 0;
           const countdownHtml = (showHistory && expireAt)
             ? `<div class="auto-del-countdown" data-expire-at="${expireAt}" style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 6px;">${formatAutoDeleteCountdown(expireAt)}</div>`
             : '';
