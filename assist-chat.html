@@ -1356,12 +1356,35 @@
         || t.includes('人員正前往協助，請稍後');
     }
 
+    function formatAutoDeleteCountdown(expireAt) {
+      const diff = Math.max(0, expireAt - Date.now());
+      if (diff <= 0) return '即將自動刪除';
+      const totalSec = Math.floor(diff / 1000);
+      const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      return `將於 ${hh}:${mm}:${ss} 後自動刪除`;
+    }
+    setInterval(() => {
+      document.querySelectorAll('.auto-del-countdown[data-expire-at]').forEach(el => {
+        const exp = Number(el.getAttribute('data-expire-at')) || 0;
+        if (exp) el.textContent = formatAutoDeleteCountdown(exp);
+      });
+    }, 1000);
+
     function renderAdminChat() {
       const aFeed = document.getElementById('adminFeed');
       const cur = selectedSid ? driverSessions.get(selectedSid) : null;
       const list = cur ? cur.msgs : [];
       aFeed.innerHTML = list.map(m => {
-        if (String(m.text).includes('已結案')) return `<div class="closed-pill">✅ ${esc(m.text)}</div>`;
+        if (String(m.text).includes('已結案')) {
+          const tsMs = Number(m.id) || 0;
+          const expireAt = tsMs ? (tsMs + 24 * 60 * 60 * 1000) : 0;
+          const countdownHtml = (showHistory && expireAt)
+            ? `<div class="auto-del-countdown" data-expire-at="${expireAt}" style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 6px;">${formatAutoDeleteCountdown(expireAt)}</div>`
+            : '';
+          return `<div class="closed-pill">✅ ${esc(m.text)}</div>${countdownHtml}`;
+        }
         const who = m.sender === 'admin' ? '管理室' : `駕駛 (${esc(m._sid || m._lane || '')})`;
         const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
         const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
