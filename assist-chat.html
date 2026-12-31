@@ -1056,12 +1056,21 @@
       modal.innerHTML =
         '<div style="background:var(--shell);border:1px solid var(--border);border-radius:16px;padding:22px 20px;max-width:340px;width:100%;text-align:center;color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.45);">' +
           '<div style="font-size:20px;font-weight:800;margin-bottom:10px;">✅ 對話已結束</div>' +
-          '<div style="font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:18px;">對話已結束，請關閉視窗，或是按下 返回 繼續對話。</div>' +
-          '<button type="button" id="driverClosedBackBtn" style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:800;cursor:pointer;">返回</button>' +
+          '<div style="font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:18px;">對話已結束，請按下關閉視窗。</div>' +
+          '<button type="button" id="driverClosedBackBtn" style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:800;cursor:pointer;">關閉視窗</button>' +
         '</div>';
       document.body.appendChild(modal);
       document.getElementById('driverClosedBackBtn').onclick = () => {
-        modal.remove();
+        try { window.close(); } catch (_) {}
+        setTimeout(() => {
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ __ciCmd: 'goHome' }, '*');
+              return;
+            }
+          } catch (_) {}
+          document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;color:#334155;"><div><div style="font-size:24px;font-weight:800;margin-bottom:8px;">✅ 對話已結束</div><div style="font-size:15px;">感謝您的使用，您現在可以關閉此分頁。</div></div></div>';
+        }, 150);
       };
     }
 
