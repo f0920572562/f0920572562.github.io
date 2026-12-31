@@ -1036,6 +1036,7 @@
       if (modal) modal.remove();
       const sess = sessKey ? driverSessions.get(sessKey) : null;
       if (!sess || !newSite) return;
+      const oldSite = sess.site;
       const newKey = `${newSite}::${sess.sid || 'LEGACY'}`;
       sess.site = newSite;
       if (Array.isArray(sess.msgs)) {
@@ -1054,6 +1055,9 @@
         if (selectedSid === sessKey) selectedSid = newKey;
       }
       renderViews();
+      if (sess.sid && sess.sid !== 'LEGACY') {
+        fetch(`${GAS_URL}?action=renameSite&sid=${encodeURIComponent(sess.sid)}&oldSite=${encodeURIComponent(oldSite || '')}&newSite=${encodeURIComponent(newSite)}`).catch(() => {});
+      }
       if (!showHistory) {
         sendMsg('admin', `已為您將場別設定為：【${newSite}】`, newKey);
       }
