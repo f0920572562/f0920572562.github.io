@@ -556,9 +556,10 @@
     <div id="driverView" style="display:flex; flex:1; flex-direction:column;">
       <div id="sitePickerModal" class="site-picker-overlay">
         <div class="site-picker-card">
-          <h2 class="site-picker-title">🅿️ 請選擇所在停車場</h2>
-          <p class="site-picker-sub">點擊您的場別方塊，立即進入聽語友善服務</p>
+          <h2 id="sitePickerTitle" class="site-picker-title">📍 請選擇所在縣市</h2>
+          <p id="sitePickerSub" class="site-picker-sub">點擊您的縣市方塊，再選擇停車場</p>
           <div id="sitePickerGrid" class="site-picker-grid"></div>
+          <button type="button" id="sitePickerBackBtn" class="site-skip-btn" style="display:none;border-style:solid;" onclick="renderRegionPicker()">← 返回選擇縣市</button>
           <button type="button" class="site-skip-btn" onclick="selectDriverSite('全部')">略過（先直接進入對話）</button>
         </div>
       </div>
@@ -703,11 +704,40 @@
       return m ? m[1] : '';
     };
 
-    function renderSitePicker() {
+    const PICKER_REGIONS = ['桃園', '台北', '新竹'];
+
+    function renderRegionPicker() {
+      const title = document.getElementById('sitePickerTitle');
+      const sub = document.getElementById('sitePickerSub');
       const grid = document.getElementById('sitePickerGrid');
+      const backBtn = document.getElementById('sitePickerBackBtn');
       if (!grid) return;
-      const list = getSitesForRegion(urlRegion);
-      grid.innerHTML = list.map(s =>
+      if (title) title.textContent = '📍 請選擇所在縣市';
+      if (sub) sub.textContent = '點擊您的縣市方塊，再選擇停車場';
+      if (backBtn) backBtn.style.display = 'none';
+      grid.innerHTML = PICKER_REGIONS.map(r => {
+        const count = SITES.filter(s => SITE_REGION_MAP[s] === r).length;
+        const countLabel = count ? `${count} 座場站` : '尚未新增';
+        return `<button type="button" class="site-tile-btn" onclick="renderSitePicker('${esc(r)}')">${esc(r)}<div style="font-size:12px;font-weight:600;opacity:.7;margin-top:4px;">${countLabel}</div></button>`;
+      }).join('');
+    }
+
+    function renderSitePicker(region) {
+      const targetRegion = region || urlRegion;
+      const title = document.getElementById('sitePickerTitle');
+      const sub = document.getElementById('sitePickerSub');
+      const grid = document.getElementById('sitePickerGrid');
+      const backBtn = document.getElementById('sitePickerBackBtn');
+      if (!grid) return;
+      if (title) title.textContent = `🅿️ ${targetRegion ? targetRegion + ' · ' : ''}請選擇停車場`;
+      if (sub) sub.textContent = '點擊您的場別方塊，立即進入聽語友善服務';
+      if (backBtn) backBtn.style.display = '';
+      const exactList = targetRegion ? SITES.filter(s => SITE_REGION_MAP[s] === targetRegion) : SITES.slice();
+      if (!exactList.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:18px 8px;font-size:14px;color:var(--muted);">目前「${esc(targetRegion)}」尚未設定停車場，您可以先返回選擇其他縣市，或點下方略過直接進入對話。</div>`;
+        return;
+      }
+      grid.innerHTML = exactList.map(s =>
         `<button type="button" class="site-tile-btn" onclick="selectDriverSite('${esc(s)}')">${esc(s)}</button>`
       ).join('');
     }
@@ -732,7 +762,11 @@
       document.getElementById('laneInput').value = lane;
       sel.onchange = () => { site = sel.value; resetFeed(); };
       document.getElementById('laneInput').onchange = e => { lane = e.target.value.trim() || '即時'; syncLabels(); };
-      renderSitePicker();
+      if (urlRegion) {
+        renderSitePicker(urlRegion);
+      } else {
+        renderRegionPicker();
+      }
       syncLabels();
       applyRole();
       const hasSpecificSite = !!(qs.get('site') && qs.get('site') !== ALL_SITES);
