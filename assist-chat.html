@@ -554,6 +554,14 @@
 
     <!-- 駕駛手機端視角 -->
     <div id="driverView" style="display:flex; flex:1; flex-direction:column;">
+      <div id="sitePickerModal" class="site-picker-overlay">
+        <div class="site-picker-card">
+          <h2 class="site-picker-title">🅿️ 請選擇所在停車場</h2>
+          <p class="site-picker-sub">點擊您的場別方塊，立即進入聽語友善服務</p>
+          <div id="sitePickerGrid" class="site-picker-grid"></div>
+          <button type="button" class="site-skip-btn" onclick="selectDriverSite('全部')">略過（先直接進入對話）</button>
+        </div>
+      </div>
       <div class="lane-strip">
         <div><strong id="driverSiteLabel"></strong> · <span id="driverLaneLabel" style="color:#86efac;">已連線</span></div>
         <span id="driverStateTag" class="status-tag">待機中</span>
