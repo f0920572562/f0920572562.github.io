@@ -623,12 +623,37 @@
       '世貿財星停車場',
       '南門市場停車場'
     ];
+    // 停車場所屬縣市對照表（後續新增各縣市停車場只要在此補上即可）
+    const SITE_REGION_MAP = {
+      '中壢文化公園': '桃園',
+      '平鎮文化公園': '桃園',
+      '明光停車場': '桃園',
+      '永豐停車場': '桃園',
+      '瑞祥停車場': '桃園',
+      '建德停車場': '桃園',
+      '廣興停車場': '桃園',
+      '豐田停車場': '桃園',
+      '華安停車場': '桃園',
+      '霄裡停車場': '桃園',
+      '長沙停車場': '桃園',
+      '監理站停車場': '桃園',
+      '世貿財星停車場': '桃園',
+      '南門市場停車場': '桃園'
+    };
+    function getSitesForRegion(region) {
+      if (!region || region === ALL_SITES) return SITES.slice();
+      const filtered = SITES.filter(s => SITE_REGION_MAP[s] === region);
+      return filtered.length ? filtered : SITES.slice();
+    }
 
     let _searchStr = location.search;
     if (!_searchStr && window.parent && window.parent !== window) {
       try { _searchStr = window.parent.location.search || ''; } catch (_) {}
     }
     const qs = new URLSearchParams(_searchStr);
+    const urlRegion = (qs.get('region') || '').trim();
+    let adminRegion = '全部';
+    try { adminRegion = localStorage.getItem('assist_admin_region') || '全部'; } catch (_) {}
     let site = qs.get('site') || ALL_SITES;
     let lane = qs.get('lane') || '即時';
     let role = qs.get('role') === 'admin' ? 'admin' : (qs.get('role') === 'driver' ? 'driver' : (window.innerWidth >= 768 ? 'admin' : 'driver'));
@@ -681,7 +706,8 @@
     function renderSitePicker() {
       const grid = document.getElementById('sitePickerGrid');
       if (!grid) return;
-      grid.innerHTML = SITES.map(s =>
+      const list = getSitesForRegion(urlRegion);
+      grid.innerHTML = list.map(s =>
         `<button type="button" class="site-tile-btn" onclick="selectDriverSite('${esc(s)}')">${esc(s)}</button>`
       ).join('');
     }
@@ -783,12 +809,23 @@
         }
         adminSessionToken = data.token;
         adminAgentName = data.empName || data.empId || adminAgentName;
+        adminRegion = (data.region || '').trim() || '全部';
         try {
           localStorage.setItem('assist_admin_token', adminSessionToken);
           localStorage.setItem('assist_admin_name', adminAgentName);
+          localStorage.setItem('assist_admin_region', adminRegion);
         } catch (_) {}
+        const sel = document.getElementById('siteSelect');
+        if (sel) {
+          const allowed = getSitesForRegion(adminRegion);
+          const opts = [ALL_SITES, ...allowed];
+          sel.innerHTML = opts.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+          if (!opts.includes(site)) site = ALL_SITES;
+          sel.value = site;
+        }
         document.getElementById('adm2faCode').value = '';
         applyRole();
+        resetFeed();
         poll();
       } catch (e) {
         errEl.textContent = e.message || '驗證失敗，請稍後再試。';
@@ -801,7 +838,11 @@
 
     function logoutAdmin2FA() {
       adminSessionToken = '';
-      try { localStorage.removeItem('assist_admin_token'); } catch (_) {}
+      adminRegion = '全部';
+      try {
+        localStorage.removeItem('assist_admin_token');
+        localStorage.removeItem('assist_admin_region');
+      } catch (_) {}
       applyRole();
     }
 
@@ -1192,7 +1233,12 @@
     async function poll() {
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
-      const targets = site === ALL_SITES ? ['未選擇場別', ...SITES] : [site];
+      const scopedSites = (role === 'admin' && adminRegion && adminRegion !== ALL_SITES)
+        ? getSitesForRegion(adminRegion)
+        : SITES;
+      const targets = site === ALL_SITES
+        ? ((role === 'admin' && adminRegion && adminRegion !== ALL_SITES) ? scopedSites : ['未選擇場別', ...scopedSites])
+        : [site];
       try {
         const settled = await Promise.allSettled(targets.map(async (s, idx) => {
           const since = lastIdBySite[s] || 0;
