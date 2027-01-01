@@ -596,7 +596,7 @@
       <button id="camBtn" class="icon-btn" onclick="document.getElementById('camInput').click()" title="拍照上傳（自動加日期時間浮水印）">📷</button>
       <input id="camInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDriverPhoto(this)" />
       <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
-      <input id="msgInput" placeholder="輸入文字訊息..." onkeydown="if(event.key==='Enter') sendInput()" />
+      <input id="msgInput" placeholder="輸入文字訊息..." oninput="notifyAdminTyping()" onkeydown="if(event.key==='Enter') sendInput()" />
       <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
       <button id="composerBackBtn" class="send-btn mobile-only-back" style="background:#1e3a5f;display:none;" onclick="toggleAdminChat(false)">← 返回監控中心</button>
     </div>
@@ -1056,11 +1056,35 @@
       }
       renderViews();
       if (sess.sid && sess.sid !== 'LEGACY') {
-        fetch(`${GAS_URL}?action=renameSite&sid=${encodeURIComponent(sess.sid)}&oldSite=${encodeURIComponent(oldSite || '')}&newSite=${encodeURIComponent(newSite)}`).catch(() => {});
+        fetch(`${GAS_URL}?action=renameSite&sid=${encodeURIComponent(sess.sid)}&oldSite=${encodeURIComponent(oldSite || '')}&newSite=${encodeURIComponent(newSite)}`)
+          .then(r => r.json())
+          .then(res => {
+            if (res && res.status === 'ok') {
+              showQuickWaitToast(`已儲存場別：${newSite}`);
+            } else {
+              alert('場別儲存失敗：' + ((res && res.message) || '請確認 GAS 已更新部署'));
+            }
+          })
+          .catch(() => {
+            alert('場別儲存失敗，請確認 GAS 已更新並部署新版本。');
+          });
       }
       if (!showHistory) {
         sendMsg('admin', `已為您將場別設定為：【${newSite}】`, newKey);
       }
+    }
+
+    let adminTypingName = '';
+    let _lastTypingSentAt = 0;
+    function notifyAdminTyping() {
+      if (role !== 'admin' || !adminSessionToken || !selectedSid) return;
+      const sess = driverSessions.get(selectedSid);
+      if (!sess || !sess.sid || sess.sid === 'LEGACY') return;
+      const nowMs = Date.now();
+      if (nowMs - _lastTypingSentAt < 3000) return;
+      _lastTypingSentAt = nowMs;
+      const name = adminAgentName || '客服';
+      fetch(`${GAS_URL}?action=setTyping&sid=${encodeURIComponent(sess.sid)}&name=${encodeURIComponent(name)}`).catch(() => {});
     }
 
     let _driverClosedPrompted = false;
@@ -1146,6 +1170,9 @@
             return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${renderMsgBody(m)}</div></div>`;
           })
         ];
+      }
+      if (role === 'driver' && adminTypingName) {
+        items.push(`<div class="closed-pill" style="border-style:dashed;opacity:.9;">💬 ${esc(adminTypingName)} 輸入中…</div>`);
       }
       dFeed.innerHTML = items.join('');
       dFeed.scrollTop = dFeed.scrollHeight;
@@ -1470,6 +1497,8 @@
           if (idx === 0 && role === 'admin' && adminSessionToken) {
             const devLabel = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '手機' : '電腦';
             url += `&agentId=${encodeURIComponent(adminAgentId)}&agentName=${encodeURIComponent(adminAgentName + '(' + devLabel + ')')}`;
+          } else if (idx === 0 && role === 'driver' && mySid) {
+            url += `&driverSid=${encodeURIComponent(mySid)}`;
           }
           const r = await fetch(url);
           const data = await r.json();
@@ -1478,11 +1507,15 @@
         let latestIncoming = null;
         let okCount = 0;
         let presence = null;
+        let nextTyping = '';
         for (const item of settled) {
           if (item.status !== 'fulfilled') continue;
           const { s, data } = item.value;
           if (data && typeof data.onlineCount === 'number') {
             presence = { count: data.onlineCount, agents: Array.isArray(data.onlineAgents) ? data.onlineAgents : [] };
+          }
+          if (data && typeof data.adminTyping === 'string' && data.adminTyping) {
+            nextTyping = data.adminTyping;
           }
           if (data && data.status === 'ok' && Array.isArray(data.messages)) {
             okCount++;
@@ -1531,6 +1564,7 @@
           }
         }
         if (okCount > 0) {
+          adminTypingName = nextTyping;
           renderViews();
           if (!isInitial && latestIncoming) triggerNeonAlert(latestIncoming.text);
           isInitial = false;
