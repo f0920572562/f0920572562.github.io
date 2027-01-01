@@ -344,20 +344,22 @@
       <div id="card-customer-info" class="bg-slate-50 rounded-2xl shadow-sm p-4 border border-slate-200 space-y-2">
         <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
           <h2 class="text-sm font-bold text-slate-700">客戶資訊（國雲）</h2>
-          <span class="text-[11px] text-slate-400">鎖定唯讀</span>
+          <span class="text-[11px] text-slate-400">公司名稱可下拉選擇</span>
         </div>
         <div class="grid grid-cols-1 gap-2 text-xs">
-          <div><span class="text-slate-400">公司名稱：</span><span id="disp-company-name" class="font-medium text-slate-700"></span></div>
+          <div>
+            <label class="block text-slate-400 mb-1">公司名稱：</label>
+            <select id="f-company-name" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm font-medium text-slate-700">
+              <option value="國雲公寓大廈管理維護股份有限公司">國雲公寓大廈管理維護股份有限公司</option>
+              <option value="國雲智慧停車股份有限公司">國雲智慧停車股份有限公司</option>
+            </select>
+          </div>
           <div><span class="text-slate-400">承辦人員：</span><span id="disp-handler" class="font-medium text-slate-700"></span></div>
           <div><span class="text-slate-400">公司電話：</span><span id="disp-company-tel" class="font-medium text-slate-700"></span></div>
           <div><span class="text-slate-400">公司地址：</span><span id="disp-company-addr" class="font-medium text-slate-700"></span></div>
         </div>
-        <!-- 管理模式編輯報價單時才顯示公司名稱與承辦人修改欄位 -->
+        <!-- 管理模式編輯報價單時才顯示承辦人輸入框 -->
         <div id="admin-handler-edit-wrap" class="hidden pt-2 border-t border-slate-200 space-y-2">
-          <div>
-            <label class="block text-xs font-semibold text-amber-700 mb-1">管理員修改本單公司名稱</label>
-            <select id="f-company-name-admin" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm" onchange="document.getElementById('disp-company-name').textContent=this.value;"></select>
-          </div>
           <div>
             <label class="block text-xs font-semibold text-amber-700 mb-1">管理員修改本單承辦人員</label>
             <input id="f-handler-admin" type="text" class="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-sm" oninput="document.getElementById('disp-handler').textContent=this.value;" />
@@ -397,7 +399,11 @@
       <div id="new-vendor-actions" class="hidden flex gap-3">
         <button type="button" id="btn-register-vendor" onclick="registerNewVendor()"
           class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow text-base">
-          確認送出（儲存廠商資料）
+          確認送出
+        </button>
+        <button type="button" onclick="goHome()"
+          class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3.5 rounded-xl shadow text-base">
+          取消返回
         </button>
       </div>
 
@@ -587,13 +593,13 @@
   <div id="modal-billing-pdf" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 no-print" onclick="if(event.target===this) closeBillingPdfModal()">
     <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
       <div class="px-4 py-3 border-b border-slate-200 bg-slate-50">
-        <h3 class="text-base font-bold text-slate-800">📑 請款用 PDF</h3>
+        <h3 id="bp-modal-title" class="text-base font-bold text-slate-800">📑 請款用 PDF</h3>
         <p id="bp-quote-meta" class="text-xs text-slate-500 mt-0.5"></p>
       </div>
       <div class="p-4 space-y-2.5 overflow-y-auto flex-1">
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="document.getElementById('bp-file-input').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📤 上傳 PDF 檔案</button>
-          <button type="button" id="btn-bp-delete" onclick="deleteBillingPdf()" class="hidden bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-2.5 px-3 rounded-xl text-xs">🗑️ 刪除 PDF</button>
+          <button type="button" id="btn-bp-upload" onclick="document.getElementById('bp-file-input').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📤 上傳 PDF 檔案</button>
+          <button type="button" id="btn-bp-delete" onclick="deleteBillingPdf()" class="hidden bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-2.5 px-3 rounded-xl text-xs">🗑️ 刪除檔案</button>
         </div>
         <button type="button" id="btn-bp-print" onclick="printOrDownloadBillingPdf()" class="hidden w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs shadow-sm">🖨️ 列印 / 另存 PDF</button>
         <button type="button" onclick="closeBillingPdfModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-3.5 rounded-xl text-xs">關閉</button>
@@ -851,7 +857,7 @@
       document.getElementById('f-sales-name').value = '';
       document.getElementById('f-sales-tel').value = '';
 
-      document.getElementById('disp-company-name').textContent = appState.defaults.companyName;
+      document.getElementById('f-company-name').value = appState.defaults.companyName || '國雲公寓大廈管理維護股份有限公司';
       document.getElementById('disp-handler').textContent = appState.defaults.defaultHandler;
       document.getElementById('disp-company-tel').textContent = appState.defaults.companyTel;
       document.getElementById('disp-company-addr').textContent = appState.defaults.companyAddr;
@@ -931,7 +937,7 @@
       document.getElementById('f-sales-name').value = res.vendor.salesName;
       document.getElementById('f-sales-tel').value = formatPhone(res.vendor.salesTel);
 
-      document.getElementById('disp-company-name').textContent = appState.defaults.companyName;
+      document.getElementById('f-company-name').value = appState.defaults.companyName || '國雲公寓大廈管理維護股份有限公司';
       document.getElementById('disp-handler').textContent = appState.defaults.defaultHandler;
       document.getElementById('disp-company-tel').textContent = appState.defaults.companyTel;
       document.getElementById('disp-company-addr').textContent = appState.defaults.companyAddr;
@@ -1010,9 +1016,7 @@
 
     function buildFormQuoteData() {
       const { items, subtotal, tax, total } = recalcTotals();
-      const companyNameVal = appState.editingQuoteId
-        ? (document.getElementById('f-company-name-admin').value.trim() || appState.defaults.companyName)
-        : appState.defaults.companyName;
+      const companyNameVal = (document.getElementById('f-company-name').value || '').trim() || appState.defaults.companyName;
       const handlerVal = appState.editingQuoteId
         ? document.getElementById('f-handler-admin').value.trim()
         : appState.defaults.defaultHandler;
@@ -1429,12 +1433,13 @@
             </div>
             <div class="font-bold text-sm text-blue-700">$${fmtNum(q.total)}</div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1">
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 pt-1">
             <button onclick='previewAdminQuote("${q.id}")' class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 rounded-lg">預覽/匯出</button>
             <button onclick='openCompletionPhotos("${q.id}")' class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold py-1.5 rounded-lg">📷 完工照片${getCompletionPhotoBadge(q)}</button>
-            <button onclick='openBillingPdfModal("${q.id}")' class="bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold py-1.5 rounded-lg">📑 請款用${q.billingPdf && q.billingPdf.fileId ? ' ✓' : ''}</button>
+            <button onclick='openBillingPdfModal("${q.id}", "billing")' class="bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold py-1.5 rounded-lg">📑 請款用${q.billingPdf && q.billingPdf.fileId ? ' ✓' : ''}</button>
+            <button onclick='openBillingPdfModal("${q.id}", "vendorQuote")' class="bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold py-1.5 rounded-lg">📄 廠商報價單${q.vendorQuoteFile && q.vendorQuoteFile.fileId ? ' ✓' : ''}</button>
             <button onclick='editAdminQuote("${q.id}")' class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">修改</button>
-            <button onclick='deleteAdminQuote("${q.id}")' class="col-span-2 sm:col-span-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
+            <button onclick='deleteAdminQuote("${q.id}")' class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
           </div>
         </div>
       `).join('');
@@ -1470,7 +1475,7 @@
       document.getElementById('f-sales-tel').value = formatPhone(q.salesTel);
 
       const srcCompanySel = document.getElementById('set-company-name');
-      const editCompanySel = document.getElementById('f-company-name-admin');
+      const editCompanySel = document.getElementById('f-company-name');
       if (srcCompanySel && editCompanySel) {
         editCompanySel.innerHTML = srcCompanySel.innerHTML;
         const curCompany = (q.companyName || appState.defaults.companyName || '').trim();
@@ -1482,7 +1487,6 @@
         }
         editCompanySel.value = curCompany;
       }
-      document.getElementById('disp-company-name').textContent = q.companyName;
       document.getElementById('disp-handler').textContent = q.handler;
       document.getElementById('f-handler-admin').value = q.handler;
       document.getElementById('disp-company-tel').textContent = q.companyTel;
@@ -2218,11 +2222,43 @@
       return true;
     }
 
-    async function openBillingPdfModal(quoteId) {
+    let bpCurrentMode = 'billing'; // 'billing' | 'vendorQuote'
+
+    function getBpModeMeta() {
+      if (bpCurrentMode === 'vendorQuote') {
+        return {
+          title: '📄 廠商報價單',
+          propKey: 'vendorQuoteFile',
+          uploadAction: 'uploadVendorQuoteFile',
+          deleteAction: 'deleteVendorQuoteFile',
+          uploadBtnText: '📤 上傳廠商報價單（PDF/圖片）',
+          accept: 'application/pdf,.pdf,image/*',
+          emptyText: '尚未上傳廠商報價單檔案',
+          defaultName: '廠商報價單.pdf'
+        };
+      }
+      return {
+        title: '📑 請款用 PDF',
+        propKey: 'billingPdf',
+        uploadAction: 'uploadBillingPdf',
+        deleteAction: 'deleteBillingPdf',
+        uploadBtnText: '📤 上傳 PDF 檔案',
+        accept: 'application/pdf,.pdf',
+        emptyText: '尚未上傳請款用 PDF 檔案',
+        defaultName: '請款用.pdf'
+      };
+    }
+
+    async function openBillingPdfModal(quoteId, mode = 'billing') {
       const q = appState.quotes.find(x => String(x.id) === String(quoteId));
       if (!q) return;
       bpCurrentQuoteId = String(q.id);
+      bpCurrentMode = mode === 'vendorQuote' ? 'vendorQuote' : 'billing';
+      const meta = getBpModeMeta();
       clearBpBlobUrl();
+      document.getElementById('bp-modal-title').textContent = meta.title;
+      document.getElementById('btn-bp-upload').textContent = meta.uploadBtnText;
+      document.getElementById('bp-file-input').setAttribute('accept', meta.accept);
       document.getElementById('bp-quote-meta').textContent = `${q.vendorName}（${q.dateNo}）｜${q.site || ''}`;
       document.getElementById('modal-billing-pdf').classList.remove('hidden');
       const statusEl = document.getElementById('bp-file-status');
@@ -2232,24 +2268,29 @@
       const printBtn = document.getElementById('btn-bp-print');
       const delBtn = document.getElementById('btn-bp-delete');
       const mobile = isCpMobile();
-      if (printBtn) printBtn.textContent = mobile ? '📄 另存 PDF 檔' : '🖨️ 列印 / 另存 PDF';
+      const fileObj = q[meta.propKey];
+      if (printBtn) printBtn.textContent = mobile ? '📄 另存檔案' : '🖨️ 列印 / 另存檔案';
 
-      if (q.billingPdf && q.billingPdf.fileId) {
-        bpCurrentFileName = q.billingPdf.name || `${q.dateNo}_請款用.pdf`;
+      if (fileObj && fileObj.fileId) {
+        bpCurrentFileName = fileObj.name || `${q.dateNo}_${meta.defaultName}`;
         statusEl.textContent = `⏳ 正在從雲端載入：${bpCurrentFileName} ...`;
         wrapEl.classList.add('hidden');
         imgWrapEl.classList.add('hidden');
         imgWrapEl.innerHTML = '';
         printBtn.classList.remove('hidden');
         delBtn.classList.remove('hidden');
-        showLoading(true, '正在載入請款用 PDF...');
+        showLoading(true, `正在載入${meta.title}...`);
         try {
-          const f = await fetchDriveFileCached(q.billingPdf.fileId);
+          const f = await fetchDriveFileCached(fileObj.fileId);
           if (f && f.dataUrl) {
             bpCurrentBlob = dataUrlToBlob(f.dataUrl);
             bpCurrentBlobUrl = bpCurrentBlob ? URL.createObjectURL(bpCurrentBlob) : '';
+            const isImg = /^data:image\//i.test(f.dataUrl);
             statusEl.textContent = `📄 已上傳檔案：${bpCurrentFileName}`;
-            if (mobile && bpCurrentBlob) {
+            if (isImg) {
+              imgWrapEl.innerHTML = `<img src="${f.dataUrl}" alt="${bpCurrentFileName}" class="w-full h-auto rounded-xl border border-slate-300 shadow-sm bg-white block" />`;
+              imgWrapEl.classList.remove('hidden');
+            } else if (mobile && bpCurrentBlob) {
               const rendered = await renderPdfBlobAsImages(bpCurrentBlob, imgWrapEl).catch(() => false);
               if (rendered) {
                 imgWrapEl.classList.remove('hidden');
@@ -2262,7 +2303,7 @@
               wrapEl.classList.remove('hidden');
             }
           } else {
-            statusEl.textContent = '⚠️ 無法讀取雲端 PDF，請重新上傳。';
+            statusEl.textContent = '⚠️ 無法讀取雲端檔案，請重新上傳。';
           }
         } finally {
           showLoading(false);
@@ -2275,7 +2316,7 @@
         imgWrapEl.innerHTML = '';
         printBtn.classList.add('hidden');
         delBtn.classList.add('hidden');
-        statusEl.textContent = '尚未上傳請款用 PDF 檔案';
+        statusEl.textContent = meta.emptyText;
       }
     }
 
@@ -2292,22 +2333,23 @@
       inputEl.value = '';
       if (!file || !bpCurrentQuoteId) return;
       if (file.size > 15 * 1024 * 1024) {
-        return alert('PDF 檔案過大（超過 15MB），請壓縮後再上傳。');
+        return alert('檔案過大（超過 15MB），請壓縮後再上傳。');
       }
+      const meta = getBpModeMeta();
       const reader = new FileReader();
       reader.onload = async () => {
         const dataUrl = String(reader.result || '');
-        startSmoothProgress('正在上傳請款用 PDF 至雲端硬碟...', 10, 92);
+        startSmoothProgress(`正在上傳${meta.title}至雲端硬碟...`, 10, 92);
         let res;
         try {
           res = await fetch(GAS_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              action: 'uploadBillingPdf',
+              action: meta.uploadAction,
               password: appState.adminPassword,
               quoteId: bpCurrentQuoteId,
-              fileName: file.name || '請款用.pdf',
+              fileName: file.name || meta.defaultName,
               dataUrl
             })
           }).then(r => r.json());
@@ -2319,25 +2361,27 @@
           showLoading(false);
           return alert((res && res.error) || '上傳失敗');
         }
-        if (res.billingPdf && res.billingPdf.fileId) {
-          driveFileCache.set(res.billingPdf.fileId, { dataUrl, name: res.billingPdf.name, mimeType: 'application/pdf' });
+        const savedObj = res[meta.propKey];
+        if (savedObj && savedObj.fileId) {
+          driveFileCache.set(savedObj.fileId, { dataUrl, name: savedObj.name, mimeType: file.type || 'application/pdf' });
         }
         if (Array.isArray(res.quotes)) appState.quotes = res.quotes;
         renderAdminQuotes();
-        await finishProgress('✅ PDF 上傳完成！', 500);
-        openBillingPdfModal(bpCurrentQuoteId);
+        await finishProgress('✅ 檔案上傳完成！', 500);
+        openBillingPdfModal(bpCurrentQuoteId, bpCurrentMode);
       };
       reader.readAsDataURL(file);
     }
 
     async function printOrDownloadBillingPdf() {
-      if (!bpCurrentBlobUrl || !bpCurrentBlob) return alert('請先等待 PDF 載入完成。');
-      const fname = bpCurrentFileName || '請款用.pdf';
+      if (!bpCurrentBlobUrl || !bpCurrentBlob) return alert('請先等待檔案載入完成。');
+      const meta = getBpModeMeta();
+      const fname = bpCurrentFileName || meta.defaultName;
       if (isCpMobile()) {
         try {
-          const pdfFile = new File([bpCurrentBlob], fname, { type: 'application/pdf' });
-          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-            await navigator.share({ files: [pdfFile], title: fname });
+          const f = new File([bpCurrentBlob], fname, { type: bpCurrentBlob.type || 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) {
+            await navigator.share({ files: [f], title: fname });
             return;
           }
         } catch (err) {
@@ -2360,19 +2404,20 @@
 
     async function deleteBillingPdf() {
       if (!bpCurrentQuoteId) return;
-      if (!confirm('確定要刪除此筆報價單的請款用 PDF（將同步刪除雲端硬碟檔案）嗎？')) return;
+      const meta = getBpModeMeta();
+      if (!confirm(`確定要刪除此筆報價單的${meta.title}（將同步刪除雲端硬碟檔案）嗎？`)) return;
       const q = appState.quotes.find(x => String(x.id) === String(bpCurrentQuoteId));
-      const oldFid = q && q.billingPdf ? q.billingPdf.fileId : '';
+      const oldFid = q && q[meta.propKey] ? q[meta.propKey].fileId : '';
       const res = await callApi({
-        action: 'deleteBillingPdf',
+        action: meta.deleteAction,
         password: appState.adminPassword,
         quoteId: bpCurrentQuoteId
-      }, '正在刪除雲端請款用 PDF...');
+      }, `正在刪除雲端${meta.title}...`);
       if (!res.ok) return alert(res.error || '刪除失敗');
       if (oldFid) driveFileCache.delete(oldFid);
       if (Array.isArray(res.quotes)) appState.quotes = res.quotes;
       renderAdminQuotes();
-      openBillingPdfModal(bpCurrentQuoteId);
+      openBillingPdfModal(bpCurrentQuoteId, bpCurrentMode);
     }
 
     // ===== 自動恢復管理員登入（重新整理不自動登出） =====
