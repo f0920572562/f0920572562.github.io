@@ -550,6 +550,17 @@
       currentPreviewQuote: null
     };
 
+    function formatPhone(val) {
+      let s = String(val == null ? '' : val).trim();
+      if (s.startsWith("'")) s = s.slice(1);
+      if (/^9\d{8}$/.test(s)) return '0' + s;
+      return s;
+    }
+    function toSheetPhone(val) {
+      const s = formatPhone(val);
+      return /^0\d+$/.test(s) ? "'" + s : s;
+    }
+
     // 工具：呼叫 GAS API
     async function callApi(payload, loadingMsg = '資料處理中，請稍候...') {
       showLoading(true, loadingMsg);
@@ -665,11 +676,11 @@
       const vendor = {
         taxId: document.getElementById('f-vendor-taxid').value.trim(),
         name: document.getElementById('f-vendor-name').value.trim(),
-        tel: document.getElementById('f-vendor-tel').value.trim(),
-        fax: document.getElementById('f-vendor-fax').value.trim(),
+        tel: toSheetPhone(document.getElementById('f-vendor-tel').value),
+        fax: toSheetPhone(document.getElementById('f-vendor-fax').value),
         addr: document.getElementById('f-vendor-addr').value.trim(),
         salesName: document.getElementById('f-sales-name').value.trim(),
-        salesTel: document.getElementById('f-sales-tel').value.trim()
+        salesTel: toSheetPhone(document.getElementById('f-sales-tel').value)
       };
       if (!vendor.name) {
         alert('請填寫廠商名稱');
@@ -721,11 +732,11 @@
       document.getElementById('form-mode-badge').textContent = '新增報價單';
       document.getElementById('form-vendor-status').textContent = '已自動帶入建檔廠商';
       document.getElementById('f-vendor-name').value = res.vendor.name;
-      document.getElementById('f-vendor-tel').value = res.vendor.tel;
-      document.getElementById('f-vendor-fax').value = res.vendor.fax;
+      document.getElementById('f-vendor-tel').value = formatPhone(res.vendor.tel);
+      document.getElementById('f-vendor-fax').value = formatPhone(res.vendor.fax);
       document.getElementById('f-vendor-addr').value = res.vendor.addr;
       document.getElementById('f-sales-name').value = res.vendor.salesName;
-      document.getElementById('f-sales-tel').value = res.vendor.salesTel;
+      document.getElementById('f-sales-tel').value = formatPhone(res.vendor.salesTel);
 
       document.getElementById('disp-company-name').textContent = appState.defaults.companyName;
       document.getElementById('disp-handler').textContent = appState.defaults.defaultHandler;
@@ -814,11 +825,11 @@
         dateNo: document.getElementById('f-date-no').value.trim(),
         vendorTaxId: document.getElementById('f-vendor-taxid').value.trim(),
         vendorName: document.getElementById('f-vendor-name').value.trim(),
-        vendorTel: document.getElementById('f-vendor-tel').value.trim(),
-        vendorFax: document.getElementById('f-vendor-fax').value.trim(),
+        vendorTel: toSheetPhone(document.getElementById('f-vendor-tel').value),
+        vendorFax: toSheetPhone(document.getElementById('f-vendor-fax').value),
         vendorAddr: document.getElementById('f-vendor-addr').value.trim(),
         salesName: document.getElementById('f-sales-name').value.trim(),
-        salesTel: document.getElementById('f-sales-tel').value.trim(),
+        salesTel: toSheetPhone(document.getElementById('f-sales-tel').value),
         companyName: appState.defaults.companyName,
         handler: handlerVal,
         companyTel: appState.defaults.companyTel,
@@ -918,11 +929,11 @@
     function renderPreviewPaper(q) {
       appState.currentPreviewQuote = q;
       document.getElementById('p-vendor-name').textContent = q.vendorName || '';
-      document.getElementById('p-vendor-tel').textContent = q.vendorTel || '';
-      document.getElementById('p-vendor-fax').textContent = q.vendorFax || '';
+      document.getElementById('p-vendor-tel').textContent = formatPhone(q.vendorTel);
+      document.getElementById('p-vendor-fax').textContent = formatPhone(q.vendorFax);
       document.getElementById('p-vendor-addr').textContent = q.vendorAddr || '';
       document.getElementById('p-sales-name').textContent = q.salesName || '';
-      document.getElementById('p-sales-tel').textContent = q.salesTel || '';
+      document.getElementById('p-sales-tel').textContent = formatPhone(q.salesTel);
       document.getElementById('p-date-no').textContent = q.dateNo || '';
       document.getElementById('p-company-name').textContent = q.companyName || '';
       document.getElementById('p-handler').textContent = q.handler || '';
@@ -1240,11 +1251,11 @@
       document.getElementById('f-vendor-taxid').value = q.vendorTaxId;
       document.getElementById('f-date-no').value = q.dateNo;
       document.getElementById('f-vendor-name').value = q.vendorName;
-      document.getElementById('f-vendor-tel').value = q.vendorTel;
-      document.getElementById('f-vendor-fax').value = q.vendorFax;
+      document.getElementById('f-vendor-tel').value = formatPhone(q.vendorTel);
+      document.getElementById('f-vendor-fax').value = formatPhone(q.vendorFax);
       document.getElementById('f-vendor-addr').value = q.vendorAddr;
       document.getElementById('f-sales-name').value = q.salesName;
-      document.getElementById('f-sales-tel').value = q.salesTel;
+      document.getElementById('f-sales-tel').value = formatPhone(q.salesTel);
 
       document.getElementById('disp-company-name').textContent = q.companyName;
       document.getElementById('disp-handler').textContent = q.handler;
@@ -1282,7 +1293,7 @@
             <span class="font-bold text-sm text-slate-800">${v.name}</span>
             <span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-mono text-slate-600">${v.taxId}</span>
           </div>
-          <div class="text-xs text-slate-500">業務：${v.salesName || '-'} / ${v.salesTel || '-'}</div>
+          <div class="text-xs text-slate-500">業務：${v.salesName || '-'} / ${formatPhone(v.salesTel) || '-'}</div>
           <div class="flex gap-2 pt-1">
             <button onclick='openVendorEditModal("${v.taxId}")' class="flex-1 bg-amber-100 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">編輯</button>
             <button onclick='deleteAdminVendor("${v.taxId}")' class="flex-1 bg-red-50 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
@@ -1301,11 +1312,11 @@
       document.getElementById('mv-taxid').value = v ? (v.taxId || '') : '';
       document.getElementById('mv-taxid').readOnly = false;
       document.getElementById('mv-name').value = v ? (v.name || '') : '';
-      document.getElementById('mv-tel').value = v ? (v.tel || '') : '';
-      document.getElementById('mv-fax').value = v ? (v.fax || '') : '';
+      document.getElementById('mv-tel').value = v ? formatPhone(v.tel) : '';
+      document.getElementById('mv-fax').value = v ? formatPhone(v.fax) : '';
       document.getElementById('mv-addr').value = v ? (v.addr || '') : '';
       document.getElementById('mv-sales-name').value = v ? (v.salesName || '') : '';
-      document.getElementById('mv-sales-tel').value = v ? (v.salesTel || '') : '';
+      document.getElementById('mv-sales-tel').value = v ? formatPhone(v.salesTel) : '';
       document.getElementById('modal-vendor-edit').classList.remove('hidden');
     }
 
@@ -1318,11 +1329,11 @@
       const vendor = {
         taxId: document.getElementById('mv-taxid').value.trim(),
         name: document.getElementById('mv-name').value.trim(),
-        tel: document.getElementById('mv-tel').value.trim(),
-        fax: document.getElementById('mv-fax').value.trim(),
+        tel: toSheetPhone(document.getElementById('mv-tel').value),
+        fax: toSheetPhone(document.getElementById('mv-fax').value),
         addr: document.getElementById('mv-addr').value.trim(),
         salesName: document.getElementById('mv-sales-name').value.trim(),
-        salesTel: document.getElementById('mv-sales-tel').value.trim()
+        salesTel: toSheetPhone(document.getElementById('mv-sales-tel').value)
       };
       if (!/^\d{8}$/.test(vendor.taxId) || !vendor.name) {
         return alert('請填寫正確的 8 碼統編與廠商名稱');
