@@ -1134,10 +1134,14 @@
         .then(r => r.json())
         .then(res => {
           if (res && res.status === 'ok') {
-            showQuickWaitToast('已收回訊息');
+            showQuickWaitToast(res.retracted ? '✅ 已收回訊息' : '找不到該則訊息');
+          } else {
+            alert('收回失敗：' + ((res && res.message) || '未知錯誤'));
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          alert('收回失敗，請檢查網路連線。');
+        });
     }
 
     let _wasDriverActiveOpen = false;
