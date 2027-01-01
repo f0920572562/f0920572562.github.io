@@ -918,7 +918,7 @@
       adminChatOpen = open;
       document.getElementById('caseList').style.display = open ? 'none' : 'flex';
       document.getElementById('adminChatPanel').style.display = open ? 'flex' : 'none';
-      const isReadOnlyHistory = !!(open && showHistory);
+      const isReadOnlyHistory = !!showHistory;
       const adminQuick = document.querySelector('#adminChatPanel .quick-wrap');
       if (adminQuick) adminQuick.style.display = isReadOnlyHistory ? 'none' : '';
       const composer = document.querySelector('.composer');
