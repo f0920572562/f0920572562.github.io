@@ -160,6 +160,81 @@
       #quotation-paper-wrap { transform: none !important; width: auto !important; height: auto !important; }
       #quotation-paper { box-shadow: none !important; margin: 0 !important; }
     }
+
+    /* 完工照片 A4 表格樣式（每頁最多 3 組施工前/施工後，嚴格不超出 A4） */
+    .cp-pages-stage {
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 0 24px;
+    }
+    .cp-page-scaler {
+      transform-origin: top center;
+    }
+    .cp-a4-page {
+      width: 794px;
+      height: 1122px;
+      background: #ffffff;
+      padding: 36px 42px;
+      color: #000000;
+      font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .cp-title {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+    .cp-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .cp-table th {
+      border: 1.5px solid #000000;
+      height: 36px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 15px;
+      font-weight: 600;
+      background: #ffffff;
+      padding: 0;
+    }
+    .cp-table td {
+      border: 1.5px solid #000000;
+      height: 292px;
+      text-align: center;
+      vertical-align: middle;
+      padding: 6px;
+      position: relative;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .cp-table td img {
+      max-width: 100%;
+      max-height: 278px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+    .cp-exporting .cp-no-export {
+      display: none !important;
+    }
+    .cp-exporting .cp-a4-page {
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
   </style>
 </head>
 <body>
@@ -465,6 +540,33 @@
     </div>
   </div>
 
+  <!-- 完工照片上傳與 A4 表格預覽 -->
+  <section id="view-completion-photos" class="hidden max-w-4xl mx-auto px-4 pt-4 pb-10 space-y-4 no-print">
+    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">📷 完工照片（施工前／施工後）</h2>
+          <p id="cp-quote-meta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="switchView('view-admin')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">← 返回報價單管理</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" onclick="document.getElementById('cp-input-before').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📤 上傳施工前照片</button>
+        <button type="button" onclick="document.getElementById('cp-input-after').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📤 上傳施工後照片</button>
+        <button type="button" onclick="exportCompletionPhotosPdf()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📄 匯出 A4 PDF</button>
+        <button type="button" onclick="printCompletionPhotos()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">🖨️ 列印 / 另存PDF</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
+        <span id="cp-count-info">施工前 0 張｜施工後 0 張｜共 1 頁 A4（每頁最多 3 組，第 4 組起自動換第 2 頁）</span>
+        <button type="button" onclick="clearCompletionPhotos()" class="text-red-600 hover:underline font-semibold">🗑️ 清空本單照片</button>
+      </div>
+      <input id="cp-input-before" type="file" accept="image/*" multiple class="hidden" onchange="handleCompletionPhotoFiles('before', this)" />
+      <input id="cp-input-after" type="file" accept="image/*" multiple class="hidden" onchange="handleCompletionPhotoFiles('after', this)" />
+      <input id="cp-input-slot" type="file" accept="image/*" class="hidden" onchange="handleSingleSlotFile(this)" />
+    </div>
+    <div id="cp-pages-stage" class="cp-pages-stage"></div>
+  </section>
+
   <!-- 手機版匯出與分享 Modal（對齊工作日誌風格） -->
   <div id="modal-mobile-export" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeMobileExportModal()">
     <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200">
@@ -604,7 +706,7 @@
     }
 
     function switchView(viewId) {
-      ['view-entry', 'view-form', 'view-admin', 'view-preview-actions'].forEach(id => {
+      ['view-entry', 'view-form', 'view-admin', 'view-preview-actions', 'view-completion-photos'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== viewId);
       });
       document.getElementById('preview-stage').classList.toggle('hidden', viewId !== 'view-preview-actions');
@@ -612,6 +714,9 @@
       document.getElementById('btn-back-home').classList.toggle('hidden', viewId === 'view-entry');
       if (viewId === 'view-preview-actions') {
         scalePreview();
+      }
+      if (viewId === 'view-completion-photos') {
+        setTimeout(scaleCompletionPages, 20);
       }
     }
 
@@ -1230,6 +1335,7 @@
           </div>
           <div class="flex gap-2 pt-1">
             <button onclick='previewAdminQuote("${q.id}")' class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 rounded-lg">預覽/匯出</button>
+            <button onclick='openCompletionPhotos("${q.id}")' class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold py-1.5 rounded-lg">📷 完工照片${getCompletionPhotoBadge(q.id)}</button>
             <button onclick='editAdminQuote("${q.id}")' class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">修改</button>
             <button onclick='deleteAdminQuote("${q.id}")' class="flex-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
           </div>
@@ -1403,6 +1509,273 @@
       if (!res.ok) return alert(res.error || '儲存失敗');
       appState.defaults = res.defaults;
       alert('已成功更新國雲預設資訊！');
+    }
+
+    // ===== 完工照片（施工前／施工後 A4 表格，每頁最多 3 組，第 4 組起自動換頁） =====
+    let cpCurrentQuoteId = '';
+    let cpPhotos = { before: [], after: [] };
+    let cpPendingSlot = null;
+
+    function cpStorageKey(quoteId) {
+      return 'quote_completion_photos_' + String(quoteId || '');
+    }
+
+    function loadCompletionPhotos(quoteId) {
+      try {
+        const raw = localStorage.getItem(cpStorageKey(quoteId));
+        if (!raw) return { before: [], after: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          before: Array.isArray(parsed.before) ? parsed.before : [],
+          after: Array.isArray(parsed.after) ? parsed.after : []
+        };
+      } catch (_) {
+        return { before: [], after: [] };
+      }
+    }
+
+    function saveCompletionPhotos(quoteId, data) {
+      try {
+        localStorage.setItem(cpStorageKey(quoteId), JSON.stringify(data));
+      } catch (_) {
+        alert('瀏覽器儲存空間不足，請先清空其他舊報價單的完工照片後再試。');
+      }
+    }
+
+    function getCompletionPhotoBadge(quoteId) {
+      const d = loadCompletionPhotos(quoteId);
+      const b = d.before.filter(Boolean).length;
+      const a = d.after.filter(Boolean).length;
+      return (b || a) ? ` (${b}/${a})` : '';
+    }
+
+    function openCompletionPhotos(quoteId) {
+      const q = appState.quotes.find(x => String(x.id) === String(quoteId));
+      if (!q) return;
+      cpCurrentQuoteId = String(q.id);
+      cpPhotos = loadCompletionPhotos(cpCurrentQuoteId);
+      document.getElementById('cp-quote-meta').textContent = `${q.vendorName}（${q.dateNo}）｜${q.site || ''}`;
+      renderCompletionPhotoPages();
+      switchView('view-completion-photos');
+    }
+
+    function compressPhotoToDataUrl(file, maxSide = 1200, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+              else { w = Math.round(w * maxSide / h); h = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCompletionPhotoFiles(side, inputEl) {
+      const files = Array.from(inputEl.files || []);
+      inputEl.value = '';
+      if (!files.length || !cpCurrentQuoteId) return;
+      showLoading(true, `正在處理 ${files.length} 張照片...`);
+      try {
+        const arr = cpPhotos[side];
+        for (const f of files) {
+          const dataUrl = await compressPhotoToDataUrl(f);
+          const emptyIdx = arr.findIndex(x => !x);
+          if (emptyIdx !== -1) arr[emptyIdx] = dataUrl;
+          else arr.push(dataUrl);
+        }
+        saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+        renderCompletionPhotoPages();
+        renderAdminQuotes();
+      } catch (_) {
+        alert('照片讀取失敗，請重試。');
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function triggerSlotUpload(side, idx) {
+      cpPendingSlot = { side, idx };
+      document.getElementById('cp-input-slot').click();
+    }
+
+    async function handleSingleSlotFile(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      inputEl.value = '';
+      if (!file || !cpPendingSlot || !cpCurrentQuoteId) return;
+      showLoading(true, '正在處理照片...');
+      try {
+        const dataUrl = await compressPhotoToDataUrl(file);
+        const { side, idx } = cpPendingSlot;
+        while (cpPhotos[side].length <= idx) cpPhotos[side].push('');
+        cpPhotos[side][idx] = dataUrl;
+        saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+        renderCompletionPhotoPages();
+        renderAdminQuotes();
+      } catch (_) {
+        alert('照片讀取失敗，請重試。');
+      } finally {
+        cpPendingSlot = null;
+        showLoading(false);
+      }
+    }
+
+    function removeCompletionPhoto(side, idx) {
+      if (!cpCurrentQuoteId) return;
+      cpPhotos[side][idx] = '';
+      while (cpPhotos[side].length && !cpPhotos[side][cpPhotos[side].length - 1]) {
+        cpPhotos[side].pop();
+      }
+      saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+      renderCompletionPhotoPages();
+      renderAdminQuotes();
+    }
+
+    function clearCompletionPhotos() {
+      if (!cpCurrentQuoteId) return;
+      if (!confirm('確定要清空這筆報價單的所有完工照片嗎？')) return;
+      cpPhotos = { before: [], after: [] };
+      saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+      renderCompletionPhotoPages();
+      renderAdminQuotes();
+    }
+
+    function renderCompletionPhotoPages() {
+      const stage = document.getElementById('cp-pages-stage');
+      if (!stage) return;
+      const bCount = cpPhotos.before.filter(Boolean).length;
+      const aCount = cpPhotos.after.filter(Boolean).length;
+      const maxSlots = Math.max(cpPhotos.before.length, cpPhotos.after.length, 3);
+      const totalPages = Math.max(1, Math.ceil(maxSlots / 3));
+      const infoEl = document.getElementById('cp-count-info');
+      if (infoEl) {
+        infoEl.textContent = `施工前 ${bCount} 張｜施工後 ${aCount} 張｜共 ${totalPages} 頁 A4（每頁最多 3 組，第 4 組起自動換第 2 頁）`;
+      }
+      let html = '';
+      for (let p = 0; p < totalPages; p++) {
+        let rowsHtml = '';
+        for (let r = 0; r < 3; r++) {
+          const idx = p * 3 + r;
+          const bSrc = cpPhotos.before[idx] || '';
+          const aSrc = cpPhotos.after[idx] || '';
+          const bCell = bSrc
+            ? `<img src="${bSrc}" alt="施工前 ${idx + 1}" /><button type="button" onclick="removeCompletionPhoto('before', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-6 h-6 rounded-full shadow">✕</button>`
+            : `<button type="button" onclick="triggerSlotUpload('before', ${idx})" class="cp-no-export px-3 py-2 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:text-blue-600 hover:border-blue-400 text-xs">+ 上傳施工前 #${idx + 1}</button>`;
+          const aCell = aSrc
+            ? `<img src="${aSrc}" alt="施工後 ${idx + 1}" /><button type="button" onclick="removeCompletionPhoto('after', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-6 h-6 rounded-full shadow">✕</button>`
+            : `<button type="button" onclick="triggerSlotUpload('after', ${idx})" class="cp-no-export px-3 py-2 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:text-emerald-600 hover:border-emerald-400 text-xs">+ 上傳施工後 #${idx + 1}</button>`;
+          rowsHtml += `
+            <tr><th>施工前</th><th>施工後</th></tr>
+            <tr><td>${bCell}</td><td>${aCell}</td></tr>
+          `;
+        }
+        html += `
+          <div class="cp-page-scaler">
+            <div class="cp-a4-page" data-page="${p + 1}">
+              <div class="cp-title">完工照片${totalPages > 1 ? ` <span style="font-size:14px;font-weight:400;color:#475569;">（第 ${p + 1} / ${totalPages} 頁）</span>` : ''}</div>
+              <table class="cp-table">${rowsHtml}</table>
+            </div>
+          </div>
+        `;
+      }
+      stage.innerHTML = html;
+      scaleCompletionPages();
+    }
+
+    function scaleCompletionPages() {
+      const stage = document.getElementById('cp-pages-stage');
+      if (!stage) return;
+      const availW = Math.min(stage.clientWidth || window.innerWidth - 32, 794);
+      const scale = Math.min(1, availW / 794);
+      stage.querySelectorAll('.cp-page-scaler').forEach(el => {
+        el.style.width = `${Math.round(794 * scale)}px`;
+        el.style.height = `${Math.round(1122 * scale)}px`;
+        const page = el.querySelector('.cp-a4-page');
+        if (page) {
+          page.style.transformOrigin = 'top left';
+          page.style.transform = `scale(${scale})`;
+        }
+      });
+    }
+    window.addEventListener('resize', scaleCompletionPages);
+
+    async function exportCompletionPhotosPdf() {
+      const stage = document.getElementById('cp-pages-stage');
+      if (!stage) return;
+      const q = appState.quotes.find(x => String(x.id) === String(cpCurrentQuoteId));
+      const filename = `完工照片_${q ? (q.dateNo + '_' + q.vendorName) : 'A4'}.pdf`;
+      showLoading(true, '正在產生 A4 完工照片 PDF...');
+      try {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'cp-exporting';
+        wrapper.style.position = 'fixed';
+        wrapper.style.left = '-99999px';
+        wrapper.style.top = '0';
+        wrapper.style.width = '794px';
+        const pages = stage.querySelectorAll('.cp-a4-page');
+        pages.forEach((pg, idx) => {
+          const clone = pg.cloneNode(true);
+          clone.style.transform = 'none';
+          clone.style.boxShadow = 'none';
+          clone.style.margin = '0';
+          if (idx < pages.length - 1) clone.style.pageBreakAfter = 'always';
+          wrapper.appendChild(clone);
+        });
+        document.body.appendChild(wrapper);
+        await html2pdf().set({
+          margin: 0,
+          filename,
+          image: { type: 'jpeg', quality: 0.92 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794 },
+          jsPDF: { unit: 'px', format: [794, 1122], orientation: 'portrait', hotfixes: ['px_scaling'] },
+          pagebreak: { mode: ['css', 'legacy'] }
+        }).from(wrapper).save();
+        document.body.removeChild(wrapper);
+      } catch (err) {
+        alert('匯出 PDF 失敗，請改用「列印 / 另存PDF」按鈕。');
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function printCompletionPhotos() {
+      const stage = document.getElementById('cp-pages-stage');
+      if (!stage) return;
+      const pagesHtml = Array.from(stage.querySelectorAll('.cp-a4-page')).map(pg => {
+        const clone = pg.cloneNode(true);
+        clone.style.transform = 'none';
+        clone.querySelectorAll('.cp-no-export').forEach(el => el.remove());
+        return clone.outerHTML;
+      }).join('');
+      const w = window.open('', '_blank');
+      if (!w) return alert('請允許瀏覽器開啟彈出視窗以列印。');
+      w.document.write(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>完工照片</title><style>
+        @page { size: A4 portrait; margin: 0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #fff; font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif; }
+        .cp-a4-page { width: 210mm; height: 297mm; padding: 10mm 11mm; page-break-after: always; break-after: page; overflow: hidden; }
+        .cp-a4-page:last-child { page-break-after: auto; break-after: auto; }
+        .cp-title { font-size: 20pt; font-weight: 700; margin-bottom: 5mm; }
+        .cp-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .cp-table th { border: 1.5px solid #000; height: 9.5mm; text-align: center; vertical-align: middle; font-size: 11.5pt; font-weight: 600; }
+        .cp-table td { border: 1.5px solid #000; height: 77mm; text-align: center; vertical-align: middle; padding: 2mm; overflow: hidden; }
+        .cp-table td img { max-width: 100%; max-height: 73mm; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
+      </style></head><body>${pagesHtml}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+      w.document.close();
     }
   </script>
 </body>
