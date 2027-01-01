@@ -1119,18 +1119,18 @@
     }
 
     function retractDriverMsg(msgId) {
-      if (!msgId) return;
-      const targetId = Number(msgId);
-      messages = messages.filter(m => Number(m.id) !== targetId);
+      if (msgId === undefined || msgId === null || msgId === '') return;
+      const targetKey = String(msgId);
+      showQuickWaitToast('正在收回…');
+      messages = messages.filter(m => String(m.id) !== targetKey);
       driverSessions.forEach(sess => {
         if (Array.isArray(sess.msgs)) {
-          sess.msgs = sess.msgs.filter(m => Number(m.id) !== targetId);
+          sess.msgs = sess.msgs.filter(m => String(m.id) !== targetKey);
         }
       });
       renderViews();
-      showQuickWaitToast('正在收回…');
       const sidParam = role === 'driver' ? `&driverId=${encodeURIComponent(mySid)}` : '';
-      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}${sidParam}`)
+      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetKey)}${sidParam}`)
         .then(r => r.json())
         .then(res => {
           if (res && res.status === 'ok') {
@@ -1143,6 +1143,15 @@
           alert('收回失敗，請檢查網路連線。');
         });
     }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('.retract-msg-btn') : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const msgId = btn.getAttribute('data-retract-id');
+      if (msgId) retractDriverMsg(msgId);
+    });
 
     let _wasDriverActiveOpen = false;
     function renderViews() {
@@ -1198,7 +1207,7 @@
             const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
             const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
             const retractHtml = (m.sender === 'driver' && !m._pending && m.id)
-              ? ` · <button type="button" onclick="event.stopPropagation();retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;margin-left:2px;">收回</button>`
+              ? ` · <button type="button" class="retract-msg-btn" data-retract-id="${esc(String(m.id))}" style="background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;margin-left:2px;">收回</button>`
               : '';
             return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}${retractHtml}</div><div>${renderMsgBody(m)}</div></div>`;
           })
@@ -1474,10 +1483,10 @@
         const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
         const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
         const retractHtml = (!showHistory && m.sender === 'admin' && !m._pending && m.id)
-          ? ` · <button type="button" onclick="event.stopPropagation();retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;margin-left:2px;">收回</button>`
+          ? ` · <button type="button" class="retract-msg-btn" data-retract-id="${esc(String(m.id))}" style="background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;margin-left:2px;">收回</button>`
           : '';
         return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}${retractHtml}</div><div>${renderMsgBody(m)}</div></div>`;
-      }).join('');
+      }).join('') + (role === 'admin' && selectedSid && adminTypingName ? `<div class="closed-pill" style="border-style:dashed;opacity:.9;">💬 ${esc(adminTypingName)} 輸入中…</div>` : '');
       aFeed.scrollTop = aFeed.scrollHeight;
     }
 
@@ -1533,6 +1542,10 @@
           if (idx === 0 && role === 'admin' && adminSessionToken) {
             const devLabel = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? '手機' : '電腦';
             url += `&agentId=${encodeURIComponent(adminAgentId)}&agentName=${encodeURIComponent(adminAgentName + '(' + devLabel + ')')}`;
+            if (selectedSid) {
+              const curSess = driverSessions.get(selectedSid);
+              if (curSess && curSess.sid) url += `&driverSid=${encodeURIComponent(curSess.sid)}`;
+            }
           } else if (idx === 0 && role === 'driver' && mySid) {
             url += `&driverSid=${encodeURIComponent(mySid)}`;
           }
