@@ -17,50 +17,85 @@
     }
     .a4-page {
       width: 794px;
-      min-height: 1122px;
+      height: 1122px;
       background: #ffffff;
-      padding: 44px 52px;
+      padding: 46px 56px;
       color: #000000;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "STKaiti", serif;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-      font-size: 13.5px;
+      font-size: 14pt;
       line-height: 1.75;
       margin: 0 auto 20px;
       position: relative;
+      overflow: hidden;
     }
     .a4-page h1 {
       text-align: center;
-      font-size: 24px;
+      font-size: 22pt;
       font-weight: 700;
       letter-spacing: 6px;
-      margin: 0 0 18px;
+      margin: 0 0 22px;
     }
     .a4-page h2 {
       text-align: center;
-      font-size: 20px;
+      font-size: 18pt;
       font-weight: 700;
       letter-spacing: 3px;
-      margin: 0 0 16px;
+      margin: 0 0 18px;
     }
     .blue-val {
       color: #0000cc;
-      font-weight: 600;
     }
-    .clause-title {
-      font-weight: 700;
-      margin-top: 8px;
+    .party-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 18px;
     }
-    .indent-list {
-      padding-left: 1.5em;
-      margin: 2px 0;
+    .party-header-label {
+      width: 5.5em;
+      flex-shrink: 0;
     }
-    .sig-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-top: 22px;
+    .party-header-rows {
+      flex: 1;
+      line-height: 2;
     }
-    .sig-box {
-      line-height: 1.9;
+    .party-header-row {
+      display: flex;
+      justify-content: space-between;
+      padding-right: 2em;
+    }
+    .clause-p {
+      margin: 4px 0;
+    }
+    .sub-item {
+      display: flex;
+      align-items: flex-start;
+      padding-left: 2.2em;
+      margin: 3px 0;
+    }
+    .sub-num {
+      width: 1.8em;
+      flex-shrink: 0;
+    }
+    .sub-text {
+      flex: 1;
+      text-align: justify;
+    }
+    .sig-block {
+      padding-left: 3.5em;
+      line-height: 2.2;
+      margin-top: 18px;
+    }
+    .stamp-oval {
+      width: 150px;
+      height: 86px;
+      border: 2px solid #3b6ea5;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16pt;
+      letter-spacing: 4px;
     }
     .preview-stage {
       width: 100%;
@@ -68,24 +103,24 @@
       padding: 8px 0 32px;
     }
     @media print {
-      @page { size: A4 portrait; margin: 10mm 12mm; }
+      @page { size: A4 portrait; margin: 0; }
       body { background: #ffffff !important; }
       .no-print { display: none !important; }
       .preview-stage { overflow: visible !important; padding: 0 !important; }
       .a4-page {
-        width: 100% !important;
-        min-height: auto !important;
-        padding: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        padding: 12mm 15mm !important;
         box-shadow: none !important;
         margin: 0 !important;
         page-break-after: always;
         break-after: page;
+        overflow: hidden !important;
       }
       .a4-page:last-child {
         page-break-after: auto;
         break-after: auto;
       }
-      .blue-val { color: #000000 !important; font-weight: 600; }
     }
   </style>
 </head>
@@ -317,124 +352,127 @@
       const qd = toRocParts(d.quoteDate);
       const B = (v) => `<span class="blue-val">${esc(v || '__________')}</span>`;
       const chk = (name) => d.partyAName === name ? '■' : '□';
+      const sub = (num, html) => `<div class="sub-item"><div class="sub-num">${num}.</div><div class="sub-text">${html}</div></div>`;
 
       document.getElementById('contract-preview-stage').innerHTML = `
-        <!-- 第 1 頁：工程契約書 -->
+        <!-- 第 1 頁：工程契約書（第一條～第五條第 7 項） -->
         <div class="a4-page">
           <h1>工程契約書</h1>
-          <div style="margin-bottom:10px;">
-            <div>立約書人：${B(d.partyAName)}　（以下簡稱甲方）</div>
-            <div style="padding-left:5em;">${B(d.partyBName)}　（以下簡稱乙方）</div>
-          </div>
-          <p style="margin:8px 0;">雙方同意契約條件如下：</p>
-          <p>一、工程地點：${B(d.projectName)}</p>
-          <p>二、工程期限：自中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日起至中華民國 ${B(e.y)} 年 ${B(e.m)} 月 ${B(e.d)} 日止。</p>
-          <p>三、工程總價：新台幣 ${B(d.total)} 元整（含稅）。</p>
-          <p>四、工程項目：詳契約附件報價單項目內容。</p>
-
-          <div class="clause-title">五、特約事項：</div>
-          <div class="indent-list">
-            <p>(一) 乙方須針對本契約之工程項目與建置設備予以${B(d.warranty)}（自甲方驗收合格次日起算）。保固期內若設備或工程品質出現疵漏、損壞或效能不符，乙方應於接獲甲方通知後 ${B(d.repairDays)} 日內負責免費修復或更換新品，若因人為故意破壞造成之損壞則不在此限。若乙方未於期限內修復，甲方得逕行委託第三人修復，其費用由乙方全額負擔，或自保固保證金／未付工程款中扣除。</p>
-            <p>(二) 乙方工程項目須依現行法令規範執行，如有違反任何環保、消防、建築或勞安等違法事項，由乙方全權負責與甲方無涉；如因此導致甲方遭受主管機關處罰、停工或第三人求償，乙方應賠償甲方因此所受之一切損害與律師費用。</p>
-            <p>(三) 乙方工程進行時，任何施作作業，如造成甲方、現場車輛、建築物、既有設施或任何第三人之財物損壞，乙方須負完全之修復及損害賠償責任。</p>
-            <p>(四) 乙方須保證本工程未與其它同業產生利益衝突、惡性競爭或商業糾紛，如遇衝突乙方須負責全權溝通、解決紛爭，不得影響甲方之工程進度與權益。</p>
-            <p>(五) 甲方於工程契約簽立時預付工程總價 ${B(d.depositPct)}% 作為訂金予乙方，乙方工程完成後待甲方驗收完成支付總價 ${B(d.finalPct)}%。</p>
-            <p>(六) 因氣候或人力不可抗拒之因素，致使工程無法進行或中斷，乙方須立即書面通知甲方，雙方另行協議合理展延工期，惟上述中斷因素消除後，乙方應立即進場恢復完成工程。</p>
-            <p>(七) 乙方所使用之材料、項目、作業方式須符合政府法令及規範，如有違法事項由乙方全權負責與甲方無涉，如損害甲方權益，乙方應負責損害賠償責任。</p>
-            <p>(八) 未經甲方書面同意，乙方不得將本契約權利義務移轉第三人。</p>
-            <p>(九) 乙方保證其所提供之所有工程材料、設備均為全新且品質優良之正品，其規格、型號及性能必須完全符合契約附件報價單之約定。乙方之施作工法、技術與作業方式，均須符合政府現行法令、技術法規及業界專業標準。</p>
-          </div>
-
-          <div class="clause-title">六、違約罰則：</div>
-          <div class="indent-list">
-            <p>(一) 乙方須依照甲方日期施工，如工期延宕 1 日須扣除工程總價 1% 作為違約金，不足日以 1 日計算，本違約金得由甲方於應付乙方之工程款中扣除，乙方不得異議。若延宕天數超過三十天，甲方有權書面終止本契約。</p>
-            <p>(二) 乙方未依各項工程規格施作或施工不實、工程疏失等，造成甲方或第三人損害，乙方應就實際造成損害負賠償責任。</p>
-            <p>(三) 甲方未依契約規範支付工程尾款，每延遲 1 日，須賠償乙方工程總價 1% 作為違約金。</p>
-            <p>(四) 乙方於簽約後，無正當理由遲未依第二條期限規定進場施工，超過期限逾 15 日，甲方有權解除契約。</p>
-          </div>
-
-          <div class="clause-title">七、智慧財產權保障條款：</div>
-          <div class="indent-list">
-            <p>(一) 乙方保證其於本工程所使用之所有硬體設備、軟體、系統韌體、設計圖說及技術工法，均已取得合法授權或擁有完整權利，絕無侵犯任何第三人之專利權、著作權、商標權、營業秘密或其他智慧財產權之情事。</p>
-            <p>(二) 若有第三人向甲方主張其智慧財產權受侵害，或有涉嫌侵權之爭議時，乙方接獲通知後應立即自費聘請律師為甲方處理並出面協調，全權負責解決所有紛爭。</p>
-            <p>(三) 如因上述智慧財產權爭議，導致甲方遭法院禁制令限制使用該設備，或遭第三人請求損害賠償時，乙方應全額負擔甲方所受之一切損害（包含訴訟費、律師費、和解金及判決賠償金額）。同時，乙方應在不影響甲方營運之前提下，採取下列補救措施之一：(1) 自費為甲方取得繼續使用該設備之合法授權。(2) 自費以不影響原契約規格與功能之非侵權合法新品更換該設備。</p>
-          </div>
-
-          <div class="clause-title">八、施工安全與管轄法院：</div>
-          <div class="indent-list">
-            <p>(一) 乙方應遵照職業安全衛生法及承攬商作業安全衛生注意事項同意書規定辦理，如因乙方或其雇用人員違反法令，乙方應自行負擔全部法律責任。</p>
-            <p>(二) 乙方施工承作應投保相關保險，並對施工現場做好安全管理，如因意外發生任何損害，概與甲方無涉。</p>
-            <p>(三) 因本契約發生爭議，雙方約定以甲方所在地為第一審管轄法院。</p>
-          </div>
-
-          <div class="clause-title" style="margin-top:14px;">立契約書人：</div>
-          <div class="sig-grid">
-            <div class="sig-box">
-              <div>甲　　　方：${B(d.partyAName)}</div>
-              <div>簽約代表人：${B(d.partyARep)}</div>
-              <div>地　　　址：${B(d.partyAAddr)}</div>
-              <div>統　　　編：${B(d.partyATaxId)}</div>
-            </div>
-            <div class="sig-box">
-              <div>乙　　　方：${B(d.partyBName)}</div>
-              <div>簽約代表人：${B(d.partyBRep)}</div>
-              <div>地　　　址：${B(d.partyBAddr)}</div>
-              <div>統　　　編：${B(d.partyBTaxId)}</div>
-              <div>電　　　話：${B(d.partyBTel)}</div>
+          <div class="party-header">
+            <div class="party-header-label">立約書人：</div>
+            <div class="party-header-rows">
+              <div class="party-header-row"><span>${esc(d.partyAName)}</span><span>（以下簡稱甲方）</span></div>
+              <div class="party-header-row"><span>${B(d.partyBName)}</span><span>（以下簡稱乙方）</span></div>
             </div>
           </div>
-          <div style="text-align:center;margin-top:22px;font-weight:600;letter-spacing:2px;">
-            中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日
+
+          <p class="clause-p" style="margin-top:16px;">雙方同意契約條件如下：</p>
+          <p class="clause-p">第一條、工程地點：${B(d.projectName)}</p>
+          <p class="clause-p">第二條、工程期限：自中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日起至中華民國 ${B(e.y)} 年 ${B(e.m)} 月 ${B(e.d)} 日止。</p>
+          <p class="clause-p">第三條、工程總價：新台幣 ${B(d.total)} 元整(含稅) 。</p>
+          <p class="clause-p">第四條、工程項目：詳契約附件報價單項目內容。</p>
+          <p class="clause-p">第五條、特約事項：</p>
+          ${sub(1, `乙方須針對本契約之工程項目與建置設備予以${B(d.warranty)}（自甲方驗收合格次日起算）。保固期內若設備或工程品質出現疵漏、損壞或效能不符，乙方應於接獲甲方通知後 ${B(d.repairDays)} 日內負責免費修復或更換新品，若因人為故意破壞造成之損壞則不在此限。若乙方未於期限內修復，甲方得逕行委託第三人修復，其費用由乙方全額負擔，或自保固保證金／未付工程款中扣除。`)}
+          ${sub(2, `乙方工程項目須依現行法令規範執行，如有違反任何環保、消防、建築或勞安等違法事項，由乙方全權負責與甲方無涉；如因此導致甲方遭受主管機關處罰、停工或第三人求償，乙方應賠償甲方因此所受之一切損害與律師費用。`)}
+          ${sub(3, `乙方工程進行時，任何施做作業，如造成甲方、現場車輛、建築物、既有設施或任何第三人之財物損壞，乙方須負完全之修復及損害賠償責任。`)}
+          ${sub(4, `乙方須保證本工程未與其它同業產生利益衝突、惡性競爭或商業糾紛，如遇衝突乙方須負責全權溝通、解決紛爭，不得影響甲方之工程進度與權益。`)}
+          ${sub(5, `甲方於工程契約簽立時預付工程總價 ${B(d.depositPct + '%作為訂金予乙方')}，乙方工程完成後待甲方驗收${B('完成支付總價 ' + d.finalPct + '%')}。`)}
+          ${sub(6, `因氣候或人力不可抗拒之因素，致使工程無法進行或中斷，乙方須立即書面通知甲方，雙方另行協議合理展延工期，惟上述中斷因素消除後，乙方應立即進場恢復完成工程。`)}
+          ${sub(7, `乙方所使用之材料、項目、作業方式須符合政府法令及規範，如有違法事項由乙方全權負責與甲方無涉，如損害甲方權益，乙方應負責損害賠償責任。`)}
+        </div>
+
+        <!-- 第 2 頁：工程契約書（續第五條 8~9、第六條～第八條） -->
+        <div class="a4-page">
+          ${sub(8, `未經甲方書面同意，乙方不得將本契約權利義務移轉第三人。`)}
+          ${sub(9, `乙方保證其所提供之所有工程材料、設備均為全新且品質優良之正品，其規格、型號及性能必須完全符合契約附件報價單之約定。乙方之施作工法、技術與作業方式，均須符合政府現行法令、技術法規及業界專業標準。`)}
+
+          <p class="clause-p" style="margin-top:12px;">第六條、違約罰則：</p>
+          ${sub(1, `乙方須依照甲方日期施工，如工期延宕 1 日須扣除工程總價 1%作為違約金，不足日以 1 日計算，本違約金得由甲方於應付乙方之工程款中扣除，乙方不得異議。若延宕天數超過三十天，甲方有權書面終止本契約。`)}
+          ${sub(2, `乙方未依各項工程規格施作或施工不實、工程疏失等，造成甲方或第三人損害，乙方應就實際造成損害負賠償責任。`)}
+          ${sub(3, `甲方未依契約規範支付工程尾款，每延遲 1 日，須賠償乙方工程總價 1%作為違約金。`)}
+          ${sub(4, `乙方於簽約後，無正當理由遲未依第二條期限規定進場施工，超過期限逾 15 日，甲方有權解除契約。`)}
+
+          <p class="clause-p" style="margin-top:12px;">第七條、智慧財產權保障條款：</p>
+          ${sub(1, `乙方保證其於本工程所使用之所有硬體設備、軟體、系統韌體、設計圖說及技術工法，均已取得合法授權或擁有完整權利，絕無侵犯任何第三人之專利權、著作權、商標權、營業秘密或其他智慧財產權之情事。`)}
+          ${sub(2, `若有第三人向甲方主張其智慧財產權受侵害，或有涉嫌侵權之爭議時，乙方接獲通知後應立即自費聘請律師為甲方處理並出面協調，全權負責解決所有紛爭。`)}
+          ${sub(3, `如因上述智慧財產權爭議，導致甲方遭法院禁制令限制使用該設備，或遭第三人請求損害賠償時，乙方應全額負擔甲方所受之一切損害（包含訴訟費、律師費、和解金及判決賠償金額）。同時，乙方應在不影響甲方營運之前提下，採取下列補救措施之一：(1) 自費為甲方取得繼續使用該設備之合法授權。(2) 自費以不影響原契約規格與功能之非侵權合法新品更換該設備。`)}
+
+          <p class="clause-p" style="margin-top:12px;">第八條、施工安全：</p>
+          ${sub(1, `乙方應遵照職業安全衛生法及承攬商作業安全衛生注意事項同意書規定辦理，如因乙方或其雇用人員違反法令，乙方應自行負擔全部法律責任。`)}
+          ${sub(2, `乙方施工承作應投保相關保險，並對施工現場做好安全管理，如因意外發生任何損害，概與甲方無涉。`)}
+        </div>
+
+        <!-- 第 3 頁：第九條＋立契約書人 -->
+        <div class="a4-page">
+          <p class="clause-p">第九條、因本契約發生爭議，雙方約定以甲方所在地為第一審管轄法院。</p>
+          <p class="clause-p" style="margin-top:24px;">立契約書人：</p>
+
+          <div class="sig-block">
+            <div>甲　　　方：${esc(d.partyAName)}</div>
+            <div>簽約代表人：${esc(d.partyARep)}</div>
+            <div>地　　　址：${esc(d.partyAAddr)}</div>
+            <div>統　　　編：${esc(d.partyATaxId)}</div>
+          </div>
+
+          <div class="sig-block" style="margin-top:42px;">
+            <div>乙　　　方：${B(d.partyBName)}</div>
+            <div>簽約代表人：${B(d.partyBRep)}</div>
+            <div>地　　　址：${B(d.partyBAddr)}</div>
+            <div>統　　　編：${B(d.partyBTaxId)}</div>
+            <div>電　　　話：${B(d.partyBTel)}</div>
           </div>
         </div>
 
-        <!-- 第 2 頁：承攬商作業安全衛生注意事項同意書 -->
-        <div class="a4-page">
+        <!-- 第 4 頁：承攬商作業安全衛生注意事項同意書 -->
+        <div class="a4-page" style="font-size:13pt;line-height:1.62;">
           <h2>承攬商作業安全衛生注意事項同意書</h2>
-          <p>一、本人（公司）願遵守職業安全衛生法、空氣污染防制法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據相關規定辦理終止或解除契約等處分無異議。</p>
-          <p>二、本人（公司）願遵守職業安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</p>
-          <p>三、本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</p>
-          <p>四、本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</p>
-          <p>五、本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</p>
-          <p>六、二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</p>
-          <p>七、本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</p>
-          <p>八、本注意事項同意書由雙方各執一份，修改時並應再以書面為之。</p>
-          <p style="margin-top:16px;">本人（公司）${B(d.partyBName)} 確已了解及知悉上述承攬商作業安全衛生注意事項及附件內容，並將確實遵守及配合上述規定及要求，若有違反上述規定，將無異議接受處罰。</p>
-          <div style="margin-top:26px;line-height:2.1;">
+          <p class="clause-p">一、本人（公司）願遵守勞工安全衛生法、空氣污染防治法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據政府採購法第一百零一條規定辦理終止或解除契約等處分無異議。</p>
+          <p class="clause-p">二、本人（公司）願遵守勞工安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；在施工期間若有動火作業或可能危及學生上課活動時，除配置必要之安全防護設施外，必向貴公司環安衛組及使用單位申請管制作業。若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</p>
+          <p class="clause-p">三、本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</p>
+          <p class="clause-p">四、本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</p>
+          <p class="clause-p">五、本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</p>
+          <p class="clause-p">六、二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</p>
+          <p class="clause-p">七、本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</p>
+          <p class="clause-p">八、本注意事項同意書由本人（公司）雙方各執一份，修改時並應再以書面為之。</p>
+          <p class="clause-p">本同意書附件：承攬商作業安全衛生注意事項、承攬作業原事業單位施工相關事項</p>
+          <p class="clause-p">本人（公司）<span class="blue-val" style="text-decoration:underline;">${esc(d.partyBName || '__________')}</span> 確已了解及知悉上述承攬商作業安全衛生注意事項及附件內容，並將確實遵守及配合上述規定及要求，若有違反上述規定，將無異議接受處罰。</p>
+          <div style="margin-top:16px;line-height:1.95;">
             <div>本人（公司）：${B(d.partyBName)}</div>
             <div>統 一 編 號：${B(d.partyBTaxId)}</div>
             <div>地　　　址：${B(d.partyBAddr)}</div>
             <div>負　責　人：${B(d.partyBRep)}</div>
             <div>連 絡 電 話：${B(d.partyBTel)}</div>
-          </div>
-          <div style="text-align:center;margin-top:36px;font-weight:600;letter-spacing:2px;">
-            中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日
+            <div style="margin-top:6px;letter-spacing:4px;">中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日</div>
           </div>
         </div>
 
-        <!-- 第 3 頁：發包通知書 -->
-        <div class="a4-page">
-          <h2>發　包　通　知　書</h2>
-          <div style="line-height:2.2;font-size:14.5px;margin-top:16px;">
-            <div>需 求 部 門：${B(d.dept)}</div>
-            <div>工 程 名 稱：${B(d.projectName)}</div>
-            <div>發 包 金 額：依 ${B(qd.y)} 年 ${B(qd.m)} 月 ${B(qd.d)} 日報價單／估價單議價後金額（新台幣 ${B(d.total)} 元整含稅）發包。</div>
-            <div>施 工 日 期：${B(s.y)}/${B(s.m)}/${B(s.d)} ～ ${B(e.y)}/${B(e.m)}/${B(e.d)}</div>
-            <div>施 工 地 點：${B(d.workSite || d.projectName)}</div>
-            <div style="margin-top:12px;">承　攬　商：${B(d.partyBName)}</div>
-            <div>統 一 編 號：${B(d.partyBTaxId)}</div>
-            <div>地　　　址：${B(d.partyBAddr)}</div>
-            <div>負　責　人：${B(d.partyBRep)}</div>
-            <div>連 絡 電 話：${B(d.partyBTel)}</div>
+        <!-- 第 5 頁：發包通知書 -->
+        <div class="a4-page" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <h2 style="text-decoration:underline;text-underline-offset:6px;letter-spacing:10px;margin-top:20px;margin-bottom:36px;">發 包 通 知 書</h2>
+            <div style="line-height:2.35;">
+              <div style="margin-bottom:14px;">需 求 部 門：${esc(d.dept)}</div>
+              <div>工 程 名 稱：${B(d.projectName)}</div>
+              <div>發 包 金 額：依 ${B(qd.y)} 年 ${B(qd.m)} 月 ${B(qd.d)} 日報價單／估價單議價後金額發包。</div>
+              <div>施 工 日 期：${B(s.y + '/' + s.m + '/' + s.d + '~' + e.y + '/' + e.m + '/' + e.d)}</div>
+              <div>施 工 地 點：${B(d.workSite || d.projectName)}</div>
+              <div>承　攬　商：${B(d.partyBName)}</div>
+              <div>統 一 編 號：${B(d.partyBTaxId)}</div>
+              <div>地　　　址：${B(d.partyBAddr)}</div>
+              <div>負　責　人：${B(d.partyBRep)}</div>
+              <div>連 絡 電 話：${B(d.partyBTel)}</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:52px;padding-right:30px;">
+              <div style="line-height:2.1;">
+                <div>${chk('國雲公寓大廈管理維護股份有限公司')} 國雲公寓大廈管理維護股份有限公司</div>
+                <div>${chk('國昀保全股份有限公司')} 國昀保全股份有限公司</div>
+                <div>${chk('國雲智慧停車股份有限公司')} 國雲智慧停車股份有限公司</div>
+              </div>
+              <div class="stamp-oval">發包章</div>
+            </div>
           </div>
-          <div style="margin-top:30px;line-height:2;font-size:14px;">
-            <div>發包單位：</div>
-            <div>${chk('國雲公寓大廈管理維護股份有限公司')} 國雲公寓大廈管理維護股份有限公司</div>
-            <div>${chk('國昀保全股份有限公司')} 國昀保全股份有限公司</div>
-            <div>${chk('國雲智慧停車股份有限公司')} 國雲智慧停車股份有限公司</div>
-          </div>
-          <div style="text-align:center;margin-top:44px;font-weight:600;letter-spacing:2px;">
-            中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日
+          <div style="display:flex;justify-content:space-between;padding:0 10px 10px;letter-spacing:2px;">
+            <span>中</span><span>華</span><span>民</span><span>國</span><span>${B(s.y)}</span><span>年</span><span>${B(s.m)}</span><span>月</span><span>${B(s.d)}</span><span>日</span>
           </div>
         </div>
       `;
