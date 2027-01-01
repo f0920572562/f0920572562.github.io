@@ -255,6 +255,7 @@
     <div class="flex items-center gap-2">
       <button id="btn-back-home" onclick="goHome()" class="hidden text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg">返回首頁</button>
       <button onclick="openAdminModal()" class="text-xs text-slate-300 hover:text-white border border-slate-600 px-3 py-1.5 rounded-lg">管理</button>
+      <button id="btn-header-logout" onclick="logoutAdmin()" class="hidden text-xs bg-red-600/90 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-semibold">登出</button>
     </div>
   </header>
 
@@ -1278,16 +1279,28 @@
       document.getElementById('modal-admin-login').classList.add('hidden');
     }
 
-    async function handleAdminLogin() {
-      const pwd = document.getElementById('admin-pwd-input').value;
+    function syncHeaderLogoutBtn() {
+      const btn = document.getElementById('btn-header-logout');
+      if (btn) btn.classList.toggle('hidden', !appState.isAdmin);
+    }
+
+    async function handleAdminLogin(autoPwd) {
+      const pwd = typeof autoPwd === 'string' ? autoPwd : document.getElementById('admin-pwd-input').value;
       if (!pwd) return;
-      const res = await callApi({ action: 'adminLogin', password: pwd }, '驗證管理權限中...');
+      const res = await callApi({ action: 'adminLogin', password: pwd }, autoPwd ? '自動恢復管理員登入中...' : '驗證管理權限中...');
       if (!res.ok) {
-        alert(res.error || '密碼錯誤');
+        if (autoPwd) {
+          try { localStorage.removeItem('quote_admin_pwd'); } catch (_) {}
+          syncHeaderLogoutBtn();
+        } else {
+          alert(res.error || '密碼錯誤');
+        }
         return;
       }
       appState.adminPassword = pwd;
       appState.isAdmin = true;
+      try { localStorage.setItem('quote_admin_pwd', pwd); } catch (_) {}
+      syncHeaderLogoutBtn();
       appState.quotes = res.quotes || [];
       appState.vendors = res.vendors || [];
       appState.defaults = res.defaults || appState.defaults;
@@ -1301,6 +1314,8 @@
     function logoutAdmin() {
       appState.isAdmin = false;
       appState.adminPassword = '';
+      try { localStorage.removeItem('quote_admin_pwd'); } catch (_) {}
+      syncHeaderLogoutBtn();
       goHome();
     }
 
@@ -1777,6 +1792,55 @@
       </style></head><body>${pagesHtml}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
       w.document.close();
     }
+
+    // ===== 自動恢復管理員登入（重新整理不自動登出） =====
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedPwd = localStorage.getItem('quote_admin_pwd');
+        if (savedPwd) handleAdminLogin(savedPwd);
+      } catch (_) {}
+    });
+
+    // ===== 自動偵測新版網頁並提示重新載入 =====
+    let _pageInitSig = '';
+    let _updatePromptShown = false;
+    function showUpdateReloadModal() {
+      if (_updatePromptShown) return;
+      _updatePromptShown = true;
+      const modal = document.createElement('div');
+      modal.id = 'update-reload-modal';
+      modal.className = 'fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-4 no-print';
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl w-full max-w-xs p-5 text-center space-y-3 shadow-2xl border border-slate-200">
+          <div class="text-2xl">🔄</div>
+          <h3 class="text-base font-bold text-slate-800">偵測到新版網頁</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">系統已更新至最新版本，請重新載入以套用最新功能。</p>
+          <button type="button" onclick="location.reload()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">立即重新載入更新</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    async function checkPageUpdate() {
+      try {
+        const base = location.href.split('#')[0];
+        const sep = base.includes('?') ? '&' : '?';
+        const res = await fetch(`${base}${sep}_v=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const txt = await res.text();
+        const sig = `${txt.length}:${txt.slice(-300)}`;
+        if (!_pageInitSig) {
+          _pageInitSig = sig;
+        } else if (sig !== _pageInitSig) {
+          showUpdateReloadModal();
+        }
+      } catch (_) {}
+    }
+    checkPageUpdate();
+    setInterval(checkPageUpdate, 60000);
+    window.addEventListener('focus', checkPageUpdate);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkPageUpdate();
+    });
   </script>
 </body>
 </html>
