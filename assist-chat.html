@@ -831,6 +831,10 @@
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.textContent = isAdmin ? '➤ 回覆' : '➤ 發送';
       sendBtn.classList.toggle('admin', isAdmin);
+      const protNote = document.querySelector('.protect-note');
+      const verBadge = document.getElementById('verifiedBadge');
+      if (protNote) protNote.style.display = isAdmin ? '' : 'none';
+      if (verBadge) verBadge.style.display = isAdmin ? '' : 'none';
     }
 
     async function verifyAdmin2FA() {
@@ -1114,6 +1118,21 @@
       };
     }
 
+    function retractDriverMsg(msgId) {
+      if (!msgId) return;
+      if (!confirm('確定要收回這則訊息／照片嗎？')) return;
+      const targetId = Number(msgId);
+      messages = messages.filter(m => Number(m.id) !== targetId);
+      driverSessions.forEach(sess => {
+        if (Array.isArray(sess.msgs)) {
+          sess.msgs = sess.msgs.filter(m => Number(m.id) !== targetId);
+        }
+      });
+      renderViews();
+      showQuickWaitToast('已收回訊息');
+      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}&sid=${encodeURIComponent(mySid)}`).catch(() => {});
+    }
+
     let _wasDriverActiveOpen = false;
     function renderViews() {
       syncLabels();
@@ -1167,7 +1186,10 @@
             const who = m.sender === 'admin' ? '管理室' : '您';
             const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
             const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
-            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${renderMsgBody(m)}</div></div>`;
+            const retractHtml = (m.sender === 'driver' && !m._pending && m.id)
+              ? ` · <button type="button" onclick="retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;cursor:pointer;">收回</button>`
+              : '';
+            return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}${retractHtml}</div><div>${renderMsgBody(m)}</div></div>`;
           })
         ];
       }
@@ -1850,7 +1872,13 @@
       const useCream = mode !== 'dark';
       document.body.classList.toggle('theme-cream', useCream);
       const btn = document.getElementById('themeToggleBtn');
-      if (btn) btn.textContent = useCream ? '🌙' : '☀️';
+      if (btn) {
+        if (role === 'driver') {
+          btn.textContent = useCream ? '🌙 深色主題模式' : '☀️ 明亮主題模式';
+        } else {
+          btn.textContent = useCream ? '🌙' : '☀️';
+        }
+      }
       try { localStorage.setItem(_themeStorageKey(), useCream ? 'cream' : 'dark'); } catch (_) {}
     }
     function toggleChatTheme() {
