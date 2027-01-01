@@ -1130,7 +1130,8 @@
       });
       renderViews();
       showQuickWaitToast('已收回訊息');
-      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}&sid=${encodeURIComponent(mySid)}`).catch(() => {});
+      const sidParam = role === 'driver' ? `&sid=${encodeURIComponent(mySid)}` : '';
+      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}${sidParam}`).catch(() => {});
     }
 
     let _wasDriverActiveOpen = false;
@@ -1462,7 +1463,10 @@
         const who = m.sender === 'admin' ? '管理室' : `駕駛 (${esc(m._sid || m._lane || '')})`;
         const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
         const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
-        return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}</div><div>${renderMsgBody(m)}</div></div>`;
+        const retractHtml = (!showHistory && m.sender === 'admin' && !m._pending && m.id)
+          ? ` · <button type="button" onclick="retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;cursor:pointer;">收回</button>`
+          : '';
+        return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}${retractHtml}</div><div>${renderMsgBody(m)}</div></div>`;
       }).join('');
       aFeed.scrollTop = aFeed.scrollHeight;
     }
