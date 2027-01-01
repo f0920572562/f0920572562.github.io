@@ -1198,7 +1198,7 @@
             const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
             const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
             const retractHtml = (m.sender === 'driver' && !m._pending && m.id)
-              ? ` · <button type="button" onclick="retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;cursor:pointer;">收回</button>`
+              ? ` · <button type="button" onclick="event.stopPropagation();retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;margin-left:2px;">收回</button>`
               : '';
             return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}${retractHtml}</div><div>${renderMsgBody(m)}</div></div>`;
           })
@@ -1474,7 +1474,7 @@
         const statusHtml = m._pending ? ' · <span style="opacity:.75;">傳送中…</span>' : (m._failed ? ' · <span style="color:#dc2626;">傳送失敗</span>' : '');
         const amberCls = (m.sender === 'admin' && isQuickAmberText(m.text)) ? ' quick-amber' : '';
         const retractHtml = (!showHistory && m.sender === 'admin' && !m._pending && m.id)
-          ? ` · <button type="button" onclick="retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;cursor:pointer;">收回</button>`
+          ? ` · <button type="button" onclick="event.stopPropagation();retractDriverMsg(${Number(m.id)})" style="background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:inherit;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;margin-left:2px;">收回</button>`
           : '';
         return `<div class="msg ${m.sender === 'admin' ? 'admin' : 'driver'}${amberCls}"><div class="msg-meta">${who} · ${shortTime(m.time)}${statusHtml}${retractHtml}</div><div>${renderMsgBody(m)}</div></div>`;
       }).join('');
