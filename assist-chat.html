@@ -683,7 +683,7 @@
       toggleAdminChat(false);
       renderViews();
     }
-    const messages = [];
+    let messages = [];
     const seen = new Set();
     const driverSessions = new Map(); // key -> { key, site, sid, lane, msgs: [] }
 
