@@ -1060,7 +1060,7 @@
       }
       renderViews();
       if (sess.sid && sess.sid !== 'LEGACY') {
-        fetch(`${GAS_URL}?action=renameSite&sid=${encodeURIComponent(sess.sid)}&oldSite=${encodeURIComponent(oldSite || '')}&newSite=${encodeURIComponent(newSite)}`)
+        fetch(`${GAS_URL}?action=renameSite&driverId=${encodeURIComponent(sess.sid)}&oldSite=${encodeURIComponent(oldSite || '')}&newSite=${encodeURIComponent(newSite)}`)
           .then(r => r.json())
           .then(res => {
             if (res && res.status === 'ok') {
@@ -1088,7 +1088,7 @@
       if (nowMs - _lastTypingSentAt < 3000) return;
       _lastTypingSentAt = nowMs;
       const name = adminAgentName || '客服';
-      fetch(`${GAS_URL}?action=setTyping&sid=${encodeURIComponent(sess.sid)}&name=${encodeURIComponent(name)}`).catch(() => {});
+      fetch(`${GAS_URL}?action=setTyping&driverId=${encodeURIComponent(sess.sid)}&name=${encodeURIComponent(name)}`).catch(() => {});
     }
 
     let _driverClosedPrompted = false;
@@ -1130,7 +1130,7 @@
       });
       renderViews();
       showQuickWaitToast('已收回訊息');
-      const sidParam = role === 'driver' ? `&sid=${encodeURIComponent(mySid)}` : '';
+      const sidParam = role === 'driver' ? `&driverId=${encodeURIComponent(mySid)}` : '';
       fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}${sidParam}`).catch(() => {});
     }
 
