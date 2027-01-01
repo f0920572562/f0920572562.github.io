@@ -1942,32 +1942,149 @@
       return printCompletionPhotos();
     }
 
+    function loadImageForCanvas(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function renderCpPageToCanvas(pageIdx, totalPages) {
+      const S = 2; // 2x A4 解析度 (1588 x 2244)
+      const W = 794 * S;
+      const H = 1122 * S;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 純白底色
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const padX = 42 * S;
+      const padTop = 36 * S;
+      const tableW = W - padX * 2;
+      const colW = tableW / 2;
+      const titleH = 48 * S;
+      const headerH = 36 * S;
+      const photoH = 292 * S;
+      const pairH = headerH + photoH;
+
+      // 標題「完工照片」
+      ctx.fillStyle = '#000000';
+      ctx.font = `700 ${26 * S}px "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('完工照片', padX, padTop);
+      if (totalPages > 1) {
+        const titleW = ctx.measureText('完工照片').width;
+        ctx.fillStyle = '#475569';
+        ctx.font = `400 ${14 * S}px "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif`;
+        ctx.fillText(`（第 ${pageIdx + 1} / ${totalPages} 頁）`, padX + titleW + 10 * S, padTop + 10 * S);
+      }
+
+      const tableTop = padTop + titleH;
+      const tableH = pairH * 3;
+
+      // 繪製外框與單一細黑格線（與第二張 PDF 範本完全一致）
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.2 * S;
+      ctx.strokeRect(padX, tableTop, tableW, tableH);
+
+      // 中間垂直線
+      ctx.beginPath();
+      ctx.moveTo(padX + colW, tableTop);
+      ctx.lineTo(padX + colW, tableTop + tableH);
+      ctx.stroke();
+
+      // 繪製 3 組水平格線、置中標題文字、等比例照片
+      for (let r = 0; r < 3; r++) {
+        const rowTop = tableTop + r * pairH;
+        const photoTop = rowTop + headerH;
+
+        if (r > 0) {
+          ctx.beginPath();
+          ctx.moveTo(padX, rowTop);
+          ctx.lineTo(padX + tableW, rowTop);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(padX, photoTop);
+        ctx.lineTo(padX + tableW, photoTop);
+        ctx.stroke();
+
+        // 精準水平＋垂直置中「施工前」「施工後」
+        ctx.fillStyle = '#000000';
+        ctx.font = `600 ${15 * S}px "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('施工前', padX + colW / 2, rowTop + headerH / 2 + 1);
+        ctx.fillText('施工後', padX + colW + colW / 2, rowTop + headerH / 2 + 1);
+
+        const idx = pageIdx * 3 + r;
+        const bItem = cpPhotos.before[idx];
+        const aItem = cpPhotos.after[idx];
+        const [bImg, aImg] = await Promise.all([
+          loadImageForCanvas(bItem && bItem.dataUrl ? bItem.dataUrl : ''),
+          loadImageForCanvas(aItem && aItem.dataUrl ? aItem.dataUrl : '')
+        ]);
+
+        const drawFit = (img, cellX, cellY) => {
+          if (!img) return;
+          const innerPad = 8 * S;
+          const maxW = colW - innerPad * 2;
+          const maxH = photoH - innerPad * 2;
+          const ratio = Math.min(maxW / img.width, maxH / img.height);
+          const dw = img.width * ratio;
+          const dh = img.height * ratio;
+          const dx = cellX + (colW - dw) / 2;
+          const dy = cellY + (photoH - dh) / 2;
+          ctx.drawImage(img, dx, dy, dw, dh);
+        };
+        drawFit(bImg, padX, photoTop);
+        drawFit(aImg, padX + colW, photoTop);
+      }
+
+      return canvas;
+    }
+
+    function getCpTotalPages() {
+      const maxSlots = Math.max(cpPhotos.before.length, cpPhotos.after.length, cpMinPages * 3, 3);
+      return Math.max(1, Math.ceil(maxSlots / 3));
+    }
+
+    async function buildCpPdfBlob() {
+      const totalPages = getCpTotalPages();
+      const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if (!JsPdfCtor) throw new Error('PDF 元件尚未載入完成');
+      const pdf = new JsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      for (let p = 0; p < totalPages; p++) {
+        showProgress(Math.round(((p + 0.5) / totalPages) * 88), `正在產生第 ${p + 1}/${totalPages} 頁 PDF...`);
+        const canvas = await renderCpPageToCanvas(p, totalPages);
+        const imgData = canvas.toDataURL('image/jpeg', 0.92);
+        if (p > 0) pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+      }
+      return pdf.output('blob');
+    }
+
     async function exportCompletionPhotosImagesAndShare() {
-      const stage = document.getElementById('cp-pages-stage');
-      if (!stage) return;
       const q = appState.quotes.find(x => String(x.id) === String(cpCurrentQuoteId));
       const baseName = `完工照片_${q ? (q.dateNo + '_' + q.vendorName) : 'A4'}`;
-      const pages = Array.from(stage.querySelectorAll('.cp-a4-page'));
-      if (!pages.length) return;
+      const totalPages = getCpTotalPages();
       showProgress(5, '正在產生完工照片圖片...');
       try {
         const files = [];
-        for (let i = 0; i < pages.length; i++) {
-          showProgress(Math.round(((i + 0.5) / pages.length) * 85), `正在產生第 ${i + 1}/${pages.length} 頁圖片...`);
-          const clone = pages[i].cloneNode(true);
-          clone.classList.add('cp-exporting');
-          clone.style.position = 'fixed';
-          clone.style.left = '-99999px';
-          clone.style.top = '0';
-          clone.style.transform = 'none';
-          clone.style.boxShadow = 'none';
-          clone.style.margin = '0';
-          clone.querySelectorAll('.cp-no-export').forEach(el => el.remove());
-          document.body.appendChild(clone);
-          const canvas = await html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: 1122 });
-          document.body.removeChild(clone);
+        for (let i = 0; i < totalPages; i++) {
+          showProgress(Math.round(((i + 0.5) / totalPages) * 88), `正在產生第 ${i + 1}/${totalPages} 頁圖片...`);
+          const canvas = await renderCpPageToCanvas(i, totalPages);
           const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-          const fname = pages.length > 1 ? `${baseName}_第${i + 1}頁.png` : `${baseName}.png`;
+          const fname = totalPages > 1 ? `${baseName}_第${i + 1}頁.png` : `${baseName}.png`;
           files.push(new File([blob], fname, { type: 'image/png' }));
         }
         await finishProgress('✅ 圖片產生完成！', 300);
@@ -1990,37 +2107,11 @@
     }
 
     async function exportCompletionPhotosPdfAndShare() {
-      const stage = document.getElementById('cp-pages-stage');
-      if (!stage) return;
       const q = appState.quotes.find(x => String(x.id) === String(cpCurrentQuoteId));
       const filename = `完工照片_${q ? (q.dateNo + '_' + q.vendorName) : 'A4'}.pdf`;
-      startSmoothProgress('正在產生 A4 PDF 檔...', 10, 90);
+      showProgress(5, '正在產生 A4 PDF 檔...');
       try {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'cp-exporting';
-        wrapper.style.position = 'fixed';
-        wrapper.style.left = '-99999px';
-        wrapper.style.top = '0';
-        wrapper.style.width = '794px';
-        const pages = stage.querySelectorAll('.cp-a4-page');
-        pages.forEach((pg, idx) => {
-          const clone = pg.cloneNode(true);
-          clone.style.transform = 'none';
-          clone.style.boxShadow = 'none';
-          clone.style.margin = '0';
-          if (idx < pages.length - 1) clone.style.pageBreakAfter = 'always';
-          wrapper.appendChild(clone);
-        });
-        document.body.appendChild(wrapper);
-        const pdfBlob = await html2pdf().set({
-          margin: 0,
-          filename,
-          image: { type: 'jpeg', quality: 0.92 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794 },
-          jsPDF: { unit: 'px', format: [794, 1122], orientation: 'portrait', hotfixes: ['px_scaling'] },
-          pagebreak: { mode: ['css', 'legacy'] }
-        }).from(wrapper).outputPdf('blob');
-        document.body.removeChild(wrapper);
+        const pdfBlob = await buildCpPdfBlob();
         const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
         await finishProgress('✅ PDF 產生完成！', 300);
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
@@ -2035,46 +2126,26 @@
         }
       } catch (err) {
         showLoading(false);
-        if (err && err.name !== 'AbortError') alert('產生 PDF 失敗，請重試。');
+        if (err && err.name !== 'AbortError') alert('產生 PDF 失敗：' + (err.message || '請重試'));
       }
     }
 
     async function exportCompletionPhotosPdf() {
-      const stage = document.getElementById('cp-pages-stage');
-      if (!stage) return;
       const q = appState.quotes.find(x => String(x.id) === String(cpCurrentQuoteId));
       const filename = `完工照片_${q ? (q.dateNo + '_' + q.vendorName) : 'A4'}.pdf`;
-      showLoading(true, '正在產生 A4 完工照片 PDF...');
+      showProgress(5, '正在產生 A4 完工照片 PDF...');
       try {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'cp-exporting';
-        wrapper.style.position = 'fixed';
-        wrapper.style.left = '-99999px';
-        wrapper.style.top = '0';
-        wrapper.style.width = '794px';
-        const pages = stage.querySelectorAll('.cp-a4-page');
-        pages.forEach((pg, idx) => {
-          const clone = pg.cloneNode(true);
-          clone.style.transform = 'none';
-          clone.style.boxShadow = 'none';
-          clone.style.margin = '0';
-          if (idx < pages.length - 1) clone.style.pageBreakAfter = 'always';
-          wrapper.appendChild(clone);
-        });
-        document.body.appendChild(wrapper);
-        await html2pdf().set({
-          margin: 0,
-          filename,
-          image: { type: 'jpeg', quality: 0.92 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794 },
-          jsPDF: { unit: 'px', format: [794, 1122], orientation: 'portrait', hotfixes: ['px_scaling'] },
-          pagebreak: { mode: ['css', 'legacy'] }
-        }).from(wrapper).save();
-        document.body.removeChild(wrapper);
+        const pdfBlob = await buildCpPdfBlob();
+        await finishProgress('✅ PDF 產生完成！', 300);
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
       } catch (err) {
-        alert('匯出 PDF 失敗，請改用「列印 / 另存PDF」按鈕。');
-      } finally {
         showLoading(false);
+        alert('匯出 PDF 失敗，請改用「列印 / 另存PDF」按鈕。');
       }
     }
 
