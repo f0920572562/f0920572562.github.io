@@ -1291,21 +1291,26 @@
       `).join('');
     }
 
+    let editingVendorOriginalTaxId = '';
+
     function openVendorEditModal(taxId) {
-      const v = taxId ? appState.vendors.find(x => x.taxId === taxId) : null;
+      const targetTaxId = taxId != null ? String(taxId) : '';
+      const v = targetTaxId ? appState.vendors.find(x => String(x.taxId) === targetTaxId) : null;
+      editingVendorOriginalTaxId = v ? String(v.taxId) : '';
       document.getElementById('modal-vendor-title').textContent = v ? '編輯廠商' : '新增廠商';
-      document.getElementById('mv-taxid').value = v ? v.taxId : '';
-      document.getElementById('mv-taxid').readOnly = Boolean(v);
-      document.getElementById('mv-name').value = v ? v.name : '';
-      document.getElementById('mv-tel').value = v ? v.tel : '';
-      document.getElementById('mv-fax').value = v ? v.fax : '';
-      document.getElementById('mv-addr').value = v ? v.addr : '';
-      document.getElementById('mv-sales-name').value = v ? v.salesName : '';
-      document.getElementById('mv-sales-tel').value = v ? v.salesTel : '';
+      document.getElementById('mv-taxid').value = v ? (v.taxId || '') : '';
+      document.getElementById('mv-taxid').readOnly = false;
+      document.getElementById('mv-name').value = v ? (v.name || '') : '';
+      document.getElementById('mv-tel').value = v ? (v.tel || '') : '';
+      document.getElementById('mv-fax').value = v ? (v.fax || '') : '';
+      document.getElementById('mv-addr').value = v ? (v.addr || '') : '';
+      document.getElementById('mv-sales-name').value = v ? (v.salesName || '') : '';
+      document.getElementById('mv-sales-tel').value = v ? (v.salesTel || '') : '';
       document.getElementById('modal-vendor-edit').classList.remove('hidden');
     }
 
     function closeVendorModal() {
+      editingVendorOriginalTaxId = '';
       document.getElementById('modal-vendor-edit').classList.add('hidden');
     }
 
@@ -1324,7 +1329,16 @@
       }
       const res = await callApi({ action: 'saveVendor', password: appState.adminPassword, vendor }, '儲存廠商中...');
       if (!res.ok) return alert(res.error || '儲存失敗');
-      appState.vendors = res.vendors;
+      if (editingVendorOriginalTaxId && editingVendorOriginalTaxId !== vendor.taxId) {
+        const delRes = await callApi({ action: 'deleteVendor', password: appState.adminPassword, taxId: editingVendorOriginalTaxId }, '更新統編中...');
+        if (delRes && delRes.ok && Array.isArray(delRes.vendors)) {
+          appState.vendors = delRes.vendors;
+        } else {
+          appState.vendors = res.vendors;
+        }
+      } else {
+        appState.vendors = res.vendors;
+      }
       closeVendorModal();
       renderAdminVendors();
     }
