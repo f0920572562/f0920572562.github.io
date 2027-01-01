@@ -683,6 +683,23 @@
       toggleAdminChat(false);
       renderViews();
     }
+    async function triggerCleanupHistory() {
+      if (!confirm('確定要觸發清除試算表中已超過 12 小時的歷史紀錄與照片嗎？')) return;
+      showQuickWaitToast('正在清除歷史紀錄…');
+      try {
+        const res = await fetch(`${GAS_URL}?action=cleanup24h`).then(r => r.json());
+        if (res && res.status === 'ok') {
+          const delRows = res.deletedRows != null ? res.deletedRows : 0;
+          const delFiles = res.deletedFiles != null ? res.deletedFiles : 0;
+          showQuickWaitToast(`✅ 已清除 ${delRows} 筆紀錄、${delFiles} 張照片`);
+          poll();
+        } else {
+          alert('清除失敗：' + ((res && res.message) || '未知錯誤'));
+        }
+      } catch (_) {
+        alert('清除失敗，請檢查網路連線。');
+      }
+    }
     let messages = [];
     const seen = new Set();
     const driverSessions = new Map(); // key -> { key, site, sid, lane, msgs: [] }
@@ -1272,7 +1289,7 @@
                 ${sClosed ? '' : `<button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>`}
               </div>`}
             </div>`;
-        }).join('') + (showHistory ? `<button class="send-btn mobile-only-back" style="margin-top:6px;background:#1e3a5f;" onclick="toggleHistoryMode()">← 返回監控中心</button>` : '');
+        }).join('') + (showHistory ? `<button class="send-btn mobile-only-back" style="margin-top:6px;background:#1e3a5f;" onclick="toggleHistoryMode()">← 返回監控中心</button><button class="send-btn" style="margin-top:6px;background:#dc2626;" onclick="triggerCleanupHistory()">🗑️ 清除歷史紀錄</button>` : '');
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
