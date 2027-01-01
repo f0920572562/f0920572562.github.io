@@ -541,7 +541,7 @@
     </div>
   </div>
 
-  <!-- 完工照片上傳與 A4 表格預覽 -->
+  <!-- 完工照片上傳與 A4 表格預覽（雲端硬碟同步） -->
   <section id="view-completion-photos" class="hidden max-w-4xl mx-auto px-4 pt-4 pb-10 space-y-4 no-print">
     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -549,24 +549,77 @@
           <h2 class="text-base font-bold text-slate-800">📷 完工照片（施工前／施工後）</h2>
           <p id="cp-quote-meta" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button type="button" onclick="switchView('view-admin')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">← 返回報價單管理</button>
+        <button type="button" onclick="backFromCompletionPhotos()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">← 返回報價單管理</button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <button type="button" onclick="document.getElementById('cp-input-before').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📤 上傳施工前照片</button>
-        <button type="button" onclick="document.getElementById('cp-input-after').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📤 上傳施工後照片</button>
+
+      <!-- 施工前／施工後：各自提供「立即拍照」與「選擇照片」 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-1.5">
+          <div class="text-xs font-bold text-blue-800">施工前照片</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="document.getElementById('cp-cam-before').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-2 rounded-lg text-xs">📷 立即拍照</button>
+            <button type="button" onclick="document.getElementById('cp-pick-before').click()" class="bg-white hover:bg-blue-50 text-blue-700 border border-blue-300 font-bold py-2 px-2 rounded-lg text-xs">🖼️ 選擇照片</button>
+          </div>
+        </div>
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 space-y-1.5">
+          <div class="text-xs font-bold text-emerald-800">施工後照片</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="document.getElementById('cp-cam-after').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-2 rounded-lg text-xs">📷 立即拍照</button>
+            <button type="button" onclick="document.getElementById('cp-pick-after').click()" class="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-bold py-2 px-2 rounded-lg text-xs">🖼️ 選擇照片</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 確定修改 / 取消修改（同步雲端硬碟） -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="btn-cp-save" onclick="saveCompletionPhotosToCloud()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm">✅ 確定修改（存至雲端）</button>
+        <button type="button" id="btn-cp-cancel" onclick="cancelCompletionPhotoEdits()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs">↩️ 取消修改</button>
+      </div>
+
+      <!-- 匯出與列印 -->
+      <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="exportCompletionPhotosPdf()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📄 匯出 A4 PDF</button>
         <button type="button" onclick="printCompletionPhotos()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">🖨️ 列印 / 另存PDF</button>
       </div>
+
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
         <span id="cp-count-info">施工前 0 張｜施工後 0 張｜共 1 頁 A4（每頁最多 3 組，第 4 組起自動換第 2 頁）</span>
-        <button type="button" onclick="clearCompletionPhotos()" class="text-red-600 hover:underline font-semibold">🗑️ 清空本單照片</button>
+        <span id="cp-dirty-badge" class="hidden text-amber-600 font-bold">● 有未儲存的變更</span>
       </div>
-      <input id="cp-input-before" type="file" accept="image/*" multiple class="hidden" onchange="handleCompletionPhotoFiles('before', this)" />
-      <input id="cp-input-after" type="file" accept="image/*" multiple class="hidden" onchange="handleCompletionPhotoFiles('after', this)" />
+
+      <input id="cp-cam-before" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCompletionPhotoFiles('before', this)" />
+      <input id="cp-pick-before" type="file" accept="image/*" multiple class="hidden" onchange="handleCompletionPhotoFiles('before', this)" />
+      <input id="cp-cam-after" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCompletionPhotoFiles('after', this)" />
+      <input id="cp-pick-after" type="file" accept="image/*" multiple class="hidden" onchange="handleCompletionPhotoFiles('after', this)" />
       <input id="cp-input-slot" type="file" accept="image/*" class="hidden" onchange="handleSingleSlotFile(this)" />
     </div>
     <div id="cp-pages-stage" class="cp-pages-stage"></div>
   </section>
+
+  <!-- 請款用 PDF 上傳與預覽 Modal -->
+  <div id="modal-billing-pdf" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 no-print" onclick="if(event.target===this) closeBillingPdfModal()">
+    <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">📑 請款用 PDF</h3>
+          <p id="bp-quote-meta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeBillingPdfModal()" class="px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100">關閉</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="document.getElementById('bp-file-input').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3.5 rounded-xl text-xs">📤 上傳 PDF 檔案</button>
+          <button type="button" id="btn-bp-print" onclick="printOrDownloadBillingPdf()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3.5 rounded-xl text-xs">🖨️ 列印 / 另存 PDF</button>
+          <button type="button" id="btn-bp-delete" onclick="deleteBillingPdf()" class="hidden bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-2 px-3.5 rounded-xl text-xs">🗑️ 刪除 PDF</button>
+          <input id="bp-file-input" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleBillingPdfUpload(this)" />
+        </div>
+        <div id="bp-file-status" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">尚未上傳請款用 PDF 檔案</div>
+        <div id="bp-preview-wrap" class="hidden w-full h-[60vh] border border-slate-300 rounded-xl overflow-hidden bg-slate-100">
+          <iframe id="bp-iframe" class="w-full h-full border-0" title="請款用 PDF 預覽"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 手機版匯出與分享 Modal（對齊工作日誌風格） -->
   <div id="modal-mobile-export" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 no-print" onclick="if(event.target===this) closeMobileExportModal()">
@@ -1348,11 +1401,12 @@
             </div>
             <div class="font-bold text-sm text-blue-700">$${fmtNum(q.total)}</div>
           </div>
-          <div class="flex gap-2 pt-1">
-            <button onclick='previewAdminQuote("${q.id}")' class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 rounded-lg">預覽/匯出</button>
-            <button onclick='openCompletionPhotos("${q.id}")' class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold py-1.5 rounded-lg">📷 完工照片${getCompletionPhotoBadge(q.id)}</button>
-            <button onclick='editAdminQuote("${q.id}")' class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">修改</button>
-            <button onclick='deleteAdminQuote("${q.id}")' class="flex-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1">
+            <button onclick='previewAdminQuote("${q.id}")' class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 rounded-lg">預覽/匯出</button>
+            <button onclick='openCompletionPhotos("${q.id}")' class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold py-1.5 rounded-lg">📷 完工照片${getCompletionPhotoBadge(q)}</button>
+            <button onclick='openBillingPdfModal("${q.id}")' class="bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold py-1.5 rounded-lg">📑 請款用${q.billingPdf && q.billingPdf.fileId ? ' ✓' : ''}</button>
+            <button onclick='editAdminQuote("${q.id}")' class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">修改</button>
+            <button onclick='deleteAdminQuote("${q.id}")' class="col-span-2 sm:col-span-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-1.5 rounded-lg">刪除</button>
           </div>
         </div>
       `).join('');
@@ -1526,52 +1580,91 @@
       alert('已成功更新國雲預設資訊！');
     }
 
-    // ===== 完工照片（施工前／施工後 A4 表格，每頁最多 3 組，第 4 組起自動換頁） =====
+    // ===== 完工照片（Google Drive 雲端同步＋確定修改／取消修改＋每頁 3 組 A4 表格） =====
     let cpCurrentQuoteId = '';
-    let cpPhotos = { before: [], after: [] };
+    let cpPhotos = { before: [], after: [] }; // 每格為 { fileId?, dataUrl? } 或 null
+    let cpOrigSnapshot = { before: [], after: [] };
+    let cpDeletedIds = [];
+    let cpDirty = false;
     let cpPendingSlot = null;
+    const driveFileCache = new Map(); // fileId -> { dataUrl, name, mimeType }
 
-    function cpStorageKey(quoteId) {
-      return 'quote_completion_photos_' + String(quoteId || '');
+    function setCpDirty(flag) {
+      cpDirty = Boolean(flag);
+      const badge = document.getElementById('cp-dirty-badge');
+      if (badge) badge.classList.toggle('hidden', !cpDirty);
     }
 
-    function loadCompletionPhotos(quoteId) {
-      try {
-        const raw = localStorage.getItem(cpStorageKey(quoteId));
-        if (!raw) return { before: [], after: [] };
-        const parsed = JSON.parse(raw);
-        return {
-          before: Array.isArray(parsed.before) ? parsed.before : [],
-          after: Array.isArray(parsed.after) ? parsed.after : []
-        };
-      } catch (_) {
-        return { before: [], after: [] };
-      }
-    }
-
-    function saveCompletionPhotos(quoteId, data) {
-      try {
-        localStorage.setItem(cpStorageKey(quoteId), JSON.stringify(data));
-      } catch (_) {
-        alert('瀏覽器儲存空間不足，請先清空其他舊報價單的完工照片後再試。');
-      }
-    }
-
-    function getCompletionPhotoBadge(quoteId) {
-      const d = loadCompletionPhotos(quoteId);
-      const b = d.before.filter(Boolean).length;
-      const a = d.after.filter(Boolean).length;
+    function getCompletionPhotoBadge(q) {
+      const cp = (q && q.completionPhotos) ? q.completionPhotos : { before: [], after: [] };
+      const b = (cp.before || []).filter(Boolean).length;
+      const a = (cp.after || []).filter(Boolean).length;
       return (b || a) ? ` (${b}/${a})` : '';
     }
 
-    function openCompletionPhotos(quoteId) {
+    async function fetchDriveFileCached(fileId) {
+      const fid = String(fileId || '').trim();
+      if (!fid) return null;
+      if (driveFileCache.has(fid)) return driveFileCache.get(fid);
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getDriveFile', password: appState.adminPassword, fileId: fid })
+      }).then(r => r.json());
+      if (res && res.ok && res.dataUrl) {
+        const obj = { dataUrl: res.dataUrl, name: res.name || '', mimeType: res.mimeType || '' };
+        driveFileCache.set(fid, obj);
+        return obj;
+      }
+      return null;
+    }
+
+    async function hydrateCloudPhotos(photoState) {
+      const allIds = [];
+      ['before', 'after'].forEach(side => {
+        (photoState[side] || []).forEach(item => {
+          if (item && item.fileId && !item.dataUrl) allIds.push(item);
+        });
+      });
+      if (!allIds.length) return;
+      showLoading(true, `正在從雲端載入 ${allIds.length} 張照片...`);
+      try {
+        await Promise.all(allIds.map(async (item) => {
+          const f = await fetchDriveFileCached(item.fileId);
+          if (f && f.dataUrl) item.dataUrl = f.dataUrl;
+        }));
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    async function openCompletionPhotos(quoteId) {
       const q = appState.quotes.find(x => String(x.id) === String(quoteId));
       if (!q) return;
       cpCurrentQuoteId = String(q.id);
-      cpPhotos = loadCompletionPhotos(cpCurrentQuoteId);
+      const cloud = q.completionPhotos || { before: [], after: [] };
+      const mapIds = (arr) => (arr || []).map(fid => fid ? { fileId: String(fid), dataUrl: driveFileCache.has(String(fid)) ? driveFileCache.get(String(fid)).dataUrl : '' } : null);
+      cpPhotos = { before: mapIds(cloud.before), after: mapIds(cloud.after) };
+      cpOrigSnapshot = {
+        before: cpPhotos.before.map(x => x ? { ...x } : null),
+        after: cpPhotos.after.map(x => x ? { ...x } : null)
+      };
+      cpDeletedIds = [];
+      setCpDirty(false);
       document.getElementById('cp-quote-meta').textContent = `${q.vendorName}（${q.dateNo}）｜${q.site || ''}`;
-      renderCompletionPhotoPages();
       switchView('view-completion-photos');
+      await hydrateCloudPhotos(cpPhotos);
+      cpOrigSnapshot = {
+        before: cpPhotos.before.map(x => x ? { ...x } : null),
+        after: cpPhotos.after.map(x => x ? { ...x } : null)
+      };
+      renderCompletionPhotoPages();
+    }
+
+    function backFromCompletionPhotos() {
+      if (cpDirty && !confirm('您有尚未按「確定修改」儲存到雲端的照片變更，確定要放棄並返回嗎？')) return;
+      setCpDirty(false);
+      switchView('view-admin');
     }
 
     function compressPhotoToDataUrl(file, maxSide = 1200, quality = 0.82) {
@@ -1609,13 +1702,13 @@
         const arr = cpPhotos[side];
         for (const f of files) {
           const dataUrl = await compressPhotoToDataUrl(f);
-          const emptyIdx = arr.findIndex(x => !x);
-          if (emptyIdx !== -1) arr[emptyIdx] = dataUrl;
-          else arr.push(dataUrl);
+          const item = { fileId: '', dataUrl };
+          const emptyIdx = arr.findIndex(x => !x || (!x.dataUrl && !x.fileId));
+          if (emptyIdx !== -1) arr[emptyIdx] = item;
+          else arr.push(item);
         }
-        saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+        setCpDirty(true);
         renderCompletionPhotoPages();
-        renderAdminQuotes();
       } catch (_) {
         alert('照片讀取失敗，請重試。');
       } finally {
@@ -1636,11 +1729,12 @@
       try {
         const dataUrl = await compressPhotoToDataUrl(file);
         const { side, idx } = cpPendingSlot;
-        while (cpPhotos[side].length <= idx) cpPhotos[side].push('');
-        cpPhotos[side][idx] = dataUrl;
-        saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+        while (cpPhotos[side].length <= idx) cpPhotos[side].push(null);
+        const old = cpPhotos[side][idx];
+        if (old && old.fileId) cpDeletedIds.push(old.fileId);
+        cpPhotos[side][idx] = { fileId: '', dataUrl };
+        setCpDirty(true);
         renderCompletionPhotoPages();
-        renderAdminQuotes();
       } catch (_) {
         alert('照片讀取失敗，請重試。');
       } finally {
@@ -1651,29 +1745,75 @@
 
     function removeCompletionPhoto(side, idx) {
       if (!cpCurrentQuoteId) return;
-      cpPhotos[side][idx] = '';
+      const old = cpPhotos[side][idx];
+      if (old && old.fileId) cpDeletedIds.push(old.fileId);
+      cpPhotos[side][idx] = null;
       while (cpPhotos[side].length && !cpPhotos[side][cpPhotos[side].length - 1]) {
         cpPhotos[side].pop();
       }
-      saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+      setCpDirty(true);
       renderCompletionPhotoPages();
-      renderAdminQuotes();
     }
 
-    function clearCompletionPhotos() {
+    async function saveCompletionPhotosToCloud() {
       if (!cpCurrentQuoteId) return;
-      if (!confirm('確定要清空這筆報價單的所有完工照片嗎？')) return;
-      cpPhotos = { before: [], after: [] };
-      saveCompletionPhotos(cpCurrentQuoteId, cpPhotos);
+      const serialize = (arr) => (arr || []).map(item => {
+        if (!item) return '';
+        if (item.fileId) return item.fileId;
+        return item.dataUrl || '';
+      });
+      const res = await callApi({
+        action: 'saveCompletionPhotos',
+        password: appState.adminPassword,
+        quoteId: cpCurrentQuoteId,
+        before: serialize(cpPhotos.before),
+        after: serialize(cpPhotos.after),
+        deletedIds: Array.from(new Set(cpDeletedIds))
+      }, '正在同步完工照片至雲端硬碟...');
+      if (!res.ok) return alert(res.error || '儲存至雲端失敗');
+
+      // 更新快取並同步雲端回傳的新 fileId
+      const saved = res.completionPhotos || { before: [], after: [] };
+      const bindIds = (sideArr, newIds) => (newIds || []).map((fid, i) => {
+        if (!fid) return null;
+        const prev = sideArr[i];
+        const dataUrl = (prev && prev.dataUrl) ? prev.dataUrl : (driveFileCache.has(fid) ? driveFileCache.get(fid).dataUrl : '');
+        if (dataUrl) driveFileCache.set(fid, { dataUrl, name: '', mimeType: 'image/jpeg' });
+        return { fileId: fid, dataUrl };
+      });
+      cpPhotos = {
+        before: bindIds(cpPhotos.before, saved.before),
+        after: bindIds(cpPhotos.after, saved.after)
+      };
+      cpOrigSnapshot = {
+        before: cpPhotos.before.map(x => x ? { ...x } : null),
+        after: cpPhotos.after.map(x => x ? { ...x } : null)
+      };
+      cpDeletedIds.forEach(fid => driveFileCache.delete(fid));
+      cpDeletedIds = [];
+      setCpDirty(false);
+      if (Array.isArray(res.quotes)) appState.quotes = res.quotes;
       renderCompletionPhotoPages();
       renderAdminQuotes();
+      alert('✅ 完工照片已成功儲存至雲端硬碟！');
+    }
+
+    function cancelCompletionPhotoEdits() {
+      if (cpDirty && !confirm('確定要取消本次修改並還原為雲端原本的照片嗎？')) return;
+      cpPhotos = {
+        before: cpOrigSnapshot.before.map(x => x ? { ...x } : null),
+        after: cpOrigSnapshot.after.map(x => x ? { ...x } : null)
+      };
+      cpDeletedIds = [];
+      setCpDirty(false);
+      renderCompletionPhotoPages();
     }
 
     function renderCompletionPhotoPages() {
       const stage = document.getElementById('cp-pages-stage');
       if (!stage) return;
-      const bCount = cpPhotos.before.filter(Boolean).length;
-      const aCount = cpPhotos.after.filter(Boolean).length;
+      const bCount = cpPhotos.before.filter(x => x && (x.dataUrl || x.fileId)).length;
+      const aCount = cpPhotos.after.filter(x => x && (x.dataUrl || x.fileId)).length;
       const maxSlots = Math.max(cpPhotos.before.length, cpPhotos.after.length, 3);
       const totalPages = Math.max(1, Math.ceil(maxSlots / 3));
       const infoEl = document.getElementById('cp-count-info');
@@ -1685,8 +1825,10 @@
         let rowsHtml = '';
         for (let r = 0; r < 3; r++) {
           const idx = p * 3 + r;
-          const bSrc = cpPhotos.before[idx] || '';
-          const aSrc = cpPhotos.after[idx] || '';
+          const bItem = cpPhotos.before[idx];
+          const aItem = cpPhotos.after[idx];
+          const bSrc = bItem && bItem.dataUrl ? bItem.dataUrl : '';
+          const aSrc = aItem && aItem.dataUrl ? aItem.dataUrl : '';
           const bCell = bSrc
             ? `<img src="${bSrc}" alt="施工前 ${idx + 1}" /><button type="button" onclick="removeCompletionPhoto('before', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-6 h-6 rounded-full shadow">✕</button>`
             : `<button type="button" onclick="triggerSlotUpload('before', ${idx})" class="cp-no-export px-3 py-2 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:text-blue-600 hover:border-blue-400 text-xs">+ 上傳施工前 #${idx + 1}</button>`;
@@ -1791,6 +1933,133 @@
         .cp-table td img { max-width: 100%; max-height: 73mm; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
       </style></head><body>${pagesHtml}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
       w.document.close();
+    }
+
+    // ===== 請款用 PDF 上傳、雲端預覽與列印／另存 PDF =====
+    let bpCurrentQuoteId = '';
+    let bpCurrentBlobUrl = '';
+    let bpCurrentFileName = '';
+
+    function dataUrlToBlobUrl(dataUrl) {
+      const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
+      if (!m) return '';
+      const mime = m[1] || 'application/pdf';
+      const bin = atob(m[2]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: mime }));
+    }
+
+    function clearBpBlobUrl() {
+      if (bpCurrentBlobUrl) {
+        try { URL.revokeObjectURL(bpCurrentBlobUrl); } catch (_) {}
+        bpCurrentBlobUrl = '';
+      }
+    }
+
+    async function openBillingPdfModal(quoteId) {
+      const q = appState.quotes.find(x => String(x.id) === String(quoteId));
+      if (!q) return;
+      bpCurrentQuoteId = String(q.id);
+      clearBpBlobUrl();
+      document.getElementById('bp-quote-meta').textContent = `${q.vendorName}（${q.dateNo}）｜${q.site || ''}`;
+      document.getElementById('modal-billing-pdf').classList.remove('hidden');
+      const statusEl = document.getElementById('bp-file-status');
+      const wrapEl = document.getElementById('bp-preview-wrap');
+      const iframeEl = document.getElementById('bp-iframe');
+      const printBtn = document.getElementById('btn-bp-print');
+      const delBtn = document.getElementById('btn-bp-delete');
+
+      if (q.billingPdf && q.billingPdf.fileId) {
+        bpCurrentFileName = q.billingPdf.name || `${q.dateNo}_請款用.pdf`;
+        statusEl.textContent = `⏳ 正在從雲端載入：${bpCurrentFileName} ...`;
+        wrapEl.classList.add('hidden');
+        printBtn.classList.remove('hidden');
+        delBtn.classList.remove('hidden');
+        showLoading(true, '正在載入請款用 PDF...');
+        try {
+          const f = await fetchDriveFileCached(q.billingPdf.fileId);
+          if (f && f.dataUrl) {
+            bpCurrentBlobUrl = dataUrlToBlobUrl(f.dataUrl);
+            iframeEl.src = bpCurrentBlobUrl;
+            wrapEl.classList.remove('hidden');
+            statusEl.textContent = `📄 已上傳檔案：${bpCurrentFileName}`;
+          } else {
+            statusEl.textContent = '⚠️ 無法讀取雲端 PDF，請重新上傳。';
+          }
+        } finally {
+          showLoading(false);
+        }
+      } else {
+        bpCurrentFileName = '';
+        iframeEl.src = 'about:blank';
+        wrapEl.classList.add('hidden');
+        printBtn.classList.add('hidden');
+        delBtn.classList.add('hidden');
+        statusEl.textContent = '尚未上傳請款用 PDF 檔案';
+      }
+    }
+
+    function closeBillingPdfModal() {
+      document.getElementById('modal-billing-pdf').classList.add('hidden');
+      document.getElementById('bp-iframe').src = 'about:blank';
+      clearBpBlobUrl();
+    }
+
+    async function handleBillingPdfUpload(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      inputEl.value = '';
+      if (!file || !bpCurrentQuoteId) return;
+      if (file.size > 15 * 1024 * 1024) {
+        return alert('PDF 檔案過大（超過 15MB），請壓縮後再上傳。');
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        const res = await callApi({
+          action: 'uploadBillingPdf',
+          password: appState.adminPassword,
+          quoteId: bpCurrentQuoteId,
+          fileName: file.name || '請款用.pdf',
+          dataUrl
+        }, '正在上傳請款用 PDF 至雲端硬碟...');
+        if (!res.ok) return alert(res.error || '上傳失敗');
+        if (res.billingPdf && res.billingPdf.fileId) {
+          driveFileCache.set(res.billingPdf.fileId, { dataUrl, name: res.billingPdf.name, mimeType: 'application/pdf' });
+        }
+        if (Array.isArray(res.quotes)) appState.quotes = res.quotes;
+        renderAdminQuotes();
+        openBillingPdfModal(bpCurrentQuoteId);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function printOrDownloadBillingPdf() {
+      if (!bpCurrentBlobUrl) return alert('請先等待 PDF 載入完成。');
+      const w = window.open(bpCurrentBlobUrl, '_blank');
+      if (!w) {
+        const a = document.createElement('a');
+        a.href = bpCurrentBlobUrl;
+        a.download = bpCurrentFileName || '請款用.pdf';
+        a.click();
+      }
+    }
+
+    async function deleteBillingPdf() {
+      if (!bpCurrentQuoteId) return;
+      if (!confirm('確定要刪除此筆報價單的請款用 PDF（將同步刪除雲端硬碟檔案）嗎？')) return;
+      const q = appState.quotes.find(x => String(x.id) === String(bpCurrentQuoteId));
+      const oldFid = q && q.billingPdf ? q.billingPdf.fileId : '';
+      const res = await callApi({
+        action: 'deleteBillingPdf',
+        password: appState.adminPassword,
+        quoteId: bpCurrentQuoteId
+      }, '正在刪除雲端請款用 PDF...');
+      if (!res.ok) return alert(res.error || '刪除失敗');
+      if (oldFid) driveFileCache.delete(oldFid);
+      if (Array.isArray(res.quotes)) appState.quotes = res.quotes;
+      renderAdminQuotes();
+      openBillingPdfModal(bpCurrentQuoteId);
     }
 
     // ===== 自動恢復管理員登入（重新整理不自動登出） =====
