@@ -287,6 +287,28 @@
           class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow transition">
           查詢／進入填寫
         </button>
+
+        <!-- 管理員專用：查詢現有廠商下拉選單（未登入管理密碼時隱藏下拉選單） -->
+        <div class="pt-3 border-t border-slate-200 space-y-2.5">
+          <div id="entry-vendor-unlock-wrap">
+            <button type="button" onclick="unlockEntryVendorPicker()"
+              class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm border border-slate-200 transition">
+              🔍 查詢廠商（管理員專用）
+            </button>
+          </div>
+          <div id="entry-vendor-picker-wrap" class="hidden space-y-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <label class="block text-xs font-semibold text-slate-600">選擇現有廠商</label>
+            <select id="entry-vendor-select"
+              onchange="if(this.value) document.getElementById('entry-taxid').value = this.value;"
+              class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2.5 text-sm text-slate-800">
+              <option value="">-- 請選擇現有廠商 --</option>
+            </select>
+            <button type="button" onclick="enterWithSelectedVendor()"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+              確定進入填寫
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1364,9 +1386,57 @@
       document.getElementById('modal-admin-login').classList.add('hidden');
     }
 
+    function syncEntryVendorPicker() {
+      const unlockWrap = document.getElementById('entry-vendor-unlock-wrap');
+      const pickerWrap = document.getElementById('entry-vendor-picker-wrap');
+      const sel = document.getElementById('entry-vendor-select');
+      const unlocked = Boolean(appState.isAdmin);
+      if (unlockWrap) unlockWrap.classList.toggle('hidden', unlocked);
+      if (pickerWrap) pickerWrap.classList.toggle('hidden', !unlocked);
+      if (sel && unlocked) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">-- 請選擇現有廠商 --</option>' +
+          (appState.vendors || []).map(v => `<option value="${v.taxId}">${v.name}（${v.taxId}）</option>`).join('');
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+      } else if (sel) {
+        sel.innerHTML = '<option value="">-- 請選擇現有廠商 --</option>';
+      }
+    }
+
+    async function unlockEntryVendorPicker() {
+      if (appState.isAdmin) {
+        syncEntryVendorPicker();
+        return;
+      }
+      const pwd = prompt('請輸入管理員密碼以開啟「查詢廠商」清單：');
+      if (pwd === null) return;
+      if (!pwd.trim()) return alert('請輸入管理員密碼');
+      const res = await callApi({ action: 'adminLogin', password: pwd.trim() }, '驗證管理權限中...');
+      if (!res.ok) return alert(res.error || '密碼錯誤');
+      appState.adminPassword = pwd.trim();
+      appState.isAdmin = true;
+      try { localStorage.setItem('quote_admin_pwd', pwd.trim()); } catch (_) {}
+      appState.quotes = res.quotes || [];
+      appState.vendors = res.vendors || [];
+      appState.defaults = res.defaults || appState.defaults;
+      renderAdminQuotes();
+      renderAdminVendors();
+      fillSettingsForm();
+      syncHeaderLogoutBtn();
+    }
+
+    function enterWithSelectedVendor() {
+      const sel = document.getElementById('entry-vendor-select');
+      const taxId = sel ? sel.value.trim() : '';
+      if (!taxId) return alert('請先從下拉選單選擇一家現有廠商');
+      document.getElementById('entry-taxid').value = taxId;
+      handleTaxIdSubmit();
+    }
+
     function syncHeaderLogoutBtn() {
       const btn = document.getElementById('btn-header-logout');
       if (btn) btn.classList.toggle('hidden', !appState.isAdmin);
+      syncEntryVendorPicker();
     }
 
     async function handleAdminLogin(autoPwd) {
