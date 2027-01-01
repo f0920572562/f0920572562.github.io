@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工程契約書（互動式填寫）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+    }
+    .a4-page {
+      width: 794px;
+      min-height: 1122px;
+      background: #ffffff;
+      padding: 44px 52px;
+      color: #000000;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      font-size: 13.5px;
+      line-height: 1.75;
+      margin: 0 auto 20px;
+      position: relative;
+    }
+    .a4-page h1 {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      margin: 0 0 18px;
+    }
+    .a4-page h2 {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      margin: 0 0 16px;
+    }
+    .blue-val {
+      color: #0000cc;
+      font-weight: 600;
+    }
+    .clause-title {
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .indent-list {
+      padding-left: 1.5em;
+      margin: 2px 0;
+    }
+    .sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 22px;
+    }
+    .sig-box {
+      line-height: 1.9;
+    }
+    .preview-stage {
+      width: 100%;
+      overflow-x: auto;
+      padding: 8px 0 32px;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm 12mm; }
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .preview-stage { overflow: visible !important; padding: 0 !important; }
+      .a4-page {
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .blue-val { color: #000000 !important; font-weight: 600; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow no-print">
+    <div class="font-bold text-base">📜 工程契約書（自動帶入報價單）</div>
+    <button type="button" onclick="window.location.href='quote.html'" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-semibold">← 返回報價單管理</button>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-3 sm:p-4 space-y-4">
+    <!-- 互動式欄位編輯區 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">契約書互動式欄位（自動帶入報價單甲乙方資訊，藍色欄位皆可即時修改）</h2>
+          <p id="quote-source-meta" class="text-xs text-slate-500 mt-0.5">載入中...</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="saveContractToCloud()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">✅ 儲存至雲端</button>
+          <button type="button" onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">🖨️ 列印 / 另存 PDF</button>
+          <button type="button" onclick="exportContractPdf()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">📄 匯出 PDF 檔</button>
+        </div>
+      </div>
+
+      <!-- 1. 甲方與乙方 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="font-bold text-slate-700">甲方資訊（自動帶入報價單）</div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">甲方公司名稱</label>
+            <select id="c-partyA-name" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()">
+              <option value="國雲公寓大廈管理維護股份有限公司">國雲公寓大廈管理維護股份有限公司</option>
+              <option value="國雲智慧停車股份有限公司">國雲智慧停車股份有限公司</option>
+              <option value="國昀保全股份有限公司">國昀保全股份有限公司</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-500 mb-0.5">簽約代表人</label>
+              <input id="c-partyA-rep" type="text" value="古昌灝" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-0.5">統一編號</label>
+              <input id="c-partyA-taxid" type="text" value="86711789" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">甲方地址</label>
+            <input id="c-partyA-addr" type="text" value="台北市南港區經貿二路135號8樓" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">需求部門（發包通知書）</label>
+            <input id="c-dept" type="text" value="路外處" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+        </div>
+
+        <div class="bg-blue-50/50 border border-blue-200 rounded-xl p-3 space-y-2">
+          <div class="font-bold text-blue-800">乙方資訊（自動帶入報價單廠商）</div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">乙方廠商名稱</label>
+            <input id="c-partyB-name" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-500 mb-0.5">簽約代表人／負責人</label>
+              <input id="c-partyB-rep" type="text" placeholder="請輸入負責人姓名" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-0.5">統一編號</label>
+              <input id="c-partyB-taxid" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">乙方地址</label>
+            <input id="c-partyB-addr" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">聯絡電話</label>
+            <input id="c-partyB-tel" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 工程內容、期限、金額與特約欄位 -->
+      <div class="bg-amber-50/50 border border-amber-200 rounded-xl p-3 space-y-2.5 text-xs">
+        <div class="font-bold text-amber-900">工程內容、工期與契約條款欄位</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div class="md:col-span-2">
+            <label class="block text-slate-500 mb-0.5">工程地點／工程名稱（自動帶入報價單案名）</label>
+            <input id="c-project-name" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">施工地點簡稱（發包通知書）</label>
+            <input id="c-work-site" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-slate-500 mb-0.5">工程總價（含稅，新台幣）</label>
+            <input id="c-total" type="text" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm font-bold text-blue-700" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">開工日期（西元）</label>
+            <input id="c-start-date" type="date" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">完工日期（西元）</label>
+            <input id="c-end-date" type="date" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">報價單日期（西元）</label>
+            <input id="c-quote-date" type="date" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-slate-500 mb-0.5">保固期限</label>
+            <input id="c-warranty" type="text" value="保固壹年" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">保固修復天數（日內）</label>
+            <input id="c-repair-days" type="text" value="7" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">預付訂金比例（%）</label>
+            <input id="c-deposit-pct" type="text" value="0" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-0.5">驗收支付比例（%）</label>
+            <input id="c-final-pct" type="text" value="100" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-sm" oninput="renderContract()" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 即時 A4 契約書預覽（3 頁：主契約書 + 安衛同意書 + 發包通知書） -->
+    <div id="contract-preview-stage" class="preview-stage"></div>
+  </main>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby9JhWFuG2xF5DH50sa5mxlDpF80eQXCYTJVZkb5ryVoHz5-l1c34PGe6XEvy8UAWY1IQ/exec';
+    const params = new URLSearchParams(location.search);
+    const quoteId = params.get('quoteId') || '';
+    let adminPwd = '';
+    try { adminPwd = localStorage.getItem('quote_admin_pwd') || ''; } catch (_) {}
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function formatPhone(val) {
+      let s = String(val == null ? '' : val).trim();
+      if (s.startsWith("'")) s = s.slice(1);
+      if (/^9\d{8}$/.test(s)) return '0' + s;
+      return s;
+    }
+    function toRocParts(isoDate) {
+      const m = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return { y: '___', m: '__', d: '__' };
+      return { y: String(Number(m[1]) - 1911), m: m[2], d: m[3] };
+    }
+    function dateNoToIso(dateNo) {
+      const m = String(dateNo || '').match(/^(\d{4})(\d{2})(\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function getFormData() {
+      return {
+        partyAName: document.getElementById('c-partyA-name').value.trim(),
+        partyARep: document.getElementById('c-partyA-rep').value.trim(),
+        partyATaxId: document.getElementById('c-partyA-taxid').value.trim(),
+        partyAAddr: document.getElementById('c-partyA-addr').value.trim(),
+        dept: document.getElementById('c-dept').value.trim(),
+        partyBName: document.getElementById('c-partyB-name').value.trim(),
+        partyBRep: document.getElementById('c-partyB-rep').value.trim(),
+        partyBTaxId: document.getElementById('c-partyB-taxid').value.trim(),
+        partyBAddr: document.getElementById('c-partyB-addr').value.trim(),
+        partyBTel: document.getElementById('c-partyB-tel').value.trim(),
+        projectName: document.getElementById('c-project-name').value.trim(),
+        workSite: document.getElementById('c-work-site').value.trim(),
+        total: document.getElementById('c-total').value.trim(),
+        startDate: document.getElementById('c-start-date').value,
+        endDate: document.getElementById('c-end-date').value,
+        quoteDate: document.getElementById('c-quote-date').value,
+        warranty: document.getElementById('c-warranty').value.trim(),
+        repairDays: document.getElementById('c-repair-days').value.trim(),
+        depositPct: document.getElementById('c-deposit-pct').value.trim(),
+        finalPct: document.getElementById('c-final-pct').value.trim()
+      };
+    }
+
+    function applyFormData(d) {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+      if (d.partyAName) {
+        const sel = document.getElementById('c-partyA-name');
+        if (!Array.from(sel.options).some(o => o.value === d.partyAName)) {
+          const opt = document.createElement('option');
+          opt.value = d.partyAName;
+          opt.textContent = d.partyAName;
+          sel.appendChild(opt);
+        }
+        sel.value = d.partyAName;
+      }
+      setVal('c-partyA-rep', d.partyARep);
+      setVal('c-partyA-taxid', d.partyATaxId);
+      setVal('c-partyA-addr', d.partyAAddr);
+      setVal('c-dept', d.dept);
+      setVal('c-partyB-name', d.partyBName);
+      setVal('c-partyB-rep', d.partyBRep);
+      setVal('c-partyB-taxid', d.partyBTaxId);
+      setVal('c-partyB-addr', d.partyBAddr);
+      setVal('c-partyB-tel', d.partyBTel);
+      setVal('c-project-name', d.projectName);
+      setVal('c-work-site', d.workSite);
+      setVal('c-total', d.total);
+      setVal('c-start-date', d.startDate);
+      setVal('c-end-date', d.endDate);
+      setVal('c-quote-date', d.quoteDate);
+      setVal('c-warranty', d.warranty);
+      setVal('c-repair-days', d.repairDays);
+      setVal('c-deposit-pct', d.depositPct);
+      setVal('c-final-pct', d.finalPct);
+    }
+
+    function renderContract() {
+      const d = getFormData();
+      const s = toRocParts(d.startDate);
+      const e = toRocParts(d.endDate);
+      const qd = toRocParts(d.quoteDate);
+      const B = (v) => `<span class="blue-val">${esc(v || '__________')}</span>`;
+      const chk = (name) => d.partyAName === name ? '■' : '□';
+
+      document.getElementById('contract-preview-stage').innerHTML = `
+        <!-- 第 1 頁：工程契約書 -->
+        <div class="a4-page">
+          <h1>工程契約書</h1>
+          <div style="margin-bottom:10px;">
+            <div>立約書人：${B(d.partyAName)}　（以下簡稱甲方）</div>
+            <div style="padding-left:5em;">${B(d.partyBName)}　（以下簡稱乙方）</div>
+          </div>
+          <p style="margin:8px 0;">雙方同意契約條件如下：</p>
+          <p>一、工程地點：${B(d.projectName)}</p>
+          <p>二、工程期限：自中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日起至中華民國 ${B(e.y)} 年 ${B(e.m)} 月 ${B(e.d)} 日止。</p>
+          <p>三、工程總價：新台幣 ${B(d.total)} 元整（含稅）。</p>
+          <p>四、工程項目：詳契約附件報價單項目內容。</p>
+
+          <div class="clause-title">五、特約事項：</div>
+          <div class="indent-list">
+            <p>(一) 乙方須針對本契約之工程項目與建置設備予以${B(d.warranty)}（自甲方驗收合格次日起算）。保固期內若設備或工程品質出現疵漏、損壞或效能不符，乙方應於接獲甲方通知後 ${B(d.repairDays)} 日內負責免費修復或更換新品，若因人為故意破壞造成之損壞則不在此限。若乙方未於期限內修復，甲方得逕行委託第三人修復，其費用由乙方全額負擔，或自保固保證金／未付工程款中扣除。</p>
+            <p>(二) 乙方工程項目須依現行法令規範執行，如有違反任何環保、消防、建築或勞安等違法事項，由乙方全權負責與甲方無涉；如因此導致甲方遭受主管機關處罰、停工或第三人求償，乙方應賠償甲方因此所受之一切損害與律師費用。</p>
+            <p>(三) 乙方工程進行時，任何施作作業，如造成甲方、現場車輛、建築物、既有設施或任何第三人之財物損壞，乙方須負完全之修復及損害賠償責任。</p>
+            <p>(四) 乙方須保證本工程未與其它同業產生利益衝突、惡性競爭或商業糾紛，如遇衝突乙方須負責全權溝通、解決紛爭，不得影響甲方之工程進度與權益。</p>
+            <p>(五) 甲方於工程契約簽立時預付工程總價 ${B(d.depositPct)}% 作為訂金予乙方，乙方工程完成後待甲方驗收完成支付總價 ${B(d.finalPct)}%。</p>
+            <p>(六) 因氣候或人力不可抗拒之因素，致使工程無法進行或中斷，乙方須立即書面通知甲方，雙方另行協議合理展延工期，惟上述中斷因素消除後，乙方應立即進場恢復完成工程。</p>
+            <p>(七) 乙方所使用之材料、項目、作業方式須符合政府法令及規範，如有違法事項由乙方全權負責與甲方無涉，如損害甲方權益，乙方應負責損害賠償責任。</p>
+            <p>(八) 未經甲方書面同意，乙方不得將本契約權利義務移轉第三人。</p>
+            <p>(九) 乙方保證其所提供之所有工程材料、設備均為全新且品質優良之正品，其規格、型號及性能必須完全符合契約附件報價單之約定。乙方之施作工法、技術與作業方式，均須符合政府現行法令、技術法規及業界專業標準。</p>
+          </div>
+
+          <div class="clause-title">六、違約罰則：</div>
+          <div class="indent-list">
+            <p>(一) 乙方須依照甲方日期施工，如工期延宕 1 日須扣除工程總價 1% 作為違約金，不足日以 1 日計算，本違約金得由甲方於應付乙方之工程款中扣除，乙方不得異議。若延宕天數超過三十天，甲方有權書面終止本契約。</p>
+            <p>(二) 乙方未依各項工程規格施作或施工不實、工程疏失等，造成甲方或第三人損害，乙方應就實際造成損害負賠償責任。</p>
+            <p>(三) 甲方未依契約規範支付工程尾款，每延遲 1 日，須賠償乙方工程總價 1% 作為違約金。</p>
+            <p>(四) 乙方於簽約後，無正當理由遲未依第二條期限規定進場施工，超過期限逾 15 日，甲方有權解除契約。</p>
+          </div>
+
+          <div class="clause-title">七、智慧財產權保障條款：</div>
+          <div class="indent-list">
+            <p>(一) 乙方保證其於本工程所使用之所有硬體設備、軟體、系統韌體、設計圖說及技術工法，均已取得合法授權或擁有完整權利，絕無侵犯任何第三人之專利權、著作權、商標權、營業秘密或其他智慧財產權之情事。</p>
+            <p>(二) 若有第三人向甲方主張其智慧財產權受侵害，或有涉嫌侵權之爭議時，乙方接獲通知後應立即自費聘請律師為甲方處理並出面協調，全權負責解決所有紛爭。</p>
+            <p>(三) 如因上述智慧財產權爭議，導致甲方遭法院禁制令限制使用該設備，或遭第三人請求損害賠償時，乙方應全額負擔甲方所受之一切損害（包含訴訟費、律師費、和解金及判決賠償金額）。同時，乙方應在不影響甲方營運之前提下，採取下列補救措施之一：(1) 自費為甲方取得繼續使用該設備之合法授權。(2) 自費以不影響原契約規格與功能之非侵權合法新品更換該設備。</p>
+          </div>
+
+          <div class="clause-title">八、施工安全與管轄法院：</div>
+          <div class="indent-list">
+            <p>(一) 乙方應遵照職業安全衛生法及承攬商作業安全衛生注意事項同意書規定辦理，如因乙方或其雇用人員違反法令，乙方應自行負擔全部法律責任。</p>
+            <p>(二) 乙方施工承作應投保相關保險，並對施工現場做好安全管理，如因意外發生任何損害，概與甲方無涉。</p>
+            <p>(三) 因本契約發生爭議，雙方約定以甲方所在地為第一審管轄法院。</p>
+          </div>
+
+          <div class="clause-title" style="margin-top:14px;">立契約書人：</div>
+          <div class="sig-grid">
+            <div class="sig-box">
+              <div>甲　　　方：${B(d.partyAName)}</div>
+              <div>簽約代表人：${B(d.partyARep)}</div>
+              <div>地　　　址：${B(d.partyAAddr)}</div>
+              <div>統　　　編：${B(d.partyATaxId)}</div>
+            </div>
+            <div class="sig-box">
+              <div>乙　　　方：${B(d.partyBName)}</div>
+              <div>簽約代表人：${B(d.partyBRep)}</div>
+              <div>地　　　址：${B(d.partyBAddr)}</div>
+              <div>統　　　編：${B(d.partyBTaxId)}</div>
+              <div>電　　　話：${B(d.partyBTel)}</div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:22px;font-weight:600;letter-spacing:2px;">
+            中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日
+          </div>
+        </div>
+
+        <!-- 第 2 頁：承攬商作業安全衛生注意事項同意書 -->
+        <div class="a4-page">
+          <h2>承攬商作業安全衛生注意事項同意書</h2>
+          <p>一、本人（公司）願遵守職業安全衛生法、空氣污染防制法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據相關規定辦理終止或解除契約等處分無異議。</p>
+          <p>二、本人（公司）願遵守職業安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</p>
+          <p>三、本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</p>
+          <p>四、本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</p>
+          <p>五、本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</p>
+          <p>六、二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</p>
+          <p>七、本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</p>
+          <p>八、本注意事項同意書由雙方各執一份，修改時並應再以書面為之。</p>
+          <p style="margin-top:16px;">本人（公司）${B(d.partyBName)} 確已了解及知悉上述承攬商作業安全衛生注意事項及附件內容，並將確實遵守及配合上述規定及要求，若有違反上述規定，將無異議接受處罰。</p>
+          <div style="margin-top:26px;line-height:2.1;">
+            <div>本人（公司）：${B(d.partyBName)}</div>
+            <div>統 一 編 號：${B(d.partyBTaxId)}</div>
+            <div>地　　　址：${B(d.partyBAddr)}</div>
+            <div>負　責　人：${B(d.partyBRep)}</div>
+            <div>連 絡 電 話：${B(d.partyBTel)}</div>
+          </div>
+          <div style="text-align:center;margin-top:36px;font-weight:600;letter-spacing:2px;">
+            中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日
+          </div>
+        </div>
+
+        <!-- 第 3 頁：發包通知書 -->
+        <div class="a4-page">
+          <h2>發　包　通　知　書</h2>
+          <div style="line-height:2.2;font-size:14.5px;margin-top:16px;">
+            <div>需 求 部 門：${B(d.dept)}</div>
+            <div>工 程 名 稱：${B(d.projectName)}</div>
+            <div>發 包 金 額：依 ${B(qd.y)} 年 ${B(qd.m)} 月 ${B(qd.d)} 日報價單／估價單議價後金額（新台幣 ${B(d.total)} 元整含稅）發包。</div>
+            <div>施 工 日 期：${B(s.y)}/${B(s.m)}/${B(s.d)} ～ ${B(e.y)}/${B(e.m)}/${B(e.d)}</div>
+            <div>施 工 地 點：${B(d.workSite || d.projectName)}</div>
+            <div style="margin-top:12px;">承　攬　商：${B(d.partyBName)}</div>
+            <div>統 一 編 號：${B(d.partyBTaxId)}</div>
+            <div>地　　　址：${B(d.partyBAddr)}</div>
+            <div>負　責　人：${B(d.partyBRep)}</div>
+            <div>連 絡 電 話：${B(d.partyBTel)}</div>
+          </div>
+          <div style="margin-top:30px;line-height:2;font-size:14px;">
+            <div>發包單位：</div>
+            <div>${chk('國雲公寓大廈管理維護股份有限公司')} 國雲公寓大廈管理維護股份有限公司</div>
+            <div>${chk('國昀保全股份有限公司')} 國昀保全股份有限公司</div>
+            <div>${chk('國雲智慧停車股份有限公司')} 國雲智慧停車股份有限公司</div>
+          </div>
+          <div style="text-align:center;margin-top:44px;font-weight:600;letter-spacing:2px;">
+            中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日
+          </div>
+        </div>
+      `;
+    }
+
+    async function saveContractToCloud() {
+      if (!quoteId) return alert('缺少報價單 ID，請從報價單管理進入。');
+      if (!adminPwd) return alert('請先於報價單管理登入管理員密碼。');
+      const data = getFormData();
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveContract', password: adminPwd, quoteId, contractData: data })
+        }).then(r => r.json());
+        if (res && res.ok) {
+          alert('✅ 工程契約書已儲存至雲端！');
+        } else {
+          alert('儲存失敗：' + ((res && res.error) || '請確認 GAS 後端已更新並重新部署'));
+        }
+      } catch (err) {
+        alert('連線失敗：' + err.message);
+      }
+    }
+
+    async function exportContractPdf() {
+      const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if (!JsPdfCtor) return alert('PDF 元件尚未載入完成，請改用「列印 / 另存 PDF」。');
+      const pages = Array.from(document.querySelectorAll('#contract-preview-stage .a4-page'));
+      if (!pages.length) return;
+      const d = getFormData();
+      const filename = `工程契約書_${d.partyBName || '廠商'}.pdf`;
+      const pdf = new JsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      for (let i = 0; i < pages.length; i++) {
+        const canvas = await html2canvas(pages[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const imgData = canvas.toDataURL('image/jpeg', 0.92);
+        if (i > 0) pdf.addPage();
+        const imgH = Math.min(297, (canvas.height * 210) / canvas.width);
+        pdf.addImage(imgData, 'JPEG', 0, 0, 210, imgH);
+      }
+      pdf.save(filename);
+    }
+
+    async function initContract() {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      applyFormData({ startDate: todayIso, endDate: todayIso, quoteDate: todayIso });
+      if (!quoteId || !adminPwd) {
+        document.getElementById('quote-source-meta').textContent = '獨立編輯模式（從報價單管理點「契約書」可自動帶入報價單資料）';
+        renderContract();
+        return;
+      }
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'adminLogin', password: adminPwd })
+        }).then(r => r.json());
+        if (!res || !res.ok) {
+          document.getElementById('quote-source-meta').textContent = '無法自動載入報價單（請先登入管理員）';
+          renderContract();
+          return;
+        }
+        const q = (res.quotes || []).find(x => String(x.id) === String(quoteId));
+        if (!q) {
+          document.getElementById('quote-source-meta').textContent = '找不到對應的報價單';
+          renderContract();
+          return;
+        }
+        document.getElementById('quote-source-meta').textContent = `已連動報價單：${q.vendorName}（${q.dateNo}）｜${q.site || ''}`;
+        const defaultsFromQuote = {
+          partyAName: q.companyName || '國雲公寓大廈管理維護股份有限公司',
+          partyAAddr: q.companyAddr || '台北市南港區經貿二路135號8樓',
+          partyBName: q.vendorName || '',
+          partyBRep: q.salesName || '',
+          partyBTaxId: q.vendorTaxId || '',
+          partyBAddr: q.vendorAddr || '',
+          partyBTel: formatPhone(q.vendorTel) || formatPhone(q.salesTel) || '',
+          projectName: q.site || '',
+          workSite: q.site || '',
+          total: Number(q.total || 0).toLocaleString('zh-TW'),
+          startDate: todayIso,
+          endDate: todayIso,
+          quoteDate: dateNoToIso(q.dateNo)
+        };
+        applyFormData(Object.assign(defaultsFromQuote, q.contractData || {}));
+      } catch (_) {
+        document.getElementById('quote-source-meta').textContent = '連線載入失敗，請重試';
+      }
+      renderContract();
+    }
+
+    initContract();
+  </script>
+</body>
+</html>
