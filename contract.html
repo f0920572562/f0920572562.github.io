@@ -19,11 +19,11 @@
       width: 794px;
       height: 1122px;
       background: #ffffff;
-      padding: 38px 38px;
+      padding: 46px 56px;
       color: #000000;
       font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "STKaiti", serif;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-      font-size: 14pt;
+      font-size: 12pt;
       line-height: 1.72;
       margin: 0 auto 20px;
       position: relative;
@@ -31,17 +31,17 @@
     }
     .a4-page h1 {
       text-align: center;
-      font-size: 22pt;
+      font-size: 20pt;
       font-weight: 700;
       letter-spacing: 6px;
-      margin: 0 0 22px;
+      margin: 0 0 20px;
     }
     .a4-page h2 {
       text-align: center;
-      font-size: 18pt;
+      font-size: 17pt;
       font-weight: 700;
       letter-spacing: 3px;
-      margin: 0 0 18px;
+      margin: 0 0 16px;
     }
     .blue-val {
       color: #0000cc;
@@ -49,7 +49,7 @@
     .party-header {
       display: flex;
       align-items: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .party-header-label {
       width: 5.5em;
@@ -57,7 +57,7 @@
     }
     .party-header-rows {
       flex: 1;
-      line-height: 2;
+      line-height: 1.95;
     }
     .party-header-row {
       display: flex;
@@ -65,7 +65,20 @@
       padding-right: 2em;
     }
     .clause-p {
-      margin: 4px 0;
+      margin: 3.5px 0;
+    }
+    .cjk-item {
+      display: flex;
+      align-items: flex-start;
+      margin: 3px 0;
+    }
+    .cjk-num {
+      width: 2em;
+      flex-shrink: 0;
+    }
+    .cjk-text {
+      flex: 1;
+      text-align: justify;
     }
     .sub-item {
       display: flex;
@@ -94,7 +107,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16pt;
+      font-size: 15pt;
       letter-spacing: 4px;
     }
     .preview-stage {
@@ -110,7 +123,7 @@
       .a4-page {
         width: 210mm !important;
         height: 297mm !important;
-        padding: 10mm 10mm !important;
+        padding: 12mm 15mm !important;
         box-shadow: none !important;
         margin: 0 !important;
         page-break-after: always;
@@ -424,17 +437,17 @@
         </div>
 
         <!-- 第 4 頁：承攬商作業安全衛生注意事項同意書 -->
-        <div class="a4-page" style="font-size:13pt;line-height:1.62;">
+        <div class="a4-page" style="font-size:12pt;line-height:1.62;">
           <h2>承攬商作業安全衛生注意事項同意書</h2>
-          <p class="clause-p">一、本人（公司）願遵守勞工安全衛生法、空氣污染防治法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據政府採購法第一百零一條規定辦理終止或解除契約等處分無異議。</p>
-          <p class="clause-p">二、本人（公司）願遵守勞工安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；在施工期間若有動火作業或可能危及學生上課活動時，除配置必要之安全防護設施外，必向貴公司環安衛組及使用單位申請管制作業。若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</p>
-          <p class="clause-p">三、本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</p>
-          <p class="clause-p">四、本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</p>
-          <p class="clause-p">五、本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</p>
-          <p class="clause-p">六、二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</p>
-          <p class="clause-p">七、本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</p>
-          <p class="clause-p">八、本注意事項同意書由本人（公司）雙方各執一份，修改時並應再以書面為之。</p>
-          <p class="clause-p">本同意書附件：承攬商作業安全衛生注意事項、承攬作業原事業單位施工相關事項</p>
+          <div class="cjk-item"><div class="cjk-num">一、</div><div class="cjk-text">本人（公司）願遵守勞工安全衛生法、空氣污染防治法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據政府採購法第一百零一條規定辦理終止或解除契約等處分無異議。</div></div>
+          <div class="cjk-item"><div class="cjk-num">二、</div><div class="cjk-text">本人（公司）願遵守勞工安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；在施工期間若有動火作業或可能危及學生上課活動時，除配置必要之安全防護設施外，必向貴公司環安衛組及使用單位申請管制作業。若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</div></div>
+          <div class="cjk-item"><div class="cjk-num">三、</div><div class="cjk-text">本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</div></div>
+          <div class="cjk-item"><div class="cjk-num">四、</div><div class="cjk-text">本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</div></div>
+          <div class="cjk-item"><div class="cjk-num">五、</div><div class="cjk-text">本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</div></div>
+          <div class="cjk-item"><div class="cjk-num">六、</div><div class="cjk-text">二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</div></div>
+          <div class="cjk-item"><div class="cjk-num">七、</div><div class="cjk-text">本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</div></div>
+          <div class="cjk-item"><div class="cjk-num">八、</div><div class="cjk-text">本注意事項同意書由本人（公司）雙方各執一份，修改時並應再以書面為之。</div></div>
+          <p class="clause-p" style="margin-top:6px;">本同意書附件：承攬商作業安全衛生注意事項、承攬作業原事業單位施工相關事項</p>
           <p class="clause-p">本人（公司）<span class="blue-val" style="text-decoration:underline;">${esc(d.partyBName || '__________')}</span> 確已了解及知悉上述承攬商作業安全衛生注意事項及附件內容，並將確實遵守及配合上述規定及要求，若有違反上述規定，將無異議接受處罰。</p>
           <div style="margin-top:16px;line-height:1.95;">
             <div>本人（公司）：${B(d.partyBName)}</div>
@@ -446,8 +459,8 @@
           </div>
         </div>
 
-        <!-- 第 5 頁：1 一般規定 ～ 2 作業中注意事項（2.1~2.3） -->
-        <div class="a4-page" style="font-size:13pt;line-height:1.58;">
+        <!-- 第 5 頁：1 一般規定 ～ 2 作業中注意事項（2.1~2.9） -->
+        <div class="a4-page" style="font-size:12pt;line-height:1.58;">
           <div style="font-weight:700;margin-bottom:4px;">1 一般規定</div>
           <p class="clause-p">1.1 承攬商必須遵守有關勞工法令及本公司有關之安全衛生規章。</p>
           <p class="clause-p">1.2 承攬商之再承攬人，其責任與義務與承攬人相同，亦需遵照本作業辦法。</p>
@@ -466,20 +479,20 @@
           <p class="clause-p">1.15 承攬商對於所僱用之工作人員，應實施必要之安全衛生教育訓練及災害預防訓練。</p>
           <p class="clause-p">1.16 承攬商必須負責施工現場環境清潔、整頓，工程所產生之廢棄物應自行清除。</p>
 
-          <div style="font-weight:700;margin-top:10px;margin-bottom:4px;">2 作業中注意事項</div>
+          <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">2 作業中注意事項</div>
           <p class="clause-p">2.1 工作中需穿著工作服、戴安全帽、工作鞋。</p>
           <p class="clause-p">2.2 危險區域應設置警告標示。</p>
           <p class="clause-p">2.3 易燃物應標示並隔離存放。</p>
-        </div>
-
-        <!-- 第 6 頁：2.4~2.12、3 高架作業規定、4 電氣作業安全（4.1~4.8） -->
-        <div class="a4-page" style="font-size:13pt;line-height:1.55;">
           <p class="clause-p">2.4 人員不得搭乘堆高機或吊車等搬運機具。</p>
           <p class="clause-p">2.5 嚴禁使用堆高機當作工作平台。</p>
           <p class="clause-p">2.6 充氣瓶使用，必須分類並做好管理。</p>
           <p class="clause-p">2.7 每日作業前，應實施作業前安全裝備檢查及機具檢點。</p>
           <p class="clause-p">2.8 吊掛作業下方嚴禁人員行走或逗留。</p>
           <p class="clause-p">2.9 不得任意啟動非所屬單位內機器開關。</p>
+        </div>
+
+        <!-- 第 6 頁：2.10~2.12、3 高架作業規定、4 電氣作業安全 -->
+        <div class="a4-page" style="font-size:12pt;line-height:1.58;">
           <p class="clause-p">2.10 經常定期檢查及保養機械設備。</p>
           <p class="clause-p">2.11 正確使用防護具，防護具應檢點。</p>
           <p class="clause-p">2.12 電器接線應按指定開關箱接用，絕緣損壞之電器用品嚴禁使用。</p>
@@ -504,13 +517,12 @@
           <p class="clause-p">4.6 電器、電線絕緣破損時，應即停止使用。</p>
           <p class="clause-p">4.7 電器起火，應以乾粉滅火器撲滅。</p>
           <p class="clause-p">4.8 高架電焊作業，需確實鋪設防火遮蔽。</p>
+          <p class="clause-p">4.9 電焊機需加裝防電擊裝置。</p>
         </div>
 
-        <!-- 第 7 頁：4.9、5 事故通報、6 罰則、承攬作業原事業單位施工相關事項 -->
-        <div class="a4-page" style="font-size:13pt;line-height:1.58;">
-          <p class="clause-p">4.9 電焊機需加裝防電擊裝置。</p>
-
-          <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">5 事故通報</div>
+        <!-- 第 7 頁：5 事故通報、6 罰則、承攬作業原事業單位施工相關事項 -->
+        <div class="a4-page" style="font-size:12pt;line-height:1.58;">
+          <div style="font-weight:700;margin-bottom:4px;">5 事故通報</div>
           <p class="clause-p">5.1 發現者即時以口頭通知承攬人之監工或工地負責人，並由負責人即時告知本公司負責人員(發包人員)。</p>
           <p class="clause-p">5.2 承攬人之監工或工地負責人，應立即設法搶救並立刻將傷患送往附近醫療院所治療，同時瞭解事故發生原因。</p>
           <p class="clause-p">5.3 事故之善後處理後，承攬人應配合本公司負責人員(發包人員)填寫『意外事故分析表』，轉送本公司環安衛組。</p>
