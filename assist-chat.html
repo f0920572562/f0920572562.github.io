@@ -1120,7 +1120,6 @@
 
     function retractDriverMsg(msgId) {
       if (!msgId) return;
-      if (!confirm('確定要收回這則訊息／照片嗎？')) return;
       const targetId = Number(msgId);
       messages = messages.filter(m => Number(m.id) !== targetId);
       driverSessions.forEach(sess => {
@@ -1129,9 +1128,16 @@
         }
       });
       renderViews();
-      showQuickWaitToast('已收回訊息');
+      showQuickWaitToast('正在收回…');
       const sidParam = role === 'driver' ? `&driverId=${encodeURIComponent(mySid)}` : '';
-      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}${sidParam}`).catch(() => {});
+      fetch(`${GAS_URL}?action=retractMsg&id=${encodeURIComponent(targetId)}${sidParam}`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === 'ok') {
+            showQuickWaitToast('已收回訊息');
+          }
+        })
+        .catch(() => {});
     }
 
     let _wasDriverActiveOpen = false;
@@ -1195,7 +1201,7 @@
         ];
       }
       if (role === 'driver' && adminTypingName) {
-        items.push(`<div class="closed-pill" style="border-style:dashed;opacity:.9;">💬 ${esc(adminTypingName)} 輸入中…</div>`);
+        items.push(`<div class="closed-pill" style="border-style:dashed;opacity:.9;">💬 客服輸入中…</div>`);
       }
       dFeed.innerHTML = items.join('');
       dFeed.scrollTop = dFeed.scrollHeight;
