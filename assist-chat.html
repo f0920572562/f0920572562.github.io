@@ -598,7 +598,7 @@
       <button id="voiceBtn" class="icon-btn" onclick="toggleVoice()" title="語音轉文字">🎤</button>
       <input id="msgInput" placeholder="輸入文字訊息..." oninput="notifyAdminTyping()" onkeydown="if(event.key==='Enter') sendInput()" />
       <button id="sendBtn" class="send-btn" onclick="sendInput()">➤ 發送</button>
-      <button id="composerBackBtn" class="send-btn" style="background:#1e3a5f;display:none;flex:1;" onclick="toggleAdminChat(false)">← 返回監控中心</button>
+      <button id="composerBackBtn" class="send-btn" style="background:#1e3a5f;display:none;flex:1;" onclick="if(adminChatOpen){toggleAdminChat(false);}else if(showHistory){toggleHistoryMode();}">← 返回監控中心</button>
       <button id="composerCleanupBtn" class="send-btn" style="background:#dc2626;display:none;flex:1;" onclick="triggerCleanupHistory()">🗑️ 清除歷史紀錄</button>
     </div>
   </div>
@@ -1299,7 +1299,7 @@
                 ${sClosed ? '' : `<button class="btn-close" onclick="sendCloseCase('${esc(s.key)}')">✔️ 標記已結案</button>`}
               </div>`}
             </div>`;
-        }).join('') + (showHistory ? `<button class="send-btn mobile-only-back" style="margin-top:6px;background:#1e3a5f;" onclick="toggleHistoryMode()">← 返回監控中心</button><button class="send-btn" style="margin-top:6px;background:#dc2626;" onclick="triggerCleanupHistory()">🗑️ 清除歷史紀錄</button>` : '');
+        }).join('');
       }
       if (selectedSid && driverSessions.has(selectedSid)) {
         const cur = driverSessions.get(selectedSid);
