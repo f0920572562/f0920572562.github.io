@@ -20,12 +20,19 @@
       --neon: #22d3ee;
     }
     * { box-sizing: border-box; }
+    html {
+      background: var(--bg);
+    }
+    html:has(body.theme-cream) {
+      background: #fdf6e3;
+    }
     body {
       margin: 0;
       font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       padding: 10px;
@@ -61,6 +68,7 @@
       display: flex;
       flex-direction: column;
       min-height: calc(100vh - 20px);
+      min-height: calc(100dvh - 20px);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
     @media (min-width: 768px) {
@@ -198,7 +206,7 @@
       display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 14px;
       background: var(--shell); border-top: 1px solid var(--border); align-items: center;
     }
-    .composer input { flex: 1 1 0; min-width: 0; padding: 13px 14px; font-size: 15px; border-radius: 14px; }
+    .composer input { flex: 1 1 0; min-width: 0; padding: 13px 14px; font-size: 16px; border-radius: 14px; }
     .icon-btn { width: 48px; height: 48px; border-radius: 14px; font-size: 20px; cursor: pointer; flex: 0 0 48px; }
     .icon-btn.listening { background: var(--red); border-color: #fca5a5; }
     .send-btn {
@@ -1726,11 +1734,20 @@
     }
 
     function scrollToBottomComposer() {
+      const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const doScroll = () => {
         const dFeed = document.getElementById('driverFeed');
         if (dFeed) dFeed.scrollTop = dFeed.scrollHeight;
         const aFeed = document.getElementById('adminFeed');
         if (aFeed) aFeed.scrollTop = aFeed.scrollHeight;
+        if (isIOS) {
+          // iPhone Safari 鍵盤收合時若呼叫 smooth scrollTo(scrollHeight) 會造成底部白色空白，改為校正至合法捲動範圍內
+          const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          if (window.scrollY > maxY) {
+            window.scrollTo(0, maxY);
+          }
+          return;
+        }
         const composer = document.querySelector('.composer');
         if (composer) {
           try { composer.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (_) {}
@@ -1742,7 +1759,7 @@
         }
       };
       requestAnimationFrame(doScroll);
-      setTimeout(doScroll, 150);
+      setTimeout(doScroll, isIOS ? 320 : 150);
     }
 
     let _lastSendKey = '';
