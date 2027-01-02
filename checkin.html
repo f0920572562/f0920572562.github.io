@@ -805,6 +805,19 @@ function syncQueue(manual) {
   });
 }
 function manualSyncQueue() { syncQueue(true); }
+var _syncPromptOpen = false;
+function promptSyncQueueIfNeeded() {
+  if (_syncPromptOpen || STATE.syncing || !navigator.onLine) return;
+  refreshQueueBadge().then(function(items) {
+    if (!items || !items.length || _syncPromptOpen || STATE.syncing || !navigator.onLine) return;
+    _syncPromptOpen = true;
+    setTimeout(function() {
+      var ok = confirm('📶 已偵測到網路訊號！\n目前有 ' + items.length + ' 筆離線暫存的打卡紀錄，是否立即補上傳？');
+      _syncPromptOpen = false;
+      if (ok) syncQueue(true);
+    }, 250);
+  });
+}
 
 /* UI 工具 */
 function showView(id) {
@@ -1382,7 +1395,7 @@ function confirmUploadPhoto() {
     });
   }).catch(function(err) {
     clearInterval(progTimer);
-    if (!navigator.onLine || /網路|逾時|Failed to fetch|NetworkError/i.test(err.message || '')) saveToOfflineQueue();
+    if (!navigator.onLine || /網路|逾時|Failed to fetch|NetworkError|Load failed|cancelled|offline|timeout|abort|Internet connection/i.test(err && err.message || '')) saveToOfflineQueue();
     else alert(err.message || '上傳失敗，請稍後再試');
   }).finally(function() { setLoading(false); });
 }
@@ -2539,10 +2552,11 @@ function closeEditModal() {
     switchLoginTab('admin');
   }
   updateOnlineBanner();
-  window.addEventListener('online', function() { updateOnlineBanner(); syncQueue(false); });
+  window.addEventListener('online', function() { updateOnlineBanner(); promptSyncQueueIfNeeded(); });
   window.addEventListener('offline', updateOnlineBanner);
-  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && navigator.onLine) syncQueue(false); });
-  refreshQueueBadge().then(function() { if (navigator.onLine) syncQueue(false); });
+  window.addEventListener('pageshow', function() { updateOnlineBanner(); if (navigator.onLine) promptSyncQueueIfNeeded(); });
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && navigator.onLine) promptSyncQueueIfNeeded(); });
+  refreshQueueBadge().then(function() { if (navigator.onLine) promptSyncQueueIfNeeded(); });
   var autoRestored = false;
   try {
     var savedRaw = null;
