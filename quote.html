@@ -572,7 +572,10 @@
     </div>
     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
       <div>
-        <h2 class="text-base font-bold text-slate-800">📷 完工照片（施工前／施工後）</h2>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 id="cp-heading-title" class="text-base font-bold text-slate-800">📷 完工照片（施工前／施工後）</h2>
+          <button type="button" id="btn-cp-label-mode" onclick="toggleCpLabelMode()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold py-1 px-2.5 rounded-lg text-xs">🔄 切換</button>
+        </div>
         <p id="cp-quote-meta" class="text-xs text-slate-500 mt-0.5"></p>
       </div>
 
@@ -587,9 +590,6 @@
         <button type="button" id="btn-cp-export" onclick="handleCpPrimaryExport()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs">📄 匯出 A4 PDF</button>
         <button type="button" id="btn-cp-print" onclick="handleCpSecondaryExport()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">🖨️ 列印 / 另存PDF</button>
       </div>
-
-      <!-- 一鍵切換表格標題文字（施工前/施工後 ↔ 1. 2. 3. 4. 5. 6.） -->
-      <button type="button" id="btn-cp-label-mode" onclick="toggleCpLabelMode()" class="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold py-2 px-3 rounded-xl text-xs">🔄 表格標題：施工前／施工後（點此切換為 1. 2. 3. 4. 5. 6.）</button>
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
         <span id="cp-count-info">施工前 0 張｜施工後 0 張｜共 1 頁 A4（每頁最多 3 組，第 4 組起自動換第 2 頁）</span>
@@ -1913,11 +1913,11 @@
 
     function toggleCpLabelMode() {
       cpLabelMode = cpLabelMode === 'beforeAfter' ? 'numbered' : 'beforeAfter';
-      const btn = document.getElementById('btn-cp-label-mode');
-      if (btn) {
-        btn.textContent = cpLabelMode === 'numbered'
-          ? '🔄 表格標題：1. 2. 3. 4. 5. 6.（點此切回 施工前／施工後）'
-          : '🔄 表格標題：施工前／施工後（點此切換為 1. 2. 3. 4. 5. 6.）';
+      const titleEl = document.getElementById('cp-heading-title');
+      if (titleEl) {
+        titleEl.textContent = cpLabelMode === 'numbered'
+          ? '📷 完工照片（1. 2. 3. 4. 5. 6.）'
+          : '📷 完工照片（施工前／施工後）';
       }
       renderCompletionPhotoPages();
     }
