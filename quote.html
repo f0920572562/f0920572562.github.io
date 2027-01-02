@@ -591,6 +591,15 @@
         <button type="button" id="btn-cp-print" onclick="handleCpSecondaryExport()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">🖨️ 列印 / 另存PDF</button>
       </div>
 
+      <!-- 批量上傳（依目前模式自動切換：施工前/施工後 或 1.2.3.4.5.6. 順序） -->
+      <div id="cp-batch-beforeafter" class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="document.getElementById('cp-batch-before-input').click()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300 font-bold py-2 px-2.5 rounded-xl text-xs">📤 批量上傳施工前</button>
+        <button type="button" onclick="document.getElementById('cp-batch-after-input').click()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-bold py-2 px-2.5 rounded-xl text-xs">📤 批量上傳施工後</button>
+      </div>
+      <div id="cp-batch-numbered" class="hidden">
+        <button type="button" onclick="document.getElementById('cp-batch-seq-input').click()" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300 font-bold py-2 px-3 rounded-xl text-xs">📤 批量上傳照片（依 1. 2. 3. 4. 5. 6. 順序排列）</button>
+      </div>
+
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
         <span id="cp-count-info">施工前 0 張｜施工後 0 張｜共 1 頁 A4（每頁最多 3 組，第 4 組起自動換第 2 頁）</span>
         <span id="cp-dirty-badge" class="hidden text-amber-600 font-bold">● 有未儲存的變更</span>
@@ -598,6 +607,9 @@
 
       <input id="cp-slot-cam" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSlotPhotoFiles(this)" />
       <input id="cp-slot-pick" type="file" accept="image/*" multiple class="hidden" onchange="handleSlotPhotoFiles(this)" />
+      <input id="cp-batch-before-input" type="file" accept="image/*" multiple class="hidden" onchange="handleBatchSideUpload('before', this)" />
+      <input id="cp-batch-after-input" type="file" accept="image/*" multiple class="hidden" onchange="handleBatchSideUpload('after', this)" />
+      <input id="cp-batch-seq-input" type="file" accept="image/*" multiple class="hidden" onchange="handleBatchSequentialUpload(this)" />
     </div>
     <div id="cp-pages-stage" class="cp-pages-stage"></div>
     <div class="text-center">
@@ -1919,7 +1931,68 @@
           ? '📷 完工照片（1. 2. 3. 4. 5. 6.）'
           : '📷 完工照片（施工前／施工後）';
       }
+      const baBar = document.getElementById('cp-batch-beforeafter');
+      const numBar = document.getElementById('cp-batch-numbered');
+      if (baBar) baBar.classList.toggle('hidden', cpLabelMode === 'numbered');
+      if (numBar) numBar.classList.toggle('hidden', cpLabelMode !== 'numbered');
       renderCompletionPhotoPages();
+    }
+
+    async function handleBatchSideUpload(side, inputEl) {
+      const files = Array.from(inputEl.files || []);
+      inputEl.value = '';
+      if (!files.length || !cpCurrentQuoteId) return;
+      const sideName = side === 'before' ? '施工前' : '施工後';
+      showProgress(0, `正在批量處理${sideName}照片 (0/${files.length})...`);
+      try {
+        const arr = cpPhotos[side];
+        for (let i = 0; i < files.length; i++) {
+          showProgress(Math.round(((i + 0.5) / files.length) * 100), `正在批量處理${sideName}照片 (${i + 1}/${files.length})...`);
+          const dataUrl = await compressPhotoToDataUrl(files[i]);
+          const item = { fileId: '', dataUrl };
+          const emptyIdx = arr.findIndex(x => !x || (!x.dataUrl && !x.fileId));
+          if (emptyIdx !== -1) arr[emptyIdx] = item;
+          else arr.push(item);
+        }
+        setCpDirty(true);
+        renderCompletionPhotoPages();
+        await finishProgress(`✅ 已載入 ${files.length} 張${sideName}照片（請按確定修改存至雲端）`, 500);
+      } catch (_) {
+        showLoading(false);
+        alert('照片讀取失敗，請重試。');
+      }
+    }
+
+    async function handleBatchSequentialUpload(inputEl) {
+      const files = Array.from(inputEl.files || []);
+      inputEl.value = '';
+      if (!files.length || !cpCurrentQuoteId) return;
+      showProgress(0, `正在依序處理照片 (0/${files.length})...`);
+      try {
+        let slotNum = 0;
+        const nextEmptySlot = () => {
+          while (true) {
+            const rowIdx = Math.floor(slotNum / 2);
+            const side = (slotNum % 2 === 0) ? 'before' : 'after';
+            const cur = cpPhotos[side][rowIdx];
+            slotNum++;
+            if (!cur || (!cur.dataUrl && !cur.fileId)) return { side, rowIdx };
+          }
+        };
+        for (let i = 0; i < files.length; i++) {
+          showProgress(Math.round(((i + 0.5) / files.length) * 100), `正在依序排列照片 (${i + 1}/${files.length})...`);
+          const dataUrl = await compressPhotoToDataUrl(files[i]);
+          const { side, rowIdx } = nextEmptySlot();
+          while (cpPhotos[side].length <= rowIdx) cpPhotos[side].push(null);
+          cpPhotos[side][rowIdx] = { fileId: '', dataUrl };
+        }
+        setCpDirty(true);
+        renderCompletionPhotoPages();
+        await finishProgress(`✅ 已依序排列 ${files.length} 張照片（請按確定修改存至雲端）`, 500);
+      } catch (_) {
+        showLoading(false);
+        alert('照片讀取失敗，請重試。');
+      }
     }
 
     function renderCompletionPhotoPages() {
