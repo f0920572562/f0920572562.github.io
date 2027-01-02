@@ -1065,6 +1065,7 @@
     let _newMsgBannerTimer = null;
 
     function showNewMsgBanner(titleText, bodyText, targetKey) {
+      if (role === 'admin' && !adminSessionToken) return;
       let el = document.getElementById('newMsgBanner');
       if (!el) {
         el = document.createElement('div');
@@ -1798,6 +1799,7 @@
     }
 
     async function poll() {
+      if (role === 'admin' && !adminSessionToken) return;
       const dot = document.getElementById('statusDot');
       const txt = document.getElementById('statusText');
       const scopedSites = (role === 'admin' && adminRegion && adminRegion !== ALL_SITES)
