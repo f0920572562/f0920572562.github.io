@@ -775,7 +775,7 @@
     try { adminRegion = localStorage.getItem('assist_admin_region') || '全部'; } catch (_) {}
     let site = qs.get('site') || ALL_SITES;
     let lane = qs.get('lane') || '即時';
-    let role = qs.get('role') === 'admin' ? 'admin' : (qs.get('role') === 'driver' ? 'driver' : (window.innerWidth >= 768 ? 'admin' : 'driver'));
+    let role = qs.get('role') === 'admin' ? 'admin' : 'driver';
     let lastId = 0;
     const lastIdBySite = {};
     let isInitial = true;
