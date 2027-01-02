@@ -1876,9 +1876,12 @@
               const id = Number(m.id) || 0;
               if (id > (lastIdBySite[s] || 0)) lastIdBySite[s] = id;
               if (id > lastId) lastId = id;
-              if ((role === 'driver' && m.sender === 'admin' && m._sid === mySid) || (role === 'admin' && m.sender === 'driver')) {
+              const isClosedNotice = String(m.text || '').includes('已結案');
+              const pickerEl = document.getElementById('sitePickerOverlay');
+              const driverOnEntry = role === 'driver' && (!site || site === ALL_SITES || (pickerEl && pickerEl.style.display !== 'none' && getComputedStyle(pickerEl).display !== 'none'));
+              if ((role === 'driver' && m.sender === 'admin' && m._sid === mySid && !isClosedNotice && !driverOnEntry) || (role === 'admin' && m.sender === 'driver')) {
                 latestIncoming = m;
-                latestIncomingMeta = { site: s, key };
+                latestIncomingMeta = { site: s, key: role === 'admin' ? key : '' };
                 if (!isInitial && role === 'admin' && (!adminChatOpen || selectedSid !== key)) {
                   unreadCases.set(key, (unreadCases.get(key) || 0) + 1);
                 }
