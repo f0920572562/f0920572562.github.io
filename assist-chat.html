@@ -2226,7 +2226,11 @@
     poll();
     setInterval(poll, 4000);
     checkAppUpdate();
-    setInterval(checkAppUpdate, 60000);
+    setInterval(checkAppUpdate, 20000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkAppUpdate();
+    });
+    window.addEventListener('pageshow', () => checkAppUpdate());
   </script>
 </body>
 </html>
