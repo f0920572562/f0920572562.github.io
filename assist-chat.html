@@ -1511,14 +1511,18 @@
               }
             }
           }
-          const caseSuffixHtml = (showHistory && lastHandledStaff)
-            ? ` · <span class="status-tag" style="margin-left:4px;vertical-align:middle;">${esc(lastHandledStaff)}</span>`
-            : ' · 即時';
+          const staffBadgeHtml = (showHistory && lastHandledStaff)
+            ? `<span class="status-tag">${esc(lastHandledStaff)}</span>`
+            : '';
+          const caseSuffixHtml = (showHistory && lastHandledStaff) ? '' : ' · 即時';
           return `
             <div class="case-card ${actCls}"${waitAttr} onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
                 <div class="case-name">${siteHtml}${caseSuffixHtml}</div>
-                <span class="status-tag ${statusCls}">${statusLabel}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">
+                  ${staffBadgeHtml}
+                  <span class="status-tag ${statusCls}">${statusLabel}</span>
+                </div>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${/^\[IMG:/.test(String(latest.text || '')) ? '📷 [照片]' : esc(latest.text)}` : '尚無訊息'}</div>
               ${(showHistory && latest && Number(latest.id))
