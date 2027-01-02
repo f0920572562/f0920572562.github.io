@@ -7,6 +7,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -21,7 +24,7 @@
       background: #ffffff;
       padding: 46px 56px;
       color: #000000;
-      font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "STKaiti", serif;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "LXGW WenKai TC", "Kaiti TC", "STKaiti", serif;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
       font-size: 12pt;
       line-height: 1.72;
@@ -682,6 +685,9 @@
       if (!JsPdfCtor) return alert('PDF 元件尚未載入完成，請稍後再試。');
       const pages = Array.from(document.querySelectorAll('#contract-preview-stage .a4-page'));
       if (!pages.length) return;
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
       const d = getFormData();
       const filename = `工程契約書_${d.partyBName || '廠商'}.pdf`;
       const pdf = new JsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -691,8 +697,10 @@
         clone.style.left = '0';
         clone.style.top = '0';
         clone.style.transform = 'none';
-        clone.style.zIndex = '-1';
-        clone.style.opacity = '0.01';
+        clone.style.zIndex = '-9999';
+        clone.style.opacity = '1';
+        clone.style.pointerEvents = 'none';
+        clone.style.boxShadow = 'none';
         document.body.appendChild(clone);
         const canvas = await html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: 1122 });
         document.body.removeChild(clone);
