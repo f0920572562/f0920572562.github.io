@@ -1004,7 +1004,7 @@ function renderLocationsList() {
 }
 
 /* 原生相機＋浮水印（支援最多 3 張照片） */
-var MAX_CHECKIN_PHOTOS = 5;
+var MAX_CHECKIN_PHOTOS = 15;
 function openLocationPhotos(locId) {
   STATE.currentLoc = STATE.locations.filter(function(l) { return l.locId === locId; })[0];
   if (!STATE.currentLoc) return;
