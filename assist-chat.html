@@ -208,6 +208,51 @@
       border-color: #d97706;
       color: #92400e;
     }
+    .new-msg-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      width: min(92vw, 440px);
+      background: rgba(15, 23, 42, 0.96);
+      color: #fff;
+      border: 2px solid #22d3ee;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .new-msg-banner.show { display: flex; }
+    .new-msg-banner .nmb-body { min-width: 0; flex: 1; }
+    .new-msg-banner .nmb-title { font-size: 13px; font-weight: 800; color: #67e8f9; margin-bottom: 2px; }
+    .new-msg-banner .nmb-text { font-size: 13px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .new-msg-banner .nmb-btn {
+      flex: 0 0 auto;
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .unread-badge {
+      display: inline-block;
+      margin-left: 6px;
+      background: #ef4444;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      vertical-align: middle;
+    }
     .case-preview { color: var(--muted); font-size: 14px; margin: 8px 0 10px; }
     .case-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .case-btns button { padding: 9px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
@@ -1016,7 +1061,41 @@
       renderAdminChat();
     }
 
-    function triggerNeonAlert(bodyText) {
+    const unreadCases = new Map();
+    let _newMsgBannerTimer = null;
+
+    function showNewMsgBanner(titleText, bodyText, targetKey) {
+      let el = document.getElementById('newMsgBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'newMsgBanner';
+        el.className = 'new-msg-banner';
+        el.innerHTML = '<div class="nmb-body"><div class="nmb-title" id="nmbTitle"></div><div class="nmb-text" id="nmbText"></div></div><button type="button" class="nmb-btn" id="nmbBtn">立即查看</button>';
+        document.body.appendChild(el);
+      }
+      const tEl = el.querySelector('#nmbTitle');
+      const bEl = el.querySelector('#nmbText');
+      const btn = el.querySelector('#nmbBtn');
+      if (tEl) tEl.textContent = titleText || '🔔 有新訊息';
+      if (bEl) bEl.textContent = bodyText || '';
+      if (btn) btn.style.display = targetKey ? 'inline-block' : 'none';
+      el.onclick = () => {
+        el.classList.remove('show');
+        if (targetKey && role === 'admin') openAdminCase(targetKey);
+      };
+      el.classList.add('show');
+      if (_newMsgBannerTimer) clearTimeout(_newMsgBannerTimer);
+      _newMsgBannerTimer = setTimeout(() => { el.classList.remove('show'); }, 6000);
+    }
+
+    function updateUnreadBackBadge() {
+      const total = Array.from(unreadCases.values()).reduce((sum, n) => sum + (Number(n) || 0), 0);
+      const label = total > 0 ? `← 返回監控中心 (${total})` : '← 返回監控中心';
+      const cBack = document.getElementById('composerBackBtn');
+      if (cBack && adminChatOpen) cBack.textContent = label;
+    }
+
+    function triggerNeonAlert(bodyText, meta) {
       const shell = document.getElementById('appShell');
       shell.classList.remove('neon-alert');
       void shell.offsetWidth;
@@ -1024,6 +1103,7 @@
       if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         const now = audioCtx.currentTime;
         [880, 1174.66].forEach((f, i) => {
           const o = audioCtx.createOscillator();
@@ -1036,8 +1116,12 @@
           o.stop(now + i * 0.14 + 0.26);
         });
       } catch (_) {}
+      const cleanBody = /^\[IMG:/.test(String(bodyText || '')) ? '📷 傳送了一張照片' : String(bodyText || '');
+      const titleText = (meta && meta.site) ? `🔔 ${meta.site} 有新訊息` : `🔔 有新訊息`;
+      const targetKey = (meta && meta.key) ? meta.key : '';
+      showNewMsgBanner(titleText, cleanBody, targetKey);
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(`無障礙通知｜${site}`, { body: bodyText });
+        new Notification(`無障礙通知｜${(meta && meta.site) || site}`, { body: cleanBody });
       }
     }
 
@@ -1056,8 +1140,10 @@
       isInitial = true;
       selectedSid = '';
       seen.clear();
+      unreadCases.clear();
       messages.length = 0;
       driverSessions.clear();
+      updateUnreadBackBadge();
       renderViews();
       poll();
     }
@@ -1067,10 +1153,14 @@
     let _driverBusyShown = false;
 
     function openAdminCase(key) {
-      if (key) adminOpenedCases.add(key);
+      if (key) {
+        adminOpenedCases.add(key);
+        unreadCases.delete(key);
+      }
       selectedSid = key;
       adminChatOpen = true;
       toggleAdminChat(true);
+      updateUnreadBackBadge();
       renderViews();
     }
 
@@ -1725,6 +1815,7 @@
           return { s, data };
         }));
         let latestIncoming = null;
+        let latestIncomingMeta = null;
         let okCount = 0;
         let presence = null;
         let nextTyping = '';
@@ -1771,12 +1862,16 @@
               if (sessOptIdx !== -1) sess.msgs.splice(sessOptIdx, 1);
               if (m._lane) sess.lane = m._lane;
               sess.msgs.push(m);
-              sess.msgs.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+              sess.msgs.sort((a, b) => (Number(a.id) || a._createdAt || 0) - (Number(b.id) || b._createdAt || 0));
               const id = Number(m.id) || 0;
               if (id > (lastIdBySite[s] || 0)) lastIdBySite[s] = id;
               if (id > lastId) lastId = id;
               if ((role === 'driver' && m.sender === 'admin' && m._sid === mySid) || (role === 'admin' && m.sender === 'driver')) {
                 latestIncoming = m;
+                latestIncomingMeta = { site: s, key };
+                if (!isInitial && role === 'admin' && (!adminChatOpen || selectedSid !== key)) {
+                  unreadCases.set(key, (unreadCases.get(key) || 0) + 1);
+                }
               }
             }
           }
@@ -1798,8 +1893,9 @@
             });
           }
           adminTypingName = nextTyping;
+          updateUnreadBackBadge();
           renderViews();
-          if (!isInitial && latestIncoming) triggerNeonAlert(latestIncoming.text);
+          if (!isInitial && latestIncoming) triggerNeonAlert(latestIncoming.text, latestIncomingMeta);
           isInitial = false;
           if (dot) dot.className = 'dot';
           const now = new Date();
