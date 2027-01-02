@@ -1920,7 +1920,17 @@ function renderAdminLocations() {
     : (selCount === 1
       ? '<div style="font-size:12px;color:#64748b;margin-bottom:8px;">已勾選 1 個，再勾選 1 個以上即可合併（舊地點將直接刪除）。</div>'
       : '');
-  box.innerHTML = barHtml + list.map(function(l) {
+  var lastMerge = getLastMergeBackup();
+  var undoHtml = lastMerge
+    ? '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px 12px;margin-bottom:10px;">' +
+        '<span style="font-size:12px;font-weight:700;color:#92400e;">上次合併備份（' + esc(lastMerge.savedAt || '') + '，共 ' + (1 + (lastMerge.sources ? lastMerge.sources.length : 0)) + ' 個地點）</span>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<button type="button" class="btn btn-sm btn-primary" style="background:#d97706;border-color:#d97706;" onclick="undoLastMergeLocs()">↩️ 還原上次合併</button>' +
+          '<button type="button" class="btn btn-sm btn-ghost" onclick="clearLastMergeBackup()">關閉</button>' +
+        '</div>' +
+      '</div>'
+    : '';
+  box.innerHTML = undoHtml + barHtml + list.map(function(l) {
     var checked = STATE.selectedMergeLocIds.indexOf(l.locId) !== -1;
     return '<div class="list-item" style="align-items:center;">' +
       '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleMergeLocSelect(\'' + esc(l.locId) + '\', this.checked)" style="width:18px;height:18px;margin-right:10px;flex-shrink:0;cursor:pointer;" />' +
@@ -1988,18 +1998,42 @@ function executeMergeLocs(targetLocId) {
   (STATE.adminMeta.locations || []).forEach(function(l) { locMap[l.locId] = l; });
   var targetLoc = locMap[targetLocId];
   if (!targetLoc) { alert('找不到主打卡地點。'); return; }
+  function getLocRefIds(l) {
+    if (!l) return [];
+    return (l.refPhotoFileIds && l.refPhotoFileIds.length)
+      ? l.refPhotoFileIds.slice()
+      : (l.refPhotoFileId ? String(l.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
+  }
   var mergedRefs = [];
   function pushRefs(l) {
-    if (!l) return;
-    var ids = (l.refPhotoFileIds && l.refPhotoFileIds.length)
-      ? l.refPhotoFileIds
-      : (l.refPhotoFileId ? String(l.refPhotoFileId).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : []);
-    ids.forEach(function(fid) {
+    getLocRefIds(l).forEach(function(fid) {
       if (fid && mergedRefs.indexOf(fid) === -1 && mergedRefs.length < 15) mergedRefs.push(fid);
     });
   }
   pushRefs(targetLoc);
   sourceLocIds.forEach(function(id) { pushRefs(locMap[id]); });
+  var backupSnapshot = {
+    savedAt: new Date().toLocaleString('zh-TW', { hour12: false }),
+    target: {
+      locId: targetLoc.locId,
+      siteId: targetLoc.siteId,
+      locName: targetLoc.locName,
+      sort: Number(targetLoc.sort) || 0,
+      active: targetLoc.active !== false,
+      keepRefFileIds: getLocRefIds(targetLoc)
+    },
+    sources: sourceLocIds.map(function(id) {
+      var l = locMap[id];
+      return l ? {
+        siteId: l.siteId,
+        locName: l.locName,
+        sort: Number(l.sort) || 0,
+        active: l.active !== false,
+        keepRefFileIds: getLocRefIds(l)
+      } : null;
+    }).filter(Boolean)
+  };
+  try { localStorage.setItem('ci_last_merge_backup', JSON.stringify(backupSnapshot)); } catch (_) {}
   setLoading(true, '正在合併打卡地點…');
   callApi('ciAdminSaveLocation', {
     adminToken: STATE.adminToken,
@@ -2026,10 +2060,69 @@ function executeMergeLocs(targetLocId) {
   }).then(function() {
     STATE.selectedMergeLocIds = [];
     closeEditModal();
-    showToast('已合併打卡地點並刪除舊地點');
+    showToast('已合併打卡地點並刪除舊地點（可點「還原上次合併」復原）');
     return loadAdminMeta();
   }).catch(function(err) {
     alert((err && err.message) || '合併失敗');
+  }).finally(function() {
+    setLoading(false);
+  });
+}
+function getLastMergeBackup() {
+  try {
+    var raw = localStorage.getItem('ci_last_merge_backup');
+    if (!raw) return null;
+    var obj = JSON.parse(raw);
+    return (obj && obj.target && Array.isArray(obj.sources) && obj.sources.length) ? obj : null;
+  } catch (_) {
+    return null;
+  }
+}
+function clearLastMergeBackup() {
+  try { localStorage.removeItem('ci_last_merge_backup'); } catch (_) {}
+  renderAdminLocations();
+}
+function undoLastMergeLocs() {
+  var backup = getLastMergeBackup();
+  if (!backup) { alert('目前沒有可還原的合併備份。'); return; }
+  if (!confirm('確定要還原上次合併（' + (backup.savedAt || '') + '）嗎？\n將恢復原本的主地點設定，並重建 ' + backup.sources.length + ' 個被刪除的舊地點與參考照片。')) return;
+  setLoading(true, '正在還原主打卡地點…');
+  var t = backup.target;
+  callApi('ciAdminSaveLocation', {
+    adminToken: STATE.adminToken,
+    locId: t.locId,
+    siteId: t.siteId,
+    locName: t.locName,
+    sort: Number(t.sort) || 0,
+    active: t.active !== false,
+    keepRefFileIds: t.keepRefFileIds || [],
+    refPhotoDataUrls: [],
+    clearRefPhoto: false
+  }).then(function() {
+    var idx = 0;
+    function restoreNext() {
+      if (idx >= backup.sources.length) return Promise.resolve();
+      var s = backup.sources[idx++];
+      setLoading(true, '正在還原舊地點 ' + idx + ' / ' + backup.sources.length + '…');
+      return callApi('ciAdminSaveLocation', {
+        adminToken: STATE.adminToken,
+        locId: '',
+        siteId: s.siteId,
+        locName: s.locName,
+        sort: Number(s.sort) || 0,
+        active: s.active !== false,
+        keepRefFileIds: s.keepRefFileIds || [],
+        refPhotoDataUrls: [],
+        clearRefPhoto: false
+      }).then(restoreNext);
+    }
+    return restoreNext();
+  }).then(function() {
+    try { localStorage.removeItem('ci_last_merge_backup'); } catch (_) {}
+    showToast('✅ 已還原上次合併的打卡地點！');
+    return loadAdminMeta();
+  }).catch(function(err) {
+    alert((err && err.message) || '還原失敗');
   }).finally(function() {
     setLoading(false);
   });
