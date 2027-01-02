@@ -1502,10 +1502,22 @@
           const siteHtml = s.site === '未選擇場別'
             ? `<span onclick="event.stopPropagation();openAssignSiteModal('${esc(s.key)}')" title="點擊指定場別" style="text-decoration:underline;text-decoration-style:dashed;cursor:pointer;">${esc(displaySite)} ✏️</span>`
             : esc(displaySite);
+          let lastHandledStaff = '';
+          if (showHistory) {
+            for (let i = s.msgs.length - 1; i >= 0; i--) {
+              if (s.msgs[i] && s.msgs[i].sender === 'admin' && s.msgs[i]._staff) {
+                lastHandledStaff = s.msgs[i]._staff;
+                break;
+              }
+            }
+          }
+          const caseSuffixHtml = (showHistory && lastHandledStaff)
+            ? ` · <span class="status-tag" style="margin-left:4px;vertical-align:middle;">${esc(lastHandledStaff)}</span>`
+            : ' · 即時';
           return `
             <div class="case-card ${actCls}"${waitAttr} onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
-                <div class="case-name">${siteHtml} · 即時</div>
+                <div class="case-name">${siteHtml}${caseSuffixHtml}</div>
                 <span class="status-tag ${statusCls}">${statusLabel}</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${/^\[IMG:/.test(String(latest.text || '')) ? '📷 [照片]' : esc(latest.text)}` : '尚無訊息'}</div>
