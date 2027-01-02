@@ -588,6 +588,9 @@
         <button type="button" id="btn-cp-print" onclick="handleCpSecondaryExport()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs">🖨️ 列印 / 另存PDF</button>
       </div>
 
+      <!-- 一鍵切換表格標題文字（施工前/施工後 ↔ 1. 2. 3. 4. 5. 6.） -->
+      <button type="button" id="btn-cp-label-mode" onclick="toggleCpLabelMode()" class="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold py-2 px-3 rounded-xl text-xs">🔄 表格標題：施工前／施工後（點此切換為 1. 2. 3. 4. 5. 6.）</button>
+
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
         <span id="cp-count-info">施工前 0 張｜施工後 0 張｜共 1 頁 A4（每頁最多 3 組，第 4 組起自動換第 2 頁）</span>
         <span id="cp-dirty-badge" class="hidden text-amber-600 font-bold">● 有未儲存的變更</span>
@@ -1899,6 +1902,26 @@
       renderCompletionPhotoPages();
     }
 
+    let cpLabelMode = 'beforeAfter'; // 'beforeAfter' | 'numbered'
+
+    function getCpCellLabels(idx) {
+      if (cpLabelMode === 'numbered') {
+        return [String(idx * 2 + 1) + '.', String(idx * 2 + 2) + '.'];
+      }
+      return ['施工前', '施工後'];
+    }
+
+    function toggleCpLabelMode() {
+      cpLabelMode = cpLabelMode === 'beforeAfter' ? 'numbered' : 'beforeAfter';
+      const btn = document.getElementById('btn-cp-label-mode');
+      if (btn) {
+        btn.textContent = cpLabelMode === 'numbered'
+          ? '🔄 表格標題：1. 2. 3. 4. 5. 6.（點此切回 施工前／施工後）'
+          : '🔄 表格標題：施工前／施工後（點此切換為 1. 2. 3. 4. 5. 6.）';
+      }
+      renderCompletionPhotoPages();
+    }
+
     function renderCompletionPhotoPages() {
       const stage = document.getElementById('cp-pages-stage');
       if (!stage) return;
@@ -1921,18 +1944,19 @@
         let rowsHtml = '';
         for (let r = 0; r < 3; r++) {
           const idx = p * 3 + r;
+          const [lblLeft, lblRight] = getCpCellLabels(idx);
           const bItem = cpPhotos.before[idx];
           const aItem = cpPhotos.after[idx];
           const bSrc = bItem && bItem.dataUrl ? bItem.dataUrl : '';
           const aSrc = aItem && aItem.dataUrl ? aItem.dataUrl : '';
           const bCell = bSrc
-            ? `<img src="${bSrc}" alt="施工前 ${idx + 1}" /><button type="button" onclick="removeCompletionPhoto('before', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-7 h-7 rounded-full shadow">✕</button>`
+            ? `<img src="${bSrc}" alt="${lblLeft}" /><button type="button" onclick="removeCompletionPhoto('before', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-7 h-7 rounded-full shadow">✕</button>`
             : makeEmptyBtns('before', idx);
           const aCell = aSrc
-            ? `<img src="${aSrc}" alt="施工後 ${idx + 1}" /><button type="button" onclick="removeCompletionPhoto('after', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-7 h-7 rounded-full shadow">✕</button>`
+            ? `<img src="${aSrc}" alt="${lblRight}" /><button type="button" onclick="removeCompletionPhoto('after', ${idx})" class="cp-no-export absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold w-7 h-7 rounded-full shadow">✕</button>`
             : makeEmptyBtns('after', idx);
           rowsHtml += `
-            <tr><th>施工前</th><th>施工後</th></tr>
+            <tr><th>${lblLeft}</th><th>${lblRight}</th></tr>
             <tr><td>${bCell}</td><td>${aCell}</td></tr>
           `;
         }
@@ -2065,15 +2089,16 @@
         ctx.lineTo(padX + tableW, photoTop);
         ctx.stroke();
 
-        // 精準水平＋垂直置中「施工前」「施工後」
+        // 精準水平＋垂直置中標題（「施工前／施工後」或「1. 2. 3. 4. 5. 6.」）
+        const idx = pageIdx * 3 + r;
+        const [lblLeft, lblRight] = getCpCellLabels(idx);
         ctx.fillStyle = '#000000';
         ctx.font = `600 ${15 * S}px "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('施工前', padX + colW / 2, rowTop + headerH / 2 + 1);
-        ctx.fillText('施工後', padX + colW + colW / 2, rowTop + headerH / 2 + 1);
+        ctx.fillText(lblLeft, padX + colW / 2, rowTop + headerH / 2 + 1);
+        ctx.fillText(lblRight, padX + colW + colW / 2, rowTop + headerH / 2 + 1);
 
-        const idx = pageIdx * 3 + r;
         const bItem = cpPhotos.before[idx];
         const aItem = cpPhotos.after[idx];
         const [bImg, aImg] = await Promise.all([
