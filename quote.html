@@ -1495,9 +1495,9 @@
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-8 gap-1.5 pt-1">
             <button onclick='previewAdminQuote("${q.id}")' class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-1.5 rounded-lg">預覽/匯出</button>
+            <button onclick='openBillingPdfModal("${q.id}", "vendorQuote")' class="bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold py-1.5 rounded-lg">📄 廠商報價單${q.vendorQuoteFile && q.vendorQuoteFile.fileId ? ' ✓' : ''}</button>
             <button onclick='openCompletionPhotos("${q.id}")' class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold py-1.5 rounded-lg">📷 完工照片${getCompletionPhotoBadge(q)}</button>
             <button onclick='openBillingPdfModal("${q.id}", "billing")' class="bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold py-1.5 rounded-lg">📑 請款用${q.billingPdf && q.billingPdf.fileId ? ' ✓' : ''}</button>
-            <button onclick='openBillingPdfModal("${q.id}", "vendorQuote")' class="bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-semibold py-1.5 rounded-lg">📄 廠商報價單${q.vendorQuoteFile && q.vendorQuoteFile.fileId ? ' ✓' : ''}</button>
             <button onclick='window.location.href="contract.html?quoteId="+encodeURIComponent("${q.id}")' class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold py-1.5 rounded-lg">📜 契約書${q.contractData ? ' ✓' : ''}</button>
             <button onclick='openBillingPdfModal("${q.id}", "signedContract")' class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold py-1.5 rounded-lg">✍️ 契約書用印${q.signedContractFile && q.signedContractFile.fileId ? ' ✓' : ''}</button>
             <button onclick='editAdminQuote("${q.id}")' class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold py-1.5 rounded-lg">修改</button>
