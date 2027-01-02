@@ -288,15 +288,9 @@
           查詢／進入填寫
         </button>
 
-        <!-- 管理員專用：查詢現有廠商下拉選單（未登入管理密碼時隱藏下拉選單） -->
+        <!-- 選擇現有廠商下拉選單（不需密碼，直接顯示） -->
         <div class="pt-3 border-t border-slate-200 space-y-2.5">
-          <div id="entry-vendor-unlock-wrap">
-            <button type="button" onclick="unlockEntryVendorPicker()"
-              class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm border border-slate-200 transition">
-              🔍 查詢廠商（管理員專用）
-            </button>
-          </div>
-          <div id="entry-vendor-picker-wrap" class="hidden space-y-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div id="entry-vendor-picker-wrap" class="space-y-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
             <label class="block text-xs font-semibold text-slate-600">選擇現有廠商</label>
             <select id="entry-vendor-select"
               onchange="if(this.value) document.getElementById('entry-taxid').value = this.value;"
@@ -1384,42 +1378,26 @@
     }
 
     function syncEntryVendorPicker() {
-      const unlockWrap = document.getElementById('entry-vendor-unlock-wrap');
-      const pickerWrap = document.getElementById('entry-vendor-picker-wrap');
       const sel = document.getElementById('entry-vendor-select');
-      const unlocked = Boolean(appState.isAdmin);
-      if (unlockWrap) unlockWrap.classList.toggle('hidden', unlocked);
-      if (pickerWrap) pickerWrap.classList.toggle('hidden', !unlocked);
-      if (sel && unlocked) {
-        const prev = sel.value;
-        sel.innerHTML = '<option value="">-- 請選擇現有廠商 --</option>' +
-          (appState.vendors || []).map(v => `<option value="${v.taxId}">${v.name}（${v.taxId}）</option>`).join('');
-        if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
-      } else if (sel) {
-        sel.innerHTML = '<option value="">-- 請選擇現有廠商 --</option>';
-      }
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">-- 請選擇現有廠商 --</option>' +
+        (appState.vendors || []).map(v => `<option value="${v.taxId}">${v.name}（${v.taxId}）</option>`).join('');
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     }
 
-    async function unlockEntryVendorPicker() {
-      if (appState.isAdmin) {
-        syncEntryVendorPicker();
-        return;
-      }
-      const pwd = prompt('請輸入管理員密碼以開啟「查詢廠商」清單：');
-      if (pwd === null) return;
-      if (!pwd.trim()) return alert('請輸入管理員密碼');
-      const res = await callApi({ action: 'adminLogin', password: pwd.trim() }, '驗證管理權限中...');
-      if (!res.ok) return alert(res.error || '密碼錯誤');
-      appState.adminPassword = pwd.trim();
-      appState.isAdmin = true;
-      try { localStorage.setItem('quote_admin_pwd', pwd.trim()); } catch (_) {}
-      appState.quotes = res.quotes || [];
-      appState.vendors = res.vendors || [];
-      appState.defaults = res.defaults || appState.defaults;
-      renderAdminQuotes();
-      renderAdminVendors();
-      fillSettingsForm();
-      syncHeaderLogoutBtn();
+    async function loadPublicVendorsForEntry() {
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'listVendors' })
+        }).then(r => r.json());
+        if (res && res.ok && Array.isArray(res.vendors)) {
+          appState.vendors = res.vendors;
+          syncEntryVendorPicker();
+        }
+      } catch (_) {}
     }
 
     function enterWithSelectedVendor() {
@@ -2503,6 +2481,7 @@
 
     // ===== 自動恢復管理員登入（重新整理不自動登出，且支援 ?view=admin 直接回到報價單管理） =====
     window.addEventListener('DOMContentLoaded', () => {
+      loadPublicVendorsForEntry();
       try {
         const wantAdmin = new URLSearchParams(location.search).get('view') === 'admin';
         const savedPwd = localStorage.getItem('quote_admin_pwd');
