@@ -149,6 +149,20 @@
       cursor: pointer; transition: border-color .15s ease;
     }
     .case-card.active { border-color: var(--neon); }
+    @keyframes neonYellowPulse {
+      0%, 100% {
+        border-color: #facc15;
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65), 0 0 14px rgba(250, 204, 21, 0.45);
+      }
+      50% {
+        border-color: #fef08a;
+        box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.95), 0 0 26px rgba(250, 204, 21, 0.9);
+      }
+    }
+    .case-card.handling {
+      border: 2px solid #facc15;
+      animation: neonYellowPulse 1.3s ease-in-out infinite;
+    }
     .case-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .case-name { font-size: 16px; font-weight: 800; }
     .status-tag {
@@ -156,6 +170,10 @@
       background: #052e16; color: #86efac; border: 1px solid #16a34a;
     }
     .status-tag.open { background: #451a03; color: #fde68a; border-color: #d97706; }
+    .status-tag.handling {
+      background: #422006; color: #fef08a; border: 1px solid #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+    }
     .case-preview { color: var(--muted); font-size: 14px; margin: 8px 0 10px; }
     .case-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .case-btns button { padding: 9px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
@@ -743,10 +761,16 @@
     const mySid = getOrCreateSid();
 
     function parseLaneMeta(rawLane) {
-      const s = String(rawLane || '');
+      let s = String(rawLane || '');
+      let staff = '';
+      const ms = s.match(/\s*\{([^{}]+)\}\s*$/);
+      if (ms) {
+        staff = ms[1].trim();
+        s = s.slice(0, ms.index).trim();
+      }
       const m = s.match(/^(.*?)\s*\[([A-Za-z0-9_-]+)\]\s*$/);
-      if (m) return { lane: m[1].trim() || '即時', sid: m[2].trim() };
-      return { lane: s.trim() || '即時', sid: '' };
+      if (m) return { lane: m[1].trim() || '即時', sid: m[2].trim(), staff };
+      return { lane: s.trim() || '即時', sid: '', staff };
     }
 
     const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1299,7 +1323,19 @@
         document.getElementById('caseList').innerHTML = listEntries.map(s => {
           const latest = s.msgs[s.msgs.length - 1];
           const sClosed = isSessionClosed(s.msgs, s);
-          const actCls = s.key === selectedSid ? 'active' : '';
+          let handlingStaff = '';
+          if (!sClosed) {
+            for (let i = s.msgs.length - 1; i >= 0; i--) {
+              if (s.msgs[i] && s.msgs[i].sender === 'admin') {
+                handlingStaff = s.msgs[i]._staff || '客服';
+                break;
+              }
+            }
+          }
+          const isHandling = !sClosed && !!handlingStaff;
+          const actCls = `${s.key === selectedSid ? 'active' : ''} ${isHandling ? 'handling' : ''}`.trim();
+          const statusCls = sClosed ? '' : (isHandling ? 'handling' : 'open');
+          const statusLabel = sClosed ? '已完成' : (isHandling ? `🟡 ${esc(handlingStaff)} 處理中` : '待處理');
           const displaySite = (s.site === '未選擇場別' && s.lane && s.lane !== '即時') ? s.lane : s.site;
           const siteHtml = s.site === '未選擇場別'
             ? `<span onclick="event.stopPropagation();openAssignSiteModal('${esc(s.key)}')" title="點擊指定場別" style="text-decoration:underline;text-decoration-style:dashed;cursor:pointer;">${esc(displaySite)} ✏️</span>`
@@ -1308,7 +1344,7 @@
             <div class="case-card ${actCls}" onclick="openAdminCase('${esc(s.key)}')">
               <div class="case-top">
                 <div class="case-name">${siteHtml} · 即時</div>
-                <span class="status-tag ${sClosed ? '' : 'open'}">${sClosed ? '已完成' : '待處理'}</span>
+                <span class="status-tag ${statusCls}">${statusLabel}</span>
               </div>
               <div class="case-preview">${latest ? `${latest.sender === 'admin' ? '管理室' : '駕駛'}：${/^\[IMG:/.test(String(latest.text || '')) ? '📷 [照片]' : esc(latest.text)}` : '尚無訊息'}</div>
               ${(showHistory && latest && Number(latest.id))
@@ -1450,7 +1486,8 @@
       const targetSite = sess ? sess.site : (site === ALL_SITES ? '未選擇場別' : site);
       const targetSid = sender === 'admin' ? (sess ? sess.sid : adminAgentId) : mySid;
       const targetLane = sess ? sess.lane : (sender === 'admin' ? (adminAgentName || '管理員') : lane);
-      const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
+      const staffTag = (sender === 'admin' && adminAgentName) ? ` {${adminAgentName}}` : '';
+      const taggedLane = ((targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane) + staffTag;
       const _now = new Date();
       const _pad = n => String(n).padStart(2, '0');
       const localTime = `${_pad(_now.getHours())}:${_pad(_now.getMinutes())}:${_pad(_now.getSeconds())}`;
@@ -1461,6 +1498,7 @@
         _localImg: dataUrl,
         _sid: targetSid,
         _lane: targetLane,
+        _staff: sender === 'admin' ? (adminAgentName || '客服') : '',
         _pending: true,
         _optimistic: true
       };
@@ -1628,6 +1666,7 @@
               m._site = s;
               m._lane = meta.lane;
               m._sid = meta.sid;
+              m._staff = meta.staff || '';
               const isRealImg = /^\[IMG:/.test(String(m.text || ''));
               const matchOpt = (arr) => arr.findIndex(x =>
                 x && x._optimistic &&
@@ -1797,7 +1836,8 @@
       const targetSite = sess ? sess.site : (site === ALL_SITES ? '未選擇場別' : site);
       const targetSid = sender === 'admin' ? (sess ? sess.sid : adminAgentId) : mySid;
       const targetLane = sess ? sess.lane : (sender === 'admin' ? (adminAgentName || '管理員') : lane);
-      const taggedLane = (targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane;
+      const staffTag = (sender === 'admin' && adminAgentName) ? ` {${adminAgentName}}` : '';
+      const taggedLane = ((targetSid && targetSid !== 'LEGACY') ? `${targetLane} [${targetSid}]` : targetLane) + staffTag;
       const _now = new Date();
       const _pad = n => String(n).padStart(2, '0');
       const localTime = `${_pad(_now.getHours())}:${_pad(_now.getMinutes())}:${_pad(_now.getSeconds())}`;
@@ -1807,6 +1847,7 @@
         text,
         _sid: targetSid,
         _lane: targetLane,
+        _staff: sender === 'admin' ? (adminAgentName || '客服') : '',
         _pending: true,
         _optimistic: true
       };
