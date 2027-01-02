@@ -80,6 +80,19 @@
       flex: 1;
       text-align: justify;
     }
+    .num-item {
+      display: flex;
+      align-items: flex-start;
+      margin: 2.5px 0;
+    }
+    .num-code {
+      width: 2.6em;
+      flex-shrink: 0;
+    }
+    .num-text {
+      flex: 1;
+      text-align: justify;
+    }
     .sub-item {
       display: flex;
       align-items: flex-start;
@@ -112,20 +125,29 @@
     }
     .preview-stage {
       width: 100%;
-      overflow-x: auto;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
       padding: 8px 0 32px;
+    }
+    .a4-scaler {
+      transform-origin: top left;
     }
     @media print {
       @page { size: A4 portrait; margin: 0; }
       body { background: #ffffff !important; }
       .no-print { display: none !important; }
-      .preview-stage { overflow: visible !important; padding: 0 !important; }
+      .preview-stage { overflow: visible !important; padding: 0 !important; display: block !important; gap: 0 !important; }
+      .a4-scaler { width: auto !important; height: auto !important; transform: none !important; }
       .a4-page {
         width: 210mm !important;
         height: 297mm !important;
         padding: 12mm 15mm !important;
         box-shadow: none !important;
         margin: 0 !important;
+        transform: none !important;
         page-break-after: always;
         break-after: page;
         overflow: hidden !important;
@@ -139,11 +161,15 @@
 </head>
 <body>
   <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow no-print">
-    <div class="font-bold text-base">📜 工程契約書（自動帶入報價單）</div>
-    <button type="button" onclick="window.location.href='quote.html'" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-semibold">← 返回報價單管理</button>
+    <div class="font-bold text-base">📜 工程契約書</div>
   </header>
 
-  <main class="max-w-5xl mx-auto p-3 sm:p-4 space-y-4">
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-2 pb-4 space-y-3">
+    <!-- 返回報價單管理按鈕（置於工程契約書標題下方） -->
+    <div class="no-print">
+      <button type="button" onclick="window.location.href='quote.html?view=admin'" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm">← 返回報價單管理</button>
+    </div>
+
     <!-- 互動式欄位編輯區 -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4 no-print">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
@@ -153,8 +179,8 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="saveContractToCloud()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">✅ 儲存至雲端</button>
-          <button type="button" onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">🖨️ 列印 / 另存 PDF</button>
-          <button type="button" onclick="exportContractPdf()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">📄 匯出 PDF 檔</button>
+          <button type="button" id="btn-contract-print" onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">🖨️ 列印 / 另存 PDF</button>
+          <button type="button" id="btn-contract-pdf" onclick="exportContractPdf()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm">📄 匯出 PDF 檔</button>
         </div>
       </div>
 
@@ -366,25 +392,28 @@
       const B = (v) => `<span class="blue-val">${esc(v || '__________')}</span>`;
       const chk = (name) => d.partyAName === name ? '■' : '□';
       const sub = (num, html) => `<div class="sub-item"><div class="sub-num">${num}.</div><div class="sub-text">${html}</div></div>`;
+      const ni = (code, text) => `<div class="num-item"><div class="num-code">${code}</div><div class="num-text">${text}</div></div>`;
+      const wrapPage = (inner, extraStyle = '') => `<div class="a4-scaler"><div class="a4-page" style="${extraStyle}">${inner}</div></div>`;
 
-      document.getElementById('contract-preview-stage').innerHTML = `
-        <!-- 第 1 頁：工程契約書（第一條～第五條第 7 項） -->
-        <div class="a4-page">
-          <h1>工程契約書</h1>
-          <div class="party-header">
-            <div class="party-header-label">立約書人：</div>
-            <div class="party-header-rows">
-              <div class="party-header-row"><span>${esc(d.partyAName)}</span><span>（以下簡稱甲方）</span></div>
-              <div class="party-header-row"><span>${B(d.partyBName)}</span><span>（以下簡稱乙方）</span></div>
+      document.getElementById('contract-preview-stage').innerHTML = [
+        // 第 1 頁：工程契約書（第一條～第五條第 7 項，貼齊頁尾）
+        wrapPage(`
+          <div>
+            <h1>工程契約書</h1>
+            <div class="party-header">
+              <div class="party-header-label">立約書人：</div>
+              <div class="party-header-rows">
+                <div class="party-header-row"><span>${esc(d.partyAName)}</span><span>（以下簡稱甲方）</span></div>
+                <div class="party-header-row"><span>${B(d.partyBName)}</span><span>（以下簡稱乙方）</span></div>
+              </div>
             </div>
+            <p class="clause-p" style="margin-top:14px;">雙方同意契約條件如下：</p>
+            <p class="clause-p">第一條、工程地點：${B(d.projectName)}</p>
+            <p class="clause-p">第二條、工程期限：自中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日起至中華民國 ${B(e.y)} 年 ${B(e.m)} 月 ${B(e.d)} 日止。</p>
+            <p class="clause-p">第三條、工程總價：新台幣 ${B(d.total)} 元整(含稅) 。</p>
+            <p class="clause-p">第四條、工程項目：詳契約附件報價單項目內容。</p>
+            <p class="clause-p">第五條、特約事項：</p>
           </div>
-
-          <p class="clause-p" style="margin-top:16px;">雙方同意契約條件如下：</p>
-          <p class="clause-p">第一條、工程地點：${B(d.projectName)}</p>
-          <p class="clause-p">第二條、工程期限：自中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日起至中華民國 ${B(e.y)} 年 ${B(e.m)} 月 ${B(e.d)} 日止。</p>
-          <p class="clause-p">第三條、工程總價：新台幣 ${B(d.total)} 元整(含稅) 。</p>
-          <p class="clause-p">第四條、工程項目：詳契約附件報價單項目內容。</p>
-          <p class="clause-p">第五條、特約事項：</p>
           ${sub(1, `乙方須針對本契約之工程項目與建置設備予以${B(d.warranty)}（自甲方驗收合格次日起算）。保固期內若設備或工程品質出現疵漏、損壞或效能不符，乙方應於接獲甲方通知後 ${B(d.repairDays)} 日內負責免費修復或更換新品，若因人為故意破壞造成之損壞則不在此限。若乙方未於期限內修復，甲方得逕行委託第三人修復，其費用由乙方全額負擔，或自保固保證金／未付工程款中扣除。`)}
           ${sub(2, `乙方工程項目須依現行法令規範執行，如有違反任何環保、消防、建築或勞安等違法事項，由乙方全權負責與甲方無涉；如因此導致甲方遭受主管機關處罰、停工或第三人求償，乙方應賠償甲方因此所受之一切損害與律師費用。`)}
           ${sub(3, `乙方工程進行時，任何施做作業，如造成甲方、現場車輛、建築物、既有設施或任何第三人之財物損壞，乙方須負完全之修復及損害賠償責任。`)}
@@ -392,41 +421,42 @@
           ${sub(5, `甲方於工程契約簽立時預付工程總價 ${B(d.depositPct + '%作為訂金予乙方')}，乙方工程完成後待甲方驗收${B('完成支付總價 ' + d.finalPct + '%')}。`)}
           ${sub(6, `因氣候或人力不可抗拒之因素，致使工程無法進行或中斷，乙方須立即書面通知甲方，雙方另行協議合理展延工期，惟上述中斷因素消除後，乙方應立即進場恢復完成工程。`)}
           ${sub(7, `乙方所使用之材料、項目、作業方式須符合政府法令及規範，如有違法事項由乙方全權負責與甲方無涉，如損害甲方權益，乙方應負責損害賠償責任。`)}
-        </div>
+        `, 'display:flex;flex-direction:column;justify-content:space-between;line-height:1.78;'),
 
-        <!-- 第 2 頁：工程契約書（續第五條 8~9、第六條～第八條） -->
-        <div class="a4-page">
+        // 第 2 頁：續第五條 8~9、第六條～第八條（貼齊頁尾）
+        wrapPage(`
           ${sub(8, `未經甲方書面同意，乙方不得將本契約權利義務移轉第三人。`)}
           ${sub(9, `乙方保證其所提供之所有工程材料、設備均為全新且品質優良之正品，其規格、型號及性能必須完全符合契約附件報價單之約定。乙方之施作工法、技術與作業方式，均須符合政府現行法令、技術法規及業界專業標準。`)}
+          <div>
+            <p class="clause-p">第六條、違約罰則：</p>
+            ${sub(1, `乙方須依照甲方日期施工，如工期延宕 1 日須扣除工程總價 1%作為違約金，不足日以 1 日計算，本違約金得由甲方於應付乙方之工程款中扣除，乙方不得異議。若延宕天數超過三十天，甲方有權書面終止本契約。`)}
+            ${sub(2, `乙方未依各項工程規格施作或施工不實、工程疏失等，造成甲方或第三人損害，乙方應就實際造成損害負賠償責任。`)}
+            ${sub(3, `甲方未依契約規範支付工程尾款，每延遲 1 日，須賠償乙方工程總價 1%作為違約金。`)}
+            ${sub(4, `乙方於簽約後，無正當理由遲未依第二條期限規定進場施工，超過期限逾 15 日，甲方有權解除契約。`)}
+          </div>
+          <div>
+            <p class="clause-p">第七條、智慧財產權保障條款：</p>
+            ${sub(1, `乙方保證其於本工程所使用之所有硬體設備、軟體、系統韌體、設計圖說及技術工法，均已取得合法授權或擁有完整權利，絕無侵犯任何第三人之專利權、著作權、商標權、營業秘密或其他智慧財產權之情事。`)}
+            ${sub(2, `若有第三人向甲方主張其智慧財產權受侵害，或有涉嫌侵權之爭議時，乙方接獲通知後應立即自費聘請律師為甲方處理並出面協調，全權負責解決所有紛爭。`)}
+            ${sub(3, `如因上述智慧財產權爭議，導致甲方遭法院禁制令限制使用該設備，或遭第三人請求損害賠償時，乙方應全額負擔甲方所受之一切損害（包含訴訟費、律師費、和解金及判決賠償金額）。同時，乙方應在不影響甲方營運之前提下，採取下列補救措施之一：(1) 自費為甲方取得繼續使用該設備之合法授權。(2) 自費以不影響原契約規格與功能之非侵權合法新品更換該設備。`)}
+          </div>
+          <div>
+            <p class="clause-p">第八條、施工安全：</p>
+            ${sub(1, `乙方應遵照職業安全衛生法及承攬商作業安全衛生注意事項同意書規定辦理，如因乙方或其雇用人員違反法令，乙方應自行負擔全部法律責任。`)}
+            ${sub(2, `乙方施工承作應投保相關保險，並對施工現場做好安全管理，如因意外發生任何損害，概與甲方無涉。`)}
+          </div>
+        `, 'display:flex;flex-direction:column;justify-content:space-between;line-height:1.78;'),
 
-          <p class="clause-p" style="margin-top:12px;">第六條、違約罰則：</p>
-          ${sub(1, `乙方須依照甲方日期施工，如工期延宕 1 日須扣除工程總價 1%作為違約金，不足日以 1 日計算，本違約金得由甲方於應付乙方之工程款中扣除，乙方不得異議。若延宕天數超過三十天，甲方有權書面終止本契約。`)}
-          ${sub(2, `乙方未依各項工程規格施作或施工不實、工程疏失等，造成甲方或第三人損害，乙方應就實際造成損害負賠償責任。`)}
-          ${sub(3, `甲方未依契約規範支付工程尾款，每延遲 1 日，須賠償乙方工程總價 1%作為違約金。`)}
-          ${sub(4, `乙方於簽約後，無正當理由遲未依第二條期限規定進場施工，超過期限逾 15 日，甲方有權解除契約。`)}
-
-          <p class="clause-p" style="margin-top:12px;">第七條、智慧財產權保障條款：</p>
-          ${sub(1, `乙方保證其於本工程所使用之所有硬體設備、軟體、系統韌體、設計圖說及技術工法，均已取得合法授權或擁有完整權利，絕無侵犯任何第三人之專利權、著作權、商標權、營業秘密或其他智慧財產權之情事。`)}
-          ${sub(2, `若有第三人向甲方主張其智慧財產權受侵害，或有涉嫌侵權之爭議時，乙方接獲通知後應立即自費聘請律師為甲方處理並出面協調，全權負責解決所有紛爭。`)}
-          ${sub(3, `如因上述智慧財產權爭議，導致甲方遭法院禁制令限制使用該設備，或遭第三人請求損害賠償時，乙方應全額負擔甲方所受之一切損害（包含訴訟費、律師費、和解金及判決賠償金額）。同時，乙方應在不影響甲方營運之前提下，採取下列補救措施之一：(1) 自費為甲方取得繼續使用該設備之合法授權。(2) 自費以不影響原契約規格與功能之非侵權合法新品更換該設備。`)}
-
-          <p class="clause-p" style="margin-top:12px;">第八條、施工安全：</p>
-          ${sub(1, `乙方應遵照職業安全衛生法及承攬商作業安全衛生注意事項同意書規定辦理，如因乙方或其雇用人員違反法令，乙方應自行負擔全部法律責任。`)}
-          ${sub(2, `乙方施工承作應投保相關保險，並對施工現場做好安全管理，如因意外發生任何損害，概與甲方無涉。`)}
-        </div>
-
-        <!-- 第 3 頁：第九條＋立契約書人 -->
-        <div class="a4-page">
+        // 第 3 頁：第九條＋立契約書人（不變）
+        wrapPage(`
           <p class="clause-p">第九條、因本契約發生爭議，雙方約定以甲方所在地為第一審管轄法院。</p>
           <p class="clause-p" style="margin-top:24px;">立契約書人：</p>
-
           <div class="sig-block">
             <div>甲　　　方：${esc(d.partyAName)}</div>
             <div>簽約代表人：${esc(d.partyARep)}</div>
             <div>地　　　址：${esc(d.partyAAddr)}</div>
             <div>統　　　編：${esc(d.partyATaxId)}</div>
           </div>
-
           <div class="sig-block" style="margin-top:42px;">
             <div>乙　　　方：${B(d.partyBName)}</div>
             <div>簽約代表人：${B(d.partyBRep)}</div>
@@ -434,106 +464,110 @@
             <div>統　　　編：${B(d.partyBTaxId)}</div>
             <div>電　　　話：${B(d.partyBTel)}</div>
           </div>
-        </div>
+        `),
 
-        <!-- 第 4 頁：承攬商作業安全衛生注意事項同意書 -->
-        <div class="a4-page" style="font-size:12pt;line-height:1.62;">
-          <h2>承攬商作業安全衛生注意事項同意書</h2>
-          <div class="cjk-item"><div class="cjk-num">一、</div><div class="cjk-text">本人（公司）願遵守勞工安全衛生法、空氣污染防治法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據政府採購法第一百零一條規定辦理終止或解除契約等處分無異議。</div></div>
-          <div class="cjk-item"><div class="cjk-num">二、</div><div class="cjk-text">本人（公司）願遵守勞工安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；在施工期間若有動火作業或可能危及學生上課活動時，除配置必要之安全防護設施外，必向貴公司環安衛組及使用單位申請管制作業。若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</div></div>
-          <div class="cjk-item"><div class="cjk-num">三、</div><div class="cjk-text">本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</div></div>
-          <div class="cjk-item"><div class="cjk-num">四、</div><div class="cjk-text">本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</div></div>
-          <div class="cjk-item"><div class="cjk-num">五、</div><div class="cjk-text">本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</div></div>
-          <div class="cjk-item"><div class="cjk-num">六、</div><div class="cjk-text">二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</div></div>
-          <div class="cjk-item"><div class="cjk-num">七、</div><div class="cjk-text">本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</div></div>
-          <div class="cjk-item"><div class="cjk-num">八、</div><div class="cjk-text">本注意事項同意書由本人（公司）雙方各執一份，修改時並應再以書面為之。</div></div>
-          <p class="clause-p" style="margin-top:6px;">本同意書附件：承攬商作業安全衛生注意事項、承攬作業原事業單位施工相關事項</p>
-          <p class="clause-p">本人（公司）<span class="blue-val" style="text-decoration:underline;">${esc(d.partyBName || '__________')}</span> 確已了解及知悉上述承攬商作業安全衛生注意事項及附件內容，並將確實遵守及配合上述規定及要求，若有違反上述規定，將無異議接受處罰。</p>
-          <div style="margin-top:16px;line-height:1.95;">
-            <div>本人（公司）：${B(d.partyBName)}</div>
-            <div>統 一 編 號：${B(d.partyBTaxId)}</div>
-            <div>地　　　址：${B(d.partyBAddr)}</div>
-            <div>負　責　人：${B(d.partyBRep)}</div>
-            <div>連 絡 電 話：${B(d.partyBTel)}</div>
-            <div style="margin-top:6px;letter-spacing:4px;">中華民國 ${B(s.y)} 年 ${B(s.m)} 月 ${B(s.d)} 日</div>
+        // 第 4 頁：承攬商作業安全衛生注意事項同意書（日期分散對齊貼齊頁尾）
+        wrapPage(`
+          <div>
+            <h2>承攬商作業安全衛生注意事項同意書</h2>
+            <div class="cjk-item"><div class="cjk-num">一、</div><div class="cjk-text">本人（公司）願遵守勞工安全衛生法、空氣污染防治法、水污染防治法、廢棄物清理法、噪音管制法及其他工安環保相關法令規定，落實各項施工安全衛生管理。若有不符貴公司施工安全及環境保護相關規定，被貴公司提報改善需求項目，應確實改善完成；如有違反規定情節重大者，同意依據政府採購法第一百零一條規定辦理終止或解除契約等處分無異議。</div></div>
+            <div class="cjk-item"><div class="cjk-num">二、</div><div class="cjk-text">本人（公司）願遵守勞工安全衛生法採取必要之防護措施，提供所屬人員必要之防護設備及器材以維護施工安全，並嚴格遵行安全作業規定，如因預防措施不足或所屬施工人員失誤，所引起之一切損失、人員傷害及觸犯法令之刑責問題等，概由本人（公司）負完全責任；在施工期間若有動火作業或可能危及學生上課活動時，除配置必要之安全防護設施外，必向貴公司環安衛組及使用單位申請管制作業。若損及本公司人員財物或其他第三者時，本人（公司）應負責賠償。</div></div>
+            <div class="cjk-item"><div class="cjk-num">三、</div><div class="cjk-text">本人（公司）已熟知貴公司承攬商作業安全衛生注意事項所有內容。</div></div>
+            <div class="cjk-item"><div class="cjk-num">四、</div><div class="cjk-text">本人（公司）已熟知承攬貴公司之工作項目與場所可能潛在之危害因素，並填報承攬作業原事業單位施工相關事項。</div></div>
+            <div class="cjk-item"><div class="cjk-num">五、</div><div class="cjk-text">本人（公司）已承攬之全部或部分勞務交付承攬時，本人需告知再承攬人遵守本要點各項規定。</div></div>
+            <div class="cjk-item"><div class="cjk-num">六、</div><div class="cjk-text">二家以上承攬商共同作業時，需互推一人為安全負責人負責安全衛生業務。</div></div>
+            <div class="cjk-item"><div class="cjk-num">七、</div><div class="cjk-text">本注意事項同意書視同工程合約之一部分，凡工程發包簽訂均應合併簽署本同意書，並確實遵行。</div></div>
+            <div class="cjk-item"><div class="cjk-num">八、</div><div class="cjk-text">本注意事項同意書由本人（公司）雙方各執一份，修改時並應再以書面為之。</div></div>
+            <p class="clause-p" style="margin-top:6px;">本同意書附件：承攬商作業安全衛生注意事項、承攬作業原事業單位施工相關事項</p>
+            <p class="clause-p">本人（公司）<span class="blue-val" style="text-decoration:underline;">${esc(d.partyBName || '__________')}</span> 確已了解及知悉上述承攬商作業安全衛生注意事項及附件內容，並將確實遵守及配合上述規定及要求，若有違反上述規定，將無異議接受處罰。</p>
+            <div style="margin-top:14px;line-height:1.95;">
+              <div>本人（公司）：${B(d.partyBName)}</div>
+              <div>統 一 編 號：${B(d.partyBTaxId)}</div>
+              <div>地　　　址：${B(d.partyBAddr)}</div>
+              <div>負　責　人：${B(d.partyBRep)}</div>
+              <div>連 絡 電 話：${B(d.partyBTel)}</div>
+            </div>
           </div>
-        </div>
+          <div style="display:flex;justify-content:space-between;padding:0 6px;letter-spacing:2px;">
+            <span>中</span><span>華</span><span>民</span><span>國</span><span>${B(s.y)}</span><span>年</span><span>${B(s.m)}</span><span>月</span><span>${B(s.d)}</span><span>日</span>
+          </div>
+        `, 'display:flex;flex-direction:column;justify-content:space-between;font-size:12pt;line-height:1.6;'),
 
-        <!-- 第 5 頁：1 一般規定 ～ 2 作業中注意事項（2.1~2.9） -->
-        <div class="a4-page" style="font-size:12pt;line-height:1.58;">
+        // 第 5 頁：1 一般規定 ～ 2 作業中注意事項（2.1~2.9，全部掛行切齊）
+        wrapPage(`
           <div style="font-weight:700;margin-bottom:4px;">1 一般規定</div>
-          <p class="clause-p">1.1 承攬商必須遵守有關勞工法令及本公司有關之安全衛生規章。</p>
-          <p class="clause-p">1.2 承攬商之再承攬人，其責任與義務與承攬人相同，亦需遵照本作業辦法。</p>
-          <p class="clause-p">1.3 承攬商於工程開工作業前，為工作場所環境可能潛在危險、消防設施及安全衛生規定事項，應採取必要之防範措施。</p>
-          <p class="clause-p">1.4 承攬廠商所聘僱之工作人員需年滿 18 歲，投保勞工保險或意外險。</p>
-          <p class="clause-p">1.5 入場作業勞工，應由承攬商進行必要之安全衛生教育訓練。</p>
-          <p class="clause-p">1.6 『共同作業』承攬商，於承攬工程開工前一週，應組成『安全衛生協議組織』，並遵守協議規定及決議事項。</p>
-          <p class="clause-p">1.7 承攬商應與自行召募之再承攬人組成『廠商安全衛生協議組織』，並擔任負責人。</p>
-          <p class="clause-p">1.8 施工期間，承攬商應擬定緊急應變計畫，對於可能發生之災害及意外事故，事先採取必要之防護措施。</p>
-          <p class="clause-p">1.9 有關協議事項、會議記錄、緊急應變計畫，均應妥善保管，本公司於必要時得要求檢視。</p>
-          <p class="clause-p">1.10 因預防措施不足及疏於管理、教育，造成人員傷害、工作損失、觸犯法令之一切責任，由承攬商負完全責任。</p>
-          <p class="clause-p">1.11 承攬商需填寫「動火工作安全許可證」，遵守動火申請、許可、防護等作業規定，並會本公司環安衛組單位認可後實施。</p>
-          <p class="clause-p">1.12 本公司對於承攬商之作業設施或作業方法，認為有危害人員安全顧慮時，得隨時令其停工，至危害消失為止。</p>
-          <p class="clause-p">1.13 作業人員進入工作場所，應依作業特性，配帶必要之個人安全衛生防護具。</p>
-          <p class="clause-p">1.14 危險性機械設備操作人員，需依法取得合格執照，始可操作。</p>
-          <p class="clause-p">1.15 承攬商對於所僱用之工作人員，應實施必要之安全衛生教育訓練及災害預防訓練。</p>
-          <p class="clause-p">1.16 承攬商必須負責施工現場環境清潔、整頓，工程所產生之廢棄物應自行清除。</p>
+          ${ni('1.1', '承攬商必須遵守有關勞工法令及本公司有關之安全衛生規章。')}
+          ${ni('1.2', '承攬商之再承攬人，其責任與義務與承攬人相同，亦需遵照本作業辦法。')}
+          ${ni('1.3', '承攬商於工程開工作業前，為工作場所環境可能潛在危險、消防設施及安全衛生規定事項，應採取必要之防範措施。')}
+          ${ni('1.4', '承攬廠商所聘僱之工作人員需年滿 18 歲，投保勞工保險或意外險。')}
+          ${ni('1.5', '入場作業勞工，應由承攬商進行必要之安全衛生教育訓練。')}
+          ${ni('1.6', '『共同作業』承攬商，於承攬工程開工前一週，應組成『安全衛生協議組織』，並遵守協議規定及決議事項。')}
+          ${ni('1.7', '承攬商應與自行召募之再承攬人組成『廠商安全衛生協議組織』，並擔任負責人。')}
+          ${ni('1.8', '施工期間，承攬商應擬定緊急應變計畫，對於可能發生之災害及意外事故，事先採取必要之防護措施。')}
+          ${ni('1.9', '有關協議事項、會議記錄、緊急應變計畫，均應妥善保管，本公司於必要時得要求檢視。')}
+          ${ni('1.10', '因預防措施不足及疏於管理、教育，造成人員傷害、工作損失、觸犯法令之一切責任，由承攬商負完全責任。')}
+          ${ni('1.11', '承攬商需填寫「動火工作安全許可證」，遵守動火申請、許可、防護等作業規定，並會本公司環安衛組單位認可後實施。')}
+          ${ni('1.12', '本公司對於承攬商之作業設施或作業方法，認為有危害人員安全顧慮時，得隨時令其停工，至危害消失為止。')}
+          ${ni('1.13', '作業人員進入工作場所，應依作業特性，配帶必要之個人安全衛生防護具。')}
+          ${ni('1.14', '危險性機械設備操作人員，需依法取得合格執照，始可操作。')}
+          ${ni('1.15', '承攬商對於所僱用之工作人員，應實施必要之安全衛生教育訓練及災害預防訓練。')}
+          ${ni('1.16', '承攬商必須負責施工現場環境清潔、整頓，工程所產生之廢棄物應自行清除。')}
 
           <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">2 作業中注意事項</div>
-          <p class="clause-p">2.1 工作中需穿著工作服、戴安全帽、工作鞋。</p>
-          <p class="clause-p">2.2 危險區域應設置警告標示。</p>
-          <p class="clause-p">2.3 易燃物應標示並隔離存放。</p>
-          <p class="clause-p">2.4 人員不得搭乘堆高機或吊車等搬運機具。</p>
-          <p class="clause-p">2.5 嚴禁使用堆高機當作工作平台。</p>
-          <p class="clause-p">2.6 充氣瓶使用，必須分類並做好管理。</p>
-          <p class="clause-p">2.7 每日作業前，應實施作業前安全裝備檢查及機具檢點。</p>
-          <p class="clause-p">2.8 吊掛作業下方嚴禁人員行走或逗留。</p>
-          <p class="clause-p">2.9 不得任意啟動非所屬單位內機器開關。</p>
-        </div>
+          ${ni('2.1', '工作中需穿著工作服、戴安全帽、工作鞋。')}
+          ${ni('2.2', '危險區域應設置警告標示。')}
+          ${ni('2.3', '易燃物應標示並隔離存放。')}
+          ${ni('2.4', '人員不得搭乘堆高機或吊車等搬運機具。')}
+          ${ni('2.5', '嚴禁使用堆高機當作工作平台。')}
+          ${ni('2.6', '充氣瓶使用，必須分類並做好管理。')}
+          ${ni('2.7', '每日作業前，應實施作業前安全裝備檢查及機具檢點。')}
+          ${ni('2.8', '吊掛作業下方嚴禁人員行走或逗留。')}
+          ${ni('2.9', '不得任意啟動非所屬單位內機器開關。')}
+        `, 'font-size:12pt;line-height:1.58;'),
 
-        <!-- 第 6 頁：2.10~2.12、3 高架作業規定、4 電氣作業安全 -->
-        <div class="a4-page" style="font-size:12pt;line-height:1.58;">
-          <p class="clause-p">2.10 經常定期檢查及保養機械設備。</p>
-          <p class="clause-p">2.11 正確使用防護具，防護具應檢點。</p>
-          <p class="clause-p">2.12 電器接線應按指定開關箱接用，絕緣損壞之電器用品嚴禁使用。</p>
+        // 第 6 頁：2.10~2.12、3 高架作業規定、4 電氣作業安全（全部掛行切齊）
+        wrapPage(`
+          ${ni('2.10', '經常定期檢查及保養機械設備。')}
+          ${ni('2.11', '正確使用防護具，防護具應檢點。')}
+          ${ni('2.12', '電器接線應按指定開關箱接用，絕緣損壞之電器用品嚴禁使用。')}
 
           <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">3 高架作業規定</div>
-          <p class="clause-p">3.1 高度 2 公尺以上之高架作業，應使用作業平台或施工架。</p>
-          <p class="clause-p">3.2 高架作業應設置安全防護措施：護欄、人員上下用爬梯及施工架之強度規格，需符合國家安全標準。</p>
-          <p class="clause-p">3.3 承攬商僱用高架作業人員，應先查核健康狀況，凡有高架作業勞工保護措施標準規定限制之情況，禁止其從事高架作業。</p>
-          <p class="clause-p">3.4 高架作業施工場所之周圍，應設置警告標示及安全圍籬，以警告或防止與作業無關人員進入危險區。</p>
-          <p class="clause-p">3.5 接近架空電路之高架作業，應先作好絕緣防護措施或設置屏蔽及警告標示等防護措施，以防止感電危害。</p>
-          <p class="clause-p">3.6 施工架之設置、連結、支撐材、衍條、防護設施等應依相關法規要求設置。</p>
-          <p class="clause-p">3.7 於有掉落危險顧慮之開口部，應設置適當強度之護欄，並設立警告標示。</p>
-          <p class="clause-p">3.8 高架作業施工人員，其使用安全帶、安全索，應考慮施工地點至地面之高度，調整適當長度，並將安全索確實繫牢於附近高出腰部之堅固構造物上，必要時可設置安全母索，以供繫掛安全帶。</p>
-          <p class="clause-p">3.9 每日作業前需確實檢查安全防護措施，及自主檢查作業。</p>
+          ${ni('3.1', '高度 2 公尺以上之高架作業，應使用作業平台或施工架。')}
+          ${ni('3.2', '高架作業應設置安全防護措施：護欄、人員上下用爬梯及施工架之強度規格，需符合國家安全標準。')}
+          ${ni('3.3', '承攬商僱用高架作業人員，應先查核健康狀況，凡有高架作業勞工保護措施標準規定限制之情況，禁止其從事高架作業。')}
+          ${ni('3.4', '高架作業施工場所之周圍，應設置警告標示及安全圍籬，以警告或防止與作業無關人員進入危險區。')}
+          ${ni('3.5', '接近架空電路之高架作業，應先作好絕緣防護措施或設置屏蔽及警告標示等防護措施，以防止感電危害。')}
+          ${ni('3.6', '施工架之設置、連結、支撐材、衍條、防護設施等應依相關法規要求設置。')}
+          ${ni('3.7', '於有掉落危險顧慮之開口部，應設置適當強度之護欄，並設立警告標示。')}
+          ${ni('3.8', '高架作業施工人員，其使用安全帶、安全索，應考慮施工地點至地面之高度，調整適當長度，並將安全索確實繫牢於附近高出腰部之堅固構造物上，必要時可設置安全母索，以供繫掛安全帶。')}
+          ${ni('3.9', '每日作業前需確實檢查安全防護措施，及自主檢查作業。')}
 
           <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">4 電氣作業安全</div>
-          <p class="clause-p">4.1 非確知該電路已停止送電，切勿接觸電路內部。</p>
-          <p class="clause-p">4.2 檢驗電路是否有電，應使用檢電器。</p>
-          <p class="clause-p">4.3 不得以電線或其他金屬線代替保險絲。</p>
-          <p class="clause-p">4.4 電線上不可懸掛物品。</p>
-          <p class="clause-p">4.5 不可在電線上接裝過多電器，以防過載。</p>
-          <p class="clause-p">4.6 電器、電線絕緣破損時，應即停止使用。</p>
-          <p class="clause-p">4.7 電器起火，應以乾粉滅火器撲滅。</p>
-          <p class="clause-p">4.8 高架電焊作業，需確實鋪設防火遮蔽。</p>
-          <p class="clause-p">4.9 電焊機需加裝防電擊裝置。</p>
-        </div>
+          ${ni('4.1', '非確知該電路已停止送電，切勿接觸電路內部。')}
+          ${ni('4.2', '檢驗電路是否有電，應使用檢電器。')}
+          ${ni('4.3', '不得以電線或其他金屬線代替保險絲。')}
+          ${ni('4.4', '電線上不可懸掛物品。')}
+          ${ni('4.5', '不可在電線上接裝過多電器，以防過載。')}
+          ${ni('4.6', '電器、電線絕緣破損時，應即停止使用。')}
+          ${ni('4.7', '電器起火，應以乾粉滅火器撲滅。')}
+          ${ni('4.8', '高架電焊作業，需確實鋪設防火遮蔽。')}
+          ${ni('4.9', '電焊機需加裝防電擊裝置。')}
+        `, 'font-size:12pt;line-height:1.58;'),
 
-        <!-- 第 7 頁：5 事故通報、6 罰則、承攬作業原事業單位施工相關事項 -->
-        <div class="a4-page" style="font-size:12pt;line-height:1.58;">
+        // 第 7 頁：5 事故通報、6 罰則、承攬作業原事業單位施工相關事項（全部掛行切齊）
+        wrapPage(`
           <div style="font-weight:700;margin-bottom:4px;">5 事故通報</div>
-          <p class="clause-p">5.1 發現者即時以口頭通知承攬人之監工或工地負責人，並由負責人即時告知本公司負責人員(發包人員)。</p>
-          <p class="clause-p">5.2 承攬人之監工或工地負責人，應立即設法搶救並立刻將傷患送往附近醫療院所治療，同時瞭解事故發生原因。</p>
-          <p class="clause-p">5.3 事故之善後處理後，承攬人應配合本公司負責人員(發包人員)填寫『意外事故分析表』，轉送本公司環安衛組。</p>
-          <p class="clause-p">5.4 若發生重大災害時，經搶救處理後，應保持現場不得擅自移動或破壞，以便司法機關及勞工檢查機構之鑑定與檢查。</p>
-          <p class="clause-p">5.5 若發生法定之重大災害時(一人死亡或受災人數三人以上者)，應由勞工安全衛生管理單位(人員)或現場負責人於二十四小時內向當地勞工檢查所報備。</p>
-          <p class="clause-p">5.6 事故發生當月，承攬人應在協議會中做災害經過及對策報告。</p>
-          <p class="clause-p">5.7 災害發生時，承攬人應對所屬員工做機會教育，防止再度發生類似之事故。</p>
+          ${ni('5.1', '發現者即時以口頭通知承攬人之監工或工地負責人，並由負責人即時告知本公司負責人員(發包人員)。')}
+          ${ni('5.2', '承攬人之監工或工地負責人，應立即設法搶救並立刻將傷患送往附近醫療院所治療，同時瞭解事故發生原因。')}
+          ${ni('5.3', '事故之善後處理後，承攬人應配合本公司負責人員(發包人員)填寫『意外事故分析表』，轉送本公司環安衛組。')}
+          ${ni('5.4', '若發生重大災害時，經搶救處理後，應保持現場不得擅自移動或破壞，以便司法機關及勞工檢查機構之鑑定與檢查。')}
+          ${ni('5.5', '若發生法定之重大災害時(一人死亡或受災人數三人以上者)，應由勞工安全衛生管理單位(人員)或現場負責人於二十四小時內向當地勞工檢查所報備。')}
+          ${ni('5.6', '事故發生當月，承攬人應在協議會中做災害經過及對策報告。')}
+          ${ni('5.7', '災害發生時，承攬人應對所屬員工做機會教育，防止再度發生類似之事故。')}
 
           <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">6 罰則</div>
-          <p class="clause-p">6.1 因而造成其他傷害、損壞者，另負損害賠償責任。</p>
-          <p class="clause-p">6.2 因工程造成傷害及損壞者，依合約書內之罰則處理。</p>
+          ${ni('6.1', '因而造成其他傷害、損壞者，另負損害賠償責任。')}
+          ${ni('6.2', '因工程造成傷害及損壞者，依合約書內之罰則處理。')}
 
           <div style="font-weight:700;margin-top:12px;margin-bottom:4px;">承攬作業原事業單位施工相關事項</div>
           <p class="clause-p">一、工作環境說明</p>
@@ -553,10 +587,10 @@
             <div>□ 被切割擦傷</div><div>□ 交通事故</div>
             <div>□ 踩踏</div><div>□ 其他</div>
           </div>
-        </div>
+        `, 'font-size:12pt;line-height:1.58;'),
 
-        <!-- 第 8 頁：發包通知書 -->
-        <div class="a4-page" style="display:flex;flex-direction:column;justify-content:space-between;">
+        // 第 8 頁：發包通知書（不變）
+        wrapPage(`
           <div>
             <h2 style="text-decoration:underline;text-underline-offset:6px;letter-spacing:10px;margin-top:20px;margin-bottom:36px;">發 包 通 知 書</h2>
             <div style="line-height:2.35;">
@@ -583,9 +617,45 @@
           <div style="display:flex;justify-content:space-between;padding:0 10px 10px;letter-spacing:2px;">
             <span>中</span><span>華</span><span>民</span><span>國</span><span>${B(s.y)}</span><span>年</span><span>${B(s.m)}</span><span>月</span><span>${B(s.d)}</span><span>日</span>
           </div>
-        </div>
-      `;
+        `, 'display:flex;flex-direction:column;justify-content:space-between;')
+      ].join('');
+
+      scaleContractPages();
+      syncContractMobileButtons();
     }
+
+    function isContractMobile() {
+      return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || window.innerWidth < 768;
+    }
+
+    function syncContractMobileButtons() {
+      const mobile = isContractMobile();
+      const btnPrint = document.getElementById('btn-contract-print');
+      const btnPdf = document.getElementById('btn-contract-pdf');
+      if (btnPrint) btnPrint.classList.toggle('hidden', mobile);
+      if (btnPdf) btnPdf.textContent = mobile ? '📄 另存 PDF 檔' : '📄 匯出 PDF 檔';
+    }
+
+    function scaleContractPages() {
+      const stage = document.getElementById('contract-preview-stage');
+      if (!stage) return;
+      const availW = Math.min(stage.clientWidth || window.innerWidth - 24, 794);
+      const scale = Math.min(1, availW / 794);
+      stage.querySelectorAll('.a4-scaler').forEach(el => {
+        el.style.width = `${Math.round(794 * scale)}px`;
+        el.style.height = `${Math.round(1122 * scale)}px`;
+        const page = el.querySelector('.a4-page');
+        if (page) {
+          page.style.transformOrigin = 'top left';
+          page.style.transform = `scale(${scale})`;
+          page.style.margin = '0';
+        }
+      });
+    }
+    window.addEventListener('resize', () => {
+      scaleContractPages();
+      syncContractMobileButtons();
+    });
 
     async function saveContractToCloud() {
       if (!quoteId) return alert('缺少報價單 ID，請從報價單管理進入。');
@@ -609,20 +679,45 @@
 
     async function exportContractPdf() {
       const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-      if (!JsPdfCtor) return alert('PDF 元件尚未載入完成，請改用「列印 / 另存 PDF」。');
+      if (!JsPdfCtor) return alert('PDF 元件尚未載入完成，請稍後再試。');
       const pages = Array.from(document.querySelectorAll('#contract-preview-stage .a4-page'));
       if (!pages.length) return;
       const d = getFormData();
       const filename = `工程契約書_${d.partyBName || '廠商'}.pdf`;
       const pdf = new JsPdfCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       for (let i = 0; i < pages.length; i++) {
-        const canvas = await html2canvas(pages[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const clone = pages[i].cloneNode(true);
+        clone.style.position = 'fixed';
+        clone.style.left = '0';
+        clone.style.top = '0';
+        clone.style.transform = 'none';
+        clone.style.zIndex = '-1';
+        clone.style.opacity = '0.01';
+        document.body.appendChild(clone);
+        const canvas = await html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: 1122 });
+        document.body.removeChild(clone);
         const imgData = canvas.toDataURL('image/jpeg', 0.92);
         if (i > 0) pdf.addPage();
-        const imgH = Math.min(297, (canvas.height * 210) / canvas.width);
-        pdf.addImage(imgData, 'JPEG', 0, 0, 210, imgH);
+        pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
       }
-      pdf.save(filename);
+      const pdfBlob = pdf.output('blob');
+      if (isContractMobile()) {
+        try {
+          const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({ files: [pdfFile], title: filename });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
     }
 
     async function initContract() {
